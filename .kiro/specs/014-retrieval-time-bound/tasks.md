@@ -128,13 +128,13 @@ Allowed protected-path changes: none.
 
 ## T5 — Startup rerank warm-up and idle keep-warm
 
-**State:** not started
+**State:** approved (2026-11-30)
 **Requirements:** R11, R12, R13
 
-- [ ] `serving/stack.py` `_preload_reranker`: after a successful `load()` with reranking on for `hybrid`, one uncapped `warm("warm-up", ["warm-up"])`; an eligible failure (`classify_reranker_error`) → `mark_failed`, sticky skip, readiness `rerank_skipped`; any other failure propagates (phase 2 fails and closes everything, D098).
-- [ ] New `serving/keepwarm.py` `KeepWarm` per design: `start` (no thread when `idle_interval_s == 0`), `run_once` (skip the round if an answer request started within the interval; warm the embedder via `try_warm` if built; warm the reranker via `try_warm` if reranking is on and not `load_failed`; a busy model is skipped, never waited for; failures logged at WARNING by class only; readiness and breaker untouched), `stop(timeout_s=2.0)`.
-- [ ] `StackHolder`: records the request start at each `acquire()`; owns, starts (after `start()` succeeds) and stops `KeepWarm`; `close()` order: keep-warm stop, current stack, drain retired stacks, models and generator.
-- [ ] Tests (`packages/rag/tests/serving/test_keepwarm.py`, `test_stack.py`), injected clock and gated fakes: warm-up score counted before the holder is returned (so before readiness `ready`); eligible warm-up failure → sticky skip and `rerank_skipped`; other failure → open fails and every resource is closed; `run_once` skips when a request started within the interval and warms when idle; **keep-warm skips a held lock without waiting** (R13); BM25-only start skips the embed; reranking off or `load_failed` skips the rerank; a keep-warm failure is logged by class and readiness is unchanged; **interval 0 starts no thread** (R13); `stop` returns within its bound with a gated warm call in progress; `close()` order.
+- [x] `serving/stack.py` `_preload_reranker`: after a successful `load()` with reranking on for `hybrid`, one uncapped `warm("warm-up", ["warm-up"])`; an eligible failure (`classify_reranker_error`) → `mark_failed`, sticky skip, readiness `rerank_skipped`; any other failure propagates (phase 2 fails and closes everything, D098).
+- [x] New `serving/keepwarm.py` `KeepWarm` per design: `start` (no thread when `idle_interval_s == 0`), `run_once` (skip the round if an answer request started within the interval; warm the embedder via `try_warm` if built; warm the reranker via `try_warm` if reranking is on and not `load_failed`; a busy model is skipped, never waited for; failures logged at WARNING by class only; readiness and breaker untouched), `stop(timeout_s=2.0)`.
+- [x] `StackHolder`: records the request start at each `acquire()`; owns, starts (after `start()` succeeds) and stops `KeepWarm`; `close()` order: keep-warm stop, current stack, drain retired stacks, models and generator.
+- [x] Tests (`packages/rag/tests/serving/test_keepwarm.py`, `test_stack.py`), injected clock and gated fakes: warm-up score counted before the holder is returned (so before readiness `ready`); eligible warm-up failure → sticky skip and `rerank_skipped`; other failure → open fails and every resource is closed; `run_once` skips when a request started within the interval and warms when idle; **keep-warm skips a held lock without waiting** (R13); BM25-only start skips the embed; reranking off or `load_failed` skips the rerank; a keep-warm failure is logged by class and readiness is unchanged; **interval 0 starts no thread** (R13); `stop` returns within its bound with a gated warm call in progress; `close()` order.
 
 Allowed protected-path changes: none.
 

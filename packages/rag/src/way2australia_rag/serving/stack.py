@@ -44,6 +44,7 @@ from way2australia_rag.retrieval.opening import (
 from way2australia_rag.retrieval.strategy import RetrievalConfig
 from way2australia_rag.serving.config import ServingConfig
 from way2australia_rag.serving.guard import ModelGuard
+from way2australia_rag.serving.keepwarm import KeepWarm
 from way2australia_rag.serving.locks import LockedEmbedder, LockedReranker
 from way2australia_rag.serving.readiness import Readiness
 
@@ -159,6 +160,17 @@ class StackHolder:
         self._rerank_guard = ModelGuard(
             "rerank", budget.rerank_cap_s, clock=inputs.clock
         )
+        # Spec 014 R12: the idle keep-warm reads the shared models lazily, so
+        # an embedder built by a later probe re-open is the one it warms.
+        self._last_request = inputs.clock()
+        self._keep_warm = KeepWarm(
+            inputs.serving_config.warmup.idle_interval_s,
+            lambda: self._embedder,
+            lambda: self._reranker,
+            self.choices.rerank,
+            lambda: self._last_request,
+            clock=inputs.clock,
+        )
 
     # -- public surface ---------------------------------------------------
 
@@ -178,6 +190,7 @@ class StackHolder:
     @contextmanager
     def acquire(self) -> Iterator[ServingStack]:
         """A ref-counted lease on the current stack."""
+        self._last_request = self._inputs.clock()  # R12: an answer request
         with self._cond:
             stack = self._current
             if self._closed or stack is None:
@@ -226,13 +239,15 @@ class StackHolder:
         return ReopenOutcome.SWAPPED
 
     def close(self) -> None:
-        """Shutdown: close the current stack, drain retired ones (bounded), then
-        the models and the generator."""
+        """Shutdown: stop the keep-warm, close the current stack, drain retired
+        ones (bounded), then the models and the generator (R12)."""
         with self._cond:
             if self._closed:
                 return
             self._closed = True
             current, self._current = self._current, None
+        # The keep-warm goes first: it must not warm models being closed.
+        self._keep_warm.stop()
         if current is not None:
             current.close()
         with self._cond:
@@ -286,6 +301,8 @@ class StackHolder:
         with self._cond:
             self._current = stack
         self._sync_rerank_flag(stack.opened)
+        # R12: the keep-warm runs only once the stack is open.
+        self._keep_warm.start()
 
     # -- internals --------------------------------------------------------
 
@@ -358,6 +375,17 @@ class StackHolder:
             if classify_reranker_error(error) is None:
                 raise
             # Sticky skip (D077): the wrapper re-raises it on every later load.
+            return
+        # Spec 014 R11: one uncapped scoring pass before readiness is ready.
+        try:
+            self._reranker.warm(_WARMUP_QUERY, [_WARMUP_QUERY])
+        except Exception as error:
+            if classify_reranker_error(error) is None:
+                raise
+            # The load policy applies to the warm-up too: the stored failure
+            # makes every later `load` re-raise it, so the open below reports
+            # the sticky skip and readiness `rerank_skipped`.
+            self._reranker.mark_failed(error)
 
     def _bm25_only(
         self, opened: OpenedRetrieval, reason: FallbackReason

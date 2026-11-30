@@ -155,6 +155,7 @@ def make_inputs(
     rerank_cap_s: float | None = None,
     retrieval_s: float | None = None,
     request_s: float | None = None,
+    idle_interval_s: float | None = None,
 ) -> ServingInputs:
     retrieval = load_retrieval_config(REPO_ROOT / "config/retrieval.yaml")
     updates: dict[str, Any] = {}
@@ -184,6 +185,14 @@ def make_inputs(
     if budget_updates:
         serving = serving.model_copy(
             update={"budget": serving.budget.model_copy(update=budget_updates)}
+        )
+    if idle_interval_s is not None:
+        serving = serving.model_copy(
+            update={
+                "warmup": serving.warmup.model_copy(
+                    update={"idle_interval_s": idle_interval_s}
+                )
+            }
         )
     extra: dict[str, Any] = {}
     if embedder_factory is not None:
@@ -787,3 +796,94 @@ def test_embedder_gated_past_the_budget_still_generates(
     finally:
         embedder.release.set()
         holder.close()
+
+
+# --- startup rerank warm-up (Spec 014 R11) --------------------------------------
+
+
+def test_startup_rerank_warm_up_scores_once_before_ready(
+    fake_lexical: Path,  # noqa: F811
+    up_client: CountingClient,
+) -> None:
+    """R11: phase 2 runs one scoring pass before readiness can become ready."""
+    reranker = ClosingReranker()
+    holder = open_serving_stack(
+        make_inputs(SwitchFactory(up_client), reranker=reranker, rerank=True)
+    )
+    try:
+        # The holder is returned only after the warm-up: the one score call is
+        # counted while readiness is still `starting`.
+        assert reranker.load_calls >= 1
+        assert reranker.score_calls == 1
+        assert holder.readiness.snapshot().status == "starting"
+        holder.readiness.set_ready()
+        assert holder.readiness.snapshot().degraded_reasons == ()
+        result = ask(holder)
+        assert result.rerank is not None and result.rerank.skipped_reason is None
+        assert reranker.score_calls == 2
+    finally:
+        holder.close()
+
+
+def test_eligible_warm_up_failure_is_a_sticky_skip_with_readiness(
+    fake_lexical: Path,  # noqa: F811
+    up_client: CountingClient,
+) -> None:
+    """R11: an eligible warm-up scoring failure follows the load policy — a
+    sticky open-time skip and readiness `rerank_skipped` (D077)."""
+
+    class WarmOutage(ClosingReranker):
+        def __init__(self) -> None:
+            super().__init__()
+            self.score_attempts = 0
+
+        def score(self, query: str, texts: Sequence[str]) -> RerankScores:
+            self.score_attempts += 1
+            raise RerankerUnavailableError(RerankSkipReason.MODEL_TIMEOUT)
+
+    reranker = WarmOutage()
+    holder = open_serving_stack(
+        make_inputs(SwitchFactory(up_client), reranker=reranker, rerank=True)
+    )
+    try:
+        holder.readiness.set_ready()
+        assert holder.readiness.snapshot().degraded_reasons == ("rerank_skipped",)
+        result = ask(holder)
+        assert result.hits
+        assert result.rerank is not None
+        assert (result.rerank.skipped_reason, result.rerank.stage) == (
+            "model_timeout",
+            "open",
+        )
+        assert reranker.score_attempts == 1  # the failed warm-up, never a query
+    finally:
+        holder.close()
+
+
+def test_other_warm_up_failure_fails_the_open_and_closes_everything(
+    fake_lexical: Path,  # noqa: F811
+    up_client: CountingClient,
+) -> None:
+    """R11: a non-eligible warm-up scoring failure propagates like a load
+    failure — phase 2 fails and every opened resource is closed (D098)."""
+
+    class WarmBroken(ClosingReranker):
+        def score(self, query: str, texts: Sequence[str]) -> RerankScores:
+            raise ValueError("scoring broke")
+
+    reranker = WarmBroken()
+    embedders = EmbedderFactory()
+    generator = FakeGenerator()
+    with pytest.raises(ValueError):
+        open_serving_stack(
+            make_inputs(
+                SwitchFactory(up_client),
+                reranker=reranker,
+                rerank=True,
+                embedder_factory=embedders,
+                generator=generator,
+            )
+        )
+    assert generator.closed and reranker.closed == 1
+    assert embedders.built[0].closed == 1
+    assert up_client.close_calls == 0  # the open never got as far as the client
