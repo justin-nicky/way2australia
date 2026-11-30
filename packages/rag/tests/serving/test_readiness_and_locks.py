@@ -73,6 +73,55 @@ def test_each_degraded_reason_and_the_breaker_states() -> None:
     assert "dense_reopen_refused" not in readiness.snapshot().degraded_reasons
 
 
+def test_abandoned_inference_reason_comes_and_goes() -> None:
+    """Spec 014 R10: provider true -> 200 `degraded` with `abandoned_inference`
+    (never 503); provider false -> the reason is gone; no new body field."""
+    readiness = Readiness()
+    readiness.set_ready()
+    flag = [True]
+    readiness.set_inference_provider(lambda: flag[0])
+    snap = readiness.snapshot()
+    assert snap.http_status == 200
+    assert (snap.status, snap.degraded_reasons) == (
+        "degraded",
+        ("abandoned_inference",),
+    )
+    flag[0] = False
+    snap = readiness.snapshot()
+    assert (snap.status, snap.degraded_reasons, snap.http_status) == ("ok", (), 200)
+
+
+def test_abandoned_inference_orders_after_the_other_reasons() -> None:
+    """Spec 014 R10: listed after `abandoned_generation`; the body gains no
+    new field (`abandoned_in_flight` is the abandoned-generation count)."""
+    now = [0.0]
+    breaker = CircuitBreaker(
+        1, 10, lambda: now[0], open_reason=FallbackReason.QDRANT_UNAVAILABLE
+    )
+    readiness = Readiness()
+    readiness.set_ready()
+    readiness.set_breaker_provider(lambda: breaker)
+    readiness.set_rerank_skipped(True)
+    readiness.set_reopen_refused(True)
+    readiness.set_abandoned_provider(lambda: 1)
+    readiness.set_inference_provider(lambda: True)
+    snap = readiness.snapshot()
+    assert snap.degraded_reasons == (
+        "dense_circuit_open",
+        "rerank_skipped",
+        "dense_reopen_refused",
+        "abandoned_generation",
+        "abandoned_inference",
+    )
+    assert set(snap.to_body()) == {
+        "status",
+        "degraded_reasons",
+        "breaker",
+        "fake",
+        "abandoned_in_flight",
+    }
+
+
 class GatedEmbedder(FakeEmbedder):
     def __init__(self) -> None:
         super().__init__(8)

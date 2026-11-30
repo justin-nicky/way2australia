@@ -1,7 +1,10 @@
-"""One JSON log line per answer request (Spec 013 R13, D-L).
+"""One JSON log line per answer request (Spec 013 R13, D-L; Spec 014 R14).
 
-Never logged: query text or hash, answer or evidence text, configured URLs,
-keys, client exception messages (error lines carry the class name only).
+`stages` holds the per-stage times (embed, dense search, BM25, rerank) and
+`embed` the embed outcome; the `rerank` label also covers the
+`inference_timeout` / `inference_busy` per-query skips. Never logged: query
+text or hash, answer or evidence text, configured URLs, keys, client
+exception messages (error lines carry the class name only).
 """
 
 import json
@@ -9,6 +12,7 @@ import logging
 from typing import Any
 
 from way2australia_rag.generation.models import AnswerResponse
+from way2australia_rag.serving.timing import StageRecord
 
 LOGGER_NAME = "way2australia_api.answer"
 answer_logger = logging.getLogger(LOGGER_NAME)
@@ -41,6 +45,7 @@ def build_log_record(
     query_chars: int,
     script_mix: str,
     abandoned_in_flight: int,
+    stages: StageRecord,
 ) -> dict[str, Any]:
     retrieval = response.identity.retrieval
     latency = response.latency_ms
@@ -52,6 +57,13 @@ def build_log_record(
         "sub_reason": response.sub_reason,
         "served_strategy": retrieval.get("strategy"),
         "fallback_reason": retrieval.get("fallback_reason"),
+        "stages": {
+            "embed_ms": stages.embed_ms,
+            "dense_search_ms": stages.dense_search_ms,
+            "bm25_ms": stages.bm25_ms,
+            "rerank_ms": stages.rerank_ms,
+        },
+        "embed": stages.embed_outcome,
         "rerank": rerank_label(retrieval.get("rerank")),
         "breaker": breaker,
         "generator": {"provider": generator_provider, "model_id": generator_model},

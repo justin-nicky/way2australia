@@ -47,6 +47,7 @@ from way2australia_rag.serving.guard import ModelGuard
 from way2australia_rag.serving.keepwarm import KeepWarm
 from way2australia_rag.serving.locks import LockedEmbedder, LockedReranker
 from way2australia_rag.serving.readiness import Readiness
+from way2australia_rag.serving.timing import RecordingRetriever
 
 logger = logging.getLogger(__name__)
 
@@ -159,6 +160,11 @@ class StackHolder:
         self._embed_guard = ModelGuard("embed", budget.embed_cap_s, clock=inputs.clock)
         self._rerank_guard = ModelGuard(
             "rerank", budget.rerank_cap_s, clock=inputs.clock
+        )
+        # Spec 014 R10: readiness `abandoned_inference` while either guard has
+        # an abandoned call still running (200 degraded, never 503).
+        self.readiness.set_inference_provider(
+            lambda: self._embed_guard.abandoned or self._rerank_guard.abandoned
         )
         # Spec 014 R12: the idle keep-warm reads the shared models lazily, so
         # an embedder built by a later probe re-open is the one it warms.
@@ -415,6 +421,10 @@ class StackHolder:
 
     def _make_stack(self, opened: OpenedRetrieval, *, dense: bool) -> ServingStack:
         assert self._generator is not None and self._prompt is not None
+        # Spec 014 R14: the top-level retriever records each request's leg
+        # timings into its `StageRecord` — here, so a swapped stack is
+        # wrapped too.
+        opened.retriever = RecordingRetriever(opened.retriever)
         service = AnswerService(
             opened.retriever,
             self._builder,

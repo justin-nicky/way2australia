@@ -3,7 +3,9 @@
 State names and reason codes only: no path, URL, collection name or exception
 text. Breaker reasons are derived at read time from the breaker the holder
 currently owns; `abandoned_generation` comes from a provider callback the API
-registers (the slot pool), so this module does not depend on `apps/api`.
+registers (the slot pool) and `abandoned_inference` from one the holder
+registers (the model guards, Spec 014 R10), so this module does not depend on
+`apps/api`.
 """
 
 from collections.abc import Callable
@@ -27,6 +29,7 @@ class DegradedReason(StrEnum):
     RERANK_SKIPPED = "rerank_skipped"
     DENSE_REOPEN_REFUSED = "dense_reopen_refused"
     ABANDONED_GENERATION = "abandoned_generation"
+    ABANDONED_INFERENCE = "abandoned_inference"
 
 
 @dataclass(frozen=True)
@@ -64,6 +67,7 @@ class Readiness:
         self._reopen_refused = False
         self._breaker_provider: Callable[[], CircuitBreaker | None] = lambda: None
         self._abandoned_provider: Callable[[], int] = lambda: 0
+        self._inference_provider: Callable[[], bool] = lambda: False
 
     @property
     def phase(self) -> Phase:
@@ -96,6 +100,12 @@ class Readiness:
         with self._lock:
             self._abandoned_provider = provider
 
+    def set_inference_provider(self, provider: Callable[[], bool]) -> None:
+        """Register the abandoned-inference check (Spec 014 R10): True while
+        any abandoned embed or rerank call is still running."""
+        with self._lock:
+            self._inference_provider = provider
+
     def snapshot(self) -> ReadinessSnapshot:
         with self._lock:
             phase = self._phase
@@ -104,6 +114,7 @@ class Readiness:
             reopen_refused = self._reopen_refused
             breaker_provider = self._breaker_provider
             abandoned_provider = self._abandoned_provider
+            inference_provider = self._inference_provider
         if phase is not Phase.READY:
             return ReadinessSnapshot(phase.value, (), None, None, fake)
         breaker = breaker_provider()
@@ -120,6 +131,8 @@ class Readiness:
             reasons.append(DegradedReason.DENSE_REOPEN_REFUSED)
         if abandoned > 0:
             reasons.append(DegradedReason.ABANDONED_GENERATION)
+        if inference_provider():
+            reasons.append(DegradedReason.ABANDONED_INFERENCE)
         return ReadinessSnapshot(
             "degraded" if reasons else "ok",
             tuple(reason.value for reason in reasons),

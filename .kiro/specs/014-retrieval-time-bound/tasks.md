@@ -145,22 +145,22 @@ Allowed protected-path changes: none.
 
 ## T6 — Readiness, stage timings, log fields and route-level tests
 
-**State:** not started
+**State:** approved (2026-11-30)
 **Requirements:** R8, R9, R10, R13, R14, R18
 
-- [ ] `serving/readiness.py`: `DegradedReason.ABANDONED_INFERENCE` (after `abandoned_generation`) and `set_inference_provider`; the holder registers `embed_guard.abandoned or rerank_guard.abandoned`. Status 200 `degraded`, never 503, for this reason; no new body field.
-- [ ] New `serving/timing.py`: `StageRecord`, `current_record` (`ContextVar`), `stage_record()`, `RecordingRetriever` (wraps each stack's top-level retriever in `_make_stack`, so swapped stacks too); the guards write embed and rerank time (lock wait included) and the embed outcome; `RecordingRetriever` derives `bm25_ms` and `dense_search_ms` from `leg_latency_ms`.
-- [ ] `apps/api/.../api/answer.py`: open `stage_record()` around `stack.service.answer`; `logs.py`: `stages` (`embed_ms`, `dense_search_ms`, `bm25_ms`, `rerank_ms`) and `embed` (`ok` | `inference_timeout` | `inference_busy` | `not_run`); `rerank` labels gain the two new reasons. No query text, hash, URL or exception message.
-- [ ] New `apps/api/tests/test_time_bound.py` (test serving config with small caps, gated fakes, fake generator):
+- [x] `serving/readiness.py`: `DegradedReason.ABANDONED_INFERENCE` (after `abandoned_generation`) and `set_inference_provider`; the holder registers `embed_guard.abandoned or rerank_guard.abandoned`. Status 200 `degraded`, never 503, for this reason; no new body field.
+- [x] New `serving/timing.py`: `StageRecord`, `current_record` (`ContextVar`), `stage_record()`, `RecordingRetriever` (wraps each stack's top-level retriever in `_make_stack`, so swapped stacks too); the guards write embed and rerank time (lock wait included) and the embed outcome; `RecordingRetriever` derives `bm25_ms` and `dense_search_ms` from `leg_latency_ms`.
+- [x] `apps/api/.../api/answer.py`: open `stage_record()` around `stack.service.answer`; `logs.py`: `stages` (`embed_ms`, `dense_search_ms`, `bm25_ms`, `rerank_ms`) and `embed` (`ok` | `inference_timeout` | `inference_busy` | `not_run`); `rerank` labels gain the two new reasons. No query text, hash, URL or exception message.
+- [x] New `apps/api/tests/test_time_bound.py` (test serving config with small caps, gated fakes, fake generator):
   - **embed cap hit** → BM25 hits, `fallback_reason` and `embed` `inference_timeout`, breaker closed with count 0, generator called (R13);
   - **rerank cap hit** → plain hybrid hits, `rerank` `skipped:inference_timeout:query`, generator called (R13);
   - **request during an abandoned call** (embed, and separately rerank) → falls back at once with `inference_busy`; `/ready` 200 `degraded` with `abandoned_inference`; after release the next request is `embed: ok` / `rerank: applied` and the reason is gone (R10, R13);
   - **models slower than the budget still generate** → response produced by the generator, total within `request_s` + 0.5 s (R8);
   - the response body never contains `inference_`, and the contract pin test is unchanged (R9);
   - an embed-cap BM25 fallback over the Spec 013 route security fixture returns only guest/public rows (design "Security").
-- [ ] **R18 normal-load test** (`test_time_bound.py::test_normal_load_triggers_no_cap_fallback`): the committed `config/serving.yaml` caps (2.0 / 6.0) and `max_in_flight` 4, fake reranker sleeping 1.0 s per call, fake embedder 0.1 s, 4 concurrent requests → every log record `embed: ok`, `rerank: applied`, `fallback_reason` null, all 200. Sustained variant (`test_normal_load_sustained_triggers_no_cap_fallback` or a second phase of the same test): keep `max_in_flight` requests in flight for about 12 requests total (a new request starts as each finishes), fake reranker still 1.0 s → no request logs `inference_busy` or `inference_timeout`. `threading.Lock` is not FIFO, so the one-shot burst cannot show starvation; if the sustained variant fails, bring the options to the user (for example a FIFO ticket lock in `ModelGuard`) rather than raising the cap (amendment 2026-11-30).
-- [ ] Tests (R14): fields present; nulls for stages that did not run (breaker open: `embed: not_run`); two concurrent requests with different gated timings get their own values; the query text is absent from the log line. Tests (R10, `packages/rag/tests/serving/test_readiness_and_locks.py`): provider true → `degraded` with the reason; false → gone; order with other reasons.
-- [ ] Test (R13, route level): a request concurrent with a gated keep-warm round is not delayed by it.
+- [x] **R18 normal-load test** (`test_time_bound.py::test_normal_load_triggers_no_cap_fallback`): the committed `config/serving.yaml` caps (2.0 / 6.0) and `max_in_flight` 4, fake reranker sleeping 1.0 s per call, fake embedder 0.1 s, 4 concurrent requests → every log record `embed: ok`, `rerank: applied`, `fallback_reason` null, all 200. Sustained variant (`test_normal_load_sustained_triggers_no_cap_fallback` or a second phase of the same test): keep `max_in_flight` requests in flight for about 12 requests total (a new request starts as each finishes), fake reranker still 1.0 s → no request logs `inference_busy` or `inference_timeout`. `threading.Lock` is not FIFO, so the one-shot burst cannot show starvation; if the sustained variant fails, bring the options to the user (for example a FIFO ticket lock in `ModelGuard`) rather than raising the cap (amendment 2026-11-30).
+- [x] Tests (R14): fields present; nulls for stages that did not run (breaker open: `embed: not_run`); two concurrent requests with different gated timings get their own values; the query text is absent from the log line. Tests (R10, `packages/rag/tests/serving/test_readiness_and_locks.py`): provider true → `degraded` with the reason; false → gone; order with other reasons.
+- [x] Test (R13, route level): a request concurrent with a gated keep-warm round is not delayed by it.
 
 Allowed protected-path changes: none.
 

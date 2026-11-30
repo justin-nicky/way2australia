@@ -15,6 +15,7 @@ construction.
 
 from collections.abc import Sequence
 from threading import Lock
+from time import perf_counter
 
 from way2australia_rag.ingestion.embedding import Embedder, EmbedderInfo
 from way2australia_rag.rerank.base import Reranker, RerankerInfo, RerankScores
@@ -28,11 +29,17 @@ from way2australia_rag.retrieval.errors import (
     RetrievalUnavailableError,
 )
 from way2australia_rag.serving.guard import (
+    GuardOutcome,
     ModelGuard,
     StageBusy,
     StageTimeout,
     TryResult,
 )
+from way2australia_rag.serving.timing import record_embed, record_rerank
+
+
+def _ms(started: float) -> float:
+    return (perf_counter() - started) * 1000.0
 
 
 class LockedEmbedder:
@@ -50,12 +57,18 @@ class LockedEmbedder:
         return self._guard.call_uncapped(lambda: self._inner.embed_documents(texts))
 
     def embed_query(self, text: str) -> list[float]:
+        started = perf_counter()
         try:
-            return self._guard.call(lambda: self._inner.embed_query(text))
+            result = self._guard.call(lambda: self._inner.embed_query(text))
         except StageTimeout:
+            # R14: the outcome and the wall time go to the request's record.
+            record_embed(_ms(started), GuardOutcome.TIMEOUT)
             raise RetrievalUnavailableError(FallbackReason.INFERENCE_TIMEOUT) from None
         except StageBusy:
+            record_embed(_ms(started), GuardOutcome.BUSY)
             raise RetrievalUnavailableError(FallbackReason.INFERENCE_BUSY) from None
+        record_embed(_ms(started), GuardOutcome.OK)
+        return result
 
     def warm(self, text: str) -> list[float]:
         """Startup warm-up: one uncapped query embedding."""
@@ -117,12 +130,18 @@ class LockedReranker:
             self._load_failure = error
 
     def score(self, query: str, texts: Sequence[str]) -> RerankScores:
+        started = perf_counter()
         try:
-            return self._guard.call(lambda: self._inner.score(query, texts))
+            result = self._guard.call(lambda: self._inner.score(query, texts))
         except StageTimeout:
+            # R14: the wall time goes to the request's record (lock wait too).
+            record_rerank(_ms(started))
             raise RerankerUnavailableError(RerankSkipReason.INFERENCE_TIMEOUT) from None
         except StageBusy:
+            record_rerank(_ms(started))
             raise RerankerUnavailableError(RerankSkipReason.INFERENCE_BUSY) from None
+        record_rerank(_ms(started))
+        return result
 
     def warm(self, query: str, texts: Sequence[str]) -> RerankScores:
         """Startup warm-up: one uncapped scoring pass (Spec 014 R11)."""

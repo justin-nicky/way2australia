@@ -742,6 +742,8 @@ def test_answer_log_line_fields(
         "sub_reason",
         "served_strategy",
         "fallback_reason",
+        "stages",
+        "embed",
         "rerank",
         "breaker",
         "generator",
@@ -755,6 +757,19 @@ def test_answer_log_line_fields(
     assert line["script_mix"] == "latin"
     assert line["fake"] is True
     assert set(line["latency_ms"]) == {"retrieval", "context", "generation", "total"}
+    # Spec 014 R14: per-stage times and the embed outcome label.
+    assert set(line["stages"]) == {
+        "embed_ms",
+        "dense_search_ms",
+        "bm25_ms",
+        "rerank_ms",
+    }
+    assert line["embed"] in {
+        "ok",
+        "inference_timeout",
+        "inference_busy",
+        "not_run",
+    }
     assert line["rerank"] in {"applied", "off"} or line["rerank"].startswith("skipped")
     for name in ("httpx", "anthropic"):
         assert logging.getLogger(name).level == logging.WARNING
