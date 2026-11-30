@@ -74,10 +74,10 @@ Allowed protected-path changes: none.
 
 ## T4 — Server wiring, breaker non-counting and CLI non-change
 
-**State:** not started
+**State:** approved (2026-11-30)
 **Requirements:** R3, R4, R5, R6, R7, R8
 
-- [ ] **First, before any T4 code change: generate the CLI snapshots at the spec/014 base commit (R7).**
+- [x] **First, before any T4 code change: generate the CLI snapshots at the spec/014 base commit (R7).**
   - Write the new test module `packages/rag/tests/serving/test_cli_unchanged.py`. It drives the two CLIs in-process through `way2australia_rag.evaluation.cli.main`, reusing the existing harness (`evaluation/test_cli.py` `index_factory` and `RealStub`, an in-memory Qdrant).
   - `make eval-retrieval` cannot be used: it has no `--embedder` or `--allow-fake` and refuses a fake index. A real `make` run needs Qdrant and BGE-M3. The in-process runs need neither Docker nor a model.
   - **Retrieval argv:** `["retrieval", "--repo-root", <repo>, "--strategy", "dense", "--no-rerank", "--output", <file>]` with `client_factory=index_factory(RealStub())` and `embedder_factory` returning `RealStub()`.
@@ -98,21 +98,21 @@ Allowed protected-path changes: none.
     git worktree remove --force "$WT"
     ```
     `$OUT` is captured in this checkout before the subshell `cd`s into the worktree, so the snapshots land here; the `test -f` pair verifies both JSON files exist in this checkout before the worktree is removed.
-- [ ] Store the two snapshots as test fixtures in that test's own fixtures directory, `packages/rag/tests/serving/fixtures/cli_unchanged/retrieval_eval.json` and `generation_eval.json`. They do not go under the top-level `evaluation/` data directory or under `experiments/results/`. They are part of T4's single task commit, made once on the user's approval (task work stays uncommitted until then), and they are not edited after they are generated.
-- [ ] Record in the hand-off the base commit SHA (`git merge-base main spec/014`), the exact commands above and both argv lists as run, and the `uv run pytest` output line of the snapshot run.
-- [ ] `test_cli_unchanged.py`, in compare mode (the default, which is what `make verify` runs), runs the same two CLI calls on the current code and compares each result JSON with its snapshot, field by field. Before comparing it removes these keys at any depth:
+- [x] Store the two snapshots as test fixtures in that test's own fixtures directory, `packages/rag/tests/serving/fixtures/cli_unchanged/retrieval_eval.json` and `generation_eval.json`. They do not go under the top-level `evaluation/` data directory or under `experiments/results/`. They are part of T4's single task commit, made once on the user's approval (task work stays uncommitted until then), and they are not edited after they are generated.
+- [x] Record in the hand-off the base commit SHA (`git merge-base main spec/014`), the exact commands above and both argv lists as run, and the `uv run pytest` output line of the snapshot run.
+- [x] `test_cli_unchanged.py`, in compare mode (the default, which is what `make verify` runs), runs the same two CLI calls on the current code and compares each result JSON with its snapshot, field by field. Before comparing it removes these keys at any depth:
   - `created_at`;
   - `git_commit` and `git_dirty`;
   - `latency_ms`, `warmup_ms`, and every key ending in `_ms` (`warmup_rerank_load_ms`, `duration_ms`, `retrieval_ms`, `context_ms`, `generation_ms`, `total_ms`);
   - any field holding the output or temporary path, if present (name it in the hand-off).
 
   Everything else must be equal. A difference fails the test and names the first differing path.
-- [ ] Tests (R7, factory spy): the `make retrieve`, `eval-retrieval`, `eval-security`, `ask` and `eval-generation` open paths never construct `ModelGuard`. No CLI code path can produce an `inference_*` reason (grep check recorded in the hand-off).
-- [ ] `retrieval/fallback.py`: in `_retrieve_with_breaker`, a `RetrievalUnavailableError` whose reason is in `NON_COUNTING_REASONS` neither records a failure nor a success on `DENSE`, and calls `release(PROBE)` on a probe; BM25 serves with that `fallback_reason`. Every other reason is handled as today; the `breaker=None` path is not touched.
-- [ ] `serving/stack.py`: `StackHolder` builds one embed guard (`budget.embed_cap_s`) and one rerank guard (`budget.rerank_cap_s`) and passes them to `LockedEmbedder` / `LockedReranker`; phase 2 warm-up (`_ensure_embedder`, reranker `load`) uses the uncapped path.
-- [ ] Tests (`packages/rag/tests/retrieval/test_fallback.py` or `test_breaker.py`): `failure_threshold` + 1 consecutive `INFERENCE_TIMEOUT` and `INFERENCE_BUSY` failures on `DENSE` leave the breaker closed with count 0; one `QDRANT_TIMEOUT` after them still counts 1; a probe with a non-counting reason releases (half-open → open, new cool-down, count unchanged); other reasons still counted (existing tests unchanged).
-- [ ] Tests (`packages/rag/tests/serving/test_stack.py`): a holder with a gated fake embedder past `embed_cap_s` serves BM25 hits with `fallback_reason` `inference_timeout` (R3); a gated fake reranker past `rerank_cap_s` serves the plain hybrid hits with rerank `skipped:inference_timeout:query` and readiness `rerank_skipped` not set (R4); a request during an abandoned call falls back at once with `inference_busy` (R5); the next request after release uses the models.
-- [ ] Test (R8, service level): with the embedder gated past the whole request budget, `AnswerService.answer(budget_s=request_s, …)` through the holder's stack calls the fake generator and returns within `request_s` + 0.5 s.
+- [x] Tests (R7, factory spy): the `make retrieve`, `eval-retrieval`, `eval-security`, `ask` and `eval-generation` open paths never construct `ModelGuard`. No CLI code path can produce an `inference_*` reason (grep check recorded in the hand-off).
+- [x] `retrieval/fallback.py`: in `_retrieve_with_breaker`, a `RetrievalUnavailableError` whose reason is in `NON_COUNTING_REASONS` neither records a failure nor a success on `DENSE`, and calls `release(PROBE)` on a probe; BM25 serves with that `fallback_reason`. Every other reason is handled as today; the `breaker=None` path is not touched.
+- [x] `serving/stack.py`: `StackHolder` builds one embed guard (`budget.embed_cap_s`) and one rerank guard (`budget.rerank_cap_s`) and passes them to `LockedEmbedder` / `LockedReranker`; phase 2 warm-up (`_ensure_embedder`, reranker `load`) uses the uncapped path.
+- [x] Tests (`packages/rag/tests/retrieval/test_fallback.py` or `test_breaker.py`): `failure_threshold` + 1 consecutive `INFERENCE_TIMEOUT` and `INFERENCE_BUSY` failures on `DENSE` leave the breaker closed with count 0; one `QDRANT_TIMEOUT` after them still counts 1; a probe with a non-counting reason releases (half-open → open, new cool-down, count unchanged); other reasons still counted (existing tests unchanged).
+- [x] Tests (`packages/rag/tests/serving/test_stack.py`): a holder with a gated fake embedder past `embed_cap_s` serves BM25 hits with `fallback_reason` `inference_timeout` (R3); a gated fake reranker past `rerank_cap_s` serves the plain hybrid hits with rerank `skipped:inference_timeout:query` and readiness `rerank_skipped` not set (R4); a request during an abandoned call falls back at once with `inference_busy` (R5); the next request after release uses the models.
+- [x] Test (R8, service level): with the embedder gated past the whole request budget, `AnswerService.answer(budget_s=request_s, …)` through the holder's stack calls the fake generator and returns within `request_s` + 0.5 s.
 
 Allowed protected-path changes: none.
 

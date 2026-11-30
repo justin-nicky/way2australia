@@ -489,3 +489,81 @@ def test_open_retrieval_passes_the_breaker_to_every_fallback(
         assert result.fallback_reason == "model_unavailable"
     finally:
         fallen.close()
+
+
+# --- non-counting inference reasons (Spec 014 R6) ------------------------------
+
+
+def test_inference_failures_serve_bm25_but_do_not_count() -> None:
+    """Spec 014 R6: `inference_timeout` and `inference_busy` on a DENSE
+    admission serve BM25 with their reason, leave the breaker closed and
+    count nothing toward the threshold."""
+    clock = Clock()
+    breaker = CircuitBreaker(3, _COOLDOWN_S, clock)
+    primary = Scripted()
+    fallback = SpyBm25()
+    retriever = FallbackRetriever(primary, fallback, None, breaker=breaker)
+    resolved = guest()
+    reasons = (
+        FallbackReason.INFERENCE_TIMEOUT,
+        FallbackReason.INFERENCE_BUSY,
+    )
+    for _ in range(4):  # failure_threshold + 1 rounds of inference failures
+        for reason in reasons:
+            primary.fail_with(unavailable(reason))
+            served = retriever.retrieve("q", resolved, 3)
+            assert served.fallback_reason == reason.value
+            assert served.strategy == "bm25"
+            assert served.requested_strategy == "hybrid"
+            assert breaker.state is BreakerState.CLOSED
+    # A counting reason after them still counts 1: the breaker opens only on
+    # the third counting failure, so the count stayed 0 through the run.
+    for _ in range(2):
+        primary.fail_with(unavailable(FallbackReason.QDRANT_TIMEOUT))
+        retriever.retrieve("q", resolved, 3)
+        assert breaker.state is BreakerState.CLOSED
+    primary.fail_with(unavailable(FallbackReason.QDRANT_TIMEOUT))
+    served = retriever.retrieve("q", resolved, 3)
+    assert served.fallback_reason == "qdrant_timeout"
+    assert breaker.state is BreakerState.OPEN
+    assert breaker.last_reason is FallbackReason.QDRANT_TIMEOUT
+
+
+def test_probe_with_a_non_counting_reason_releases() -> None:
+    """Spec 014 R6: a probe ending on a non-counting reason releases the
+    breaker — open again with a fresh cool-down, nothing counted, and
+    `last_reason` still the outage that opened it."""
+    clock = Clock()
+    breaker = CircuitBreaker(1, _COOLDOWN_S, clock)
+    primary = Scripted(unavailable(FallbackReason.QDRANT_TIMEOUT))
+    fallback = SpyBm25()
+    retriever = FallbackRetriever(primary, fallback, None, breaker=breaker)
+    resolved = guest()
+    served = retriever.retrieve("q", resolved, 3)
+    assert served.fallback_reason == "qdrant_timeout"
+    assert breaker.state is BreakerState.OPEN
+
+    clock.now = _COOLDOWN_S
+    primary.fail_with(unavailable(FallbackReason.INFERENCE_TIMEOUT))
+    probed = retriever.retrieve("q", resolved, 3)
+    assert probed.fallback_reason == "inference_timeout"
+    assert probed.strategy == "bm25"
+    # Released, not counted: open with a new cool-down and the reason that
+    # opened the breaker; no probe is admitted before it ends.
+    assert breaker.state is BreakerState.OPEN
+    assert breaker.last_reason is FallbackReason.QDRANT_TIMEOUT
+    assert breaker.admit() is Admission.SKIP
+    clock.now = 19.9
+    assert breaker.admit() is Admission.SKIP
+
+    clock.now = 20.0
+    primary.fail_with(unavailable(FallbackReason.INFERENCE_BUSY))
+    probed = retriever.retrieve("q", resolved, 3)
+    assert probed.fallback_reason == "inference_busy"
+    assert breaker.state is BreakerState.OPEN
+    assert breaker.last_reason is FallbackReason.QDRANT_TIMEOUT
+
+    clock.now = 30.0
+    recovered = retriever.retrieve("q", resolved, 3)
+    assert recovered.strategy == "hybrid"
+    assert breaker.state is BreakerState.CLOSED

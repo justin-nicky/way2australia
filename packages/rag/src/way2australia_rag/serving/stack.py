@@ -43,6 +43,7 @@ from way2australia_rag.retrieval.opening import (
 )
 from way2australia_rag.retrieval.strategy import RetrievalConfig
 from way2australia_rag.serving.config import ServingConfig
+from way2australia_rag.serving.guard import ModelGuard
 from way2australia_rag.serving.locks import LockedEmbedder, LockedReranker
 from way2australia_rag.serving.readiness import Readiness
 
@@ -150,6 +151,14 @@ class StackHolder:
         self._breaker: CircuitBreaker | None = None
         self._builder = ContextBuilder(inputs.generation_config.context)
         self._prompt = inputs.prompt_version
+        # Spec 014 R3, R4: one capped guard per model. `call` (per-request
+        # embed/score) is bounded by the stage cap; `call_uncapped` (phase 2
+        # warm-up) and `try_call` (keep-warm) are the other paths.
+        budget = inputs.serving_config.budget
+        self._embed_guard = ModelGuard("embed", budget.embed_cap_s, clock=inputs.clock)
+        self._rerank_guard = ModelGuard(
+            "rerank", budget.rerank_cap_s, clock=inputs.clock
+        )
 
     # -- public surface ---------------------------------------------------
 
@@ -322,9 +331,10 @@ class StackHolder:
         inputs = self._inputs
         try:
             locked = LockedEmbedder(
-                inputs.embedder_factory(inputs.ingestion_config, inputs.provider)
+                inputs.embedder_factory(inputs.ingestion_config, inputs.provider),
+                self._embed_guard,
             )
-            locked.embed_query(_WARMUP_QUERY)
+            locked.warm(_WARMUP_QUERY)
         except Exception as error:
             mapped = classify_model_error(error)
             if mapped is None:
@@ -339,7 +349,8 @@ class StackHolder:
             self._reranker = LockedReranker(
                 inputs.reranker_factory(
                     inputs.retrieval_config.rerank, inputs.reranker_provider
-                )
+                ),
+                self._rerank_guard,
             )
         try:
             self._reranker.load()
