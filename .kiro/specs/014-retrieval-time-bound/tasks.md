@@ -91,10 +91,13 @@ Allowed protected-path changes: none.
     WT="$TMPDIR/w2a-014-base"
     git worktree add "$WT" "$BASE"
     cp packages/rag/tests/serving/test_cli_unchanged.py "$WT/packages/rag/tests/serving/"
-    (cd "$WT" && W2A_WRITE_CLI_SNAPSHOTS="$PWD/packages/rag/tests/serving/fixtures/cli_unchanged" uv run pytest packages/rag/tests/serving/test_cli_unchanged.py)
+    OUT="$PWD/packages/rag/tests/serving/fixtures/cli_unchanged"
+    mkdir -p "$OUT"
+    (cd "$WT" && W2A_WRITE_CLI_SNAPSHOTS="$OUT" uv run pytest packages/rag/tests/serving/test_cli_unchanged.py)
+    test -f "$OUT/retrieval_eval.json" && test -f "$OUT/generation_eval.json"
     git worktree remove --force "$WT"
     ```
-    `$PWD` is expanded before the `cd`, so the files land in this checkout.
+    `$OUT` is captured in this checkout before the subshell `cd`s into the worktree, so the snapshots land here; the `test -f` pair verifies both JSON files exist in this checkout before the worktree is removed.
 - [ ] Store the two snapshots as test fixtures in that test's own fixtures directory, `packages/rag/tests/serving/fixtures/cli_unchanged/retrieval_eval.json` and `generation_eval.json`. They do not go under the top-level `evaluation/` data directory or under `experiments/results/`. They are part of T4's single task commit, made once on the user's approval (task work stays uncommitted until then), and they are not edited after they are generated.
 - [ ] Record in the hand-off the base commit SHA (`git merge-base main spec/014`), the exact commands above and both argv lists as run, and the `uv run pytest` output line of the snapshot run.
 - [ ] `test_cli_unchanged.py`, in compare mode (the default, which is what `make verify` runs), runs the same two CLI calls on the current code and compares each result JSON with its snapshot, field by field. Before comparing it removes these keys at any depth:
