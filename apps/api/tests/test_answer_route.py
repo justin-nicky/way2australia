@@ -7,7 +7,7 @@ import json
 import logging
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, Literal
 
@@ -612,26 +612,88 @@ def test_fake_header_present_in_fake_mode_and_absent_otherwise(
     assert "X-W2A-Fake" not in post(client, {"query": QUERY}).headers
 
 
+def _with_fake_embedder(config: Any) -> Any:
+    return config.model_copy(
+        update={"embedder": config.embedder.model_copy(update={"provider": "fake"})}
+    )
+
+
+def _with_fake_reranker(config: Any) -> Any:
+    return config.model_copy(
+        update={"rerank": config.rerank.model_copy(update={"provider": "fake"})}
+    )
+
+
+def _with_fake_generator(config: Any) -> Any:
+    return config.model_copy(update={"default_generator": "fake"})
+
+
+@pytest.mark.parametrize(
+    ("loader", "rewrite", "expected"),
+    [
+        ("load_ingestion_config", _with_fake_embedder, "fake embedder"),
+        ("load_retrieval_config", _with_fake_reranker, "fake reranker"),
+        ("load_generation_config", _with_fake_generator, "fake generator"),
+    ],
+    ids=["embedder", "reranker", "generator"],
+)
 def test_fake_provider_outside_fake_mode_is_refused_at_startup(
+    loader: str,
+    rewrite: Callable[[Any], Any],
+    expected: str,
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     built: list[int] = []
     monkeypatch.setattr(
         "way2australia_api.lifespan.build_generator",
         lambda *_a, **_k: built.append(1),
     )
-    real = lifespan.load_generation_config
+    real = getattr(lifespan, loader)
 
-    def fake_default(*args: Any, **kwargs: Any) -> Any:
-        config = real(*args, **kwargs)
-        return config.model_copy(update={"default_generator": "fake"})
+    def patched(*args: Any, **kwargs: Any) -> Any:
+        return rewrite(real(*args, **kwargs))
 
-    monkeypatch.setattr(lifespan, "load_generation_config", fake_default)
+    monkeypatch.setattr(lifespan, loader, patched)
     settings = Settings(repo_root=REPO_ROOT, api_fake=False)
-    with pytest.raises(StartupError, match="fake generator"):
+    with pytest.raises(StartupError, match=expected) as caught:
         with TestClient(create_app(settings)):
             pass  # pragma: no cover
+    message = str(caught.value)
+    for value in (str(tmp_path), SENTINEL_KEY, SENTINEL_URL):
+        assert value not in message
     assert built == []
+
+
+def test_disabled_fake_reranker_is_not_refused_at_startup(
+    fake_lexical: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    generators: list[CountingGenerator],
+) -> None:
+    """`rerank.enabled: false` keeps provider `fake` out of the refusal: phase 1
+    builds the generator (the step after `_refuse_fake_providers`) and then
+    fails on the real-provider lexical check against the fake-identity
+    fixture file."""
+    real = lifespan.load_retrieval_config
+
+    def disabled_fake(*args: Any, **kwargs: Any) -> Any:
+        config = real(*args, **kwargs)
+        return config.model_copy(
+            update={
+                "rerank": config.rerank.model_copy(
+                    update={"enabled": False, "provider": "fake"}
+                )
+            }
+        )
+
+    monkeypatch.setattr(lifespan, "load_retrieval_config", disabled_fake)
+    settings = Settings(repo_root=REPO_ROOT, api_fake=False)
+    with pytest.raises(StartupError) as caught:
+        with TestClient(create_app(settings)):
+            pass  # pragma: no cover
+    assert "fake providers" not in str(caught.value)
+    assert len(generators) == 1  # built after `_refuse_fake_providers`
+    assert generators[0].closed == 1
 
 
 def test_logs_and_bodies_hold_no_sensitive_text(

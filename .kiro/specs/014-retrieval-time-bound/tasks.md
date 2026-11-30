@@ -21,14 +21,14 @@ Rules for every task:
 
 ## T1 — Fake-provider refusal carry-over
 
-**State:** not started
+**State:** approved (2026-11-30)
 **Requirements:** R1
 
-- [ ] Test: phase 1 without `W2A_API_FAKE` refuses an ingestion embedder provider `fake` with a `StartupError` whose message contains "fake embedder" and no path or key (T7 review round 2 F2).
-- [ ] Test: phase 1 without `W2A_API_FAKE` refuses `rerank.enabled: true` with `rerank.provider: fake` with a `StartupError` whose message contains "fake reranker" and no path or key.
-- [ ] Test: `rerank.enabled: false` with `rerank.provider: fake` is not refused by `_refuse_fake_providers` (the start proceeds past the check).
-- [ ] Type the `generation` parameter of `_refuse_fake_providers` (`apps/api/src/way2australia_api/lifespan.py`) as `GenerationConfig` instead of `Any`; drop the unused `Any` import if nothing else uses it.
-- [ ] Parametrize the three branch tests with the existing generator-branch test (`test_fake_provider_outside_fake_mode_is_refused_at_startup`, `apps/api/tests/test_answer_route.py`) or place them beside it; the generator assertion is unchanged.
+- [x] Test: phase 1 without `W2A_API_FAKE` refuses an ingestion embedder provider `fake` with a `StartupError` whose message contains "fake embedder" and no path or key (T7 review round 2 F2).
+- [x] Test: phase 1 without `W2A_API_FAKE` refuses `rerank.enabled: true` with `rerank.provider: fake` with a `StartupError` whose message contains "fake reranker" and no path or key.
+- [x] Test: `rerank.enabled: false` with `rerank.provider: fake` is not refused by `_refuse_fake_providers` (the start proceeds past the check).
+- [x] Type the `generation` parameter of `_refuse_fake_providers` (`apps/api/src/way2australia_api/lifespan.py`) as `GenerationConfig` instead of `Any`; drop the unused `Any` import if nothing else uses it.
+- [x] Parametrize the three branch tests with the existing generator-branch test (`test_fake_provider_outside_fake_mode_is_refused_at_startup`, `apps/api/tests/test_answer_route.py`) or place them beside it; the generator assertion is unchanged.
 
 Allowed protected-path changes: none (configs are patched in memory, as the existing test does).
 
