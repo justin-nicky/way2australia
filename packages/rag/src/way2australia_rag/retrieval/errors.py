@@ -38,12 +38,25 @@ class RetrievalAuthorizationError(RetrievalError):
 
 
 class FallbackReason(StrEnum):
-    """Why a retrieval leg was unavailable (Spec 008 R1). Closed set."""
+    """Why a retrieval leg was unavailable (Spec 008 R1; Spec 014 R3, R5).
+
+    The `inference_*` members are internal: only the serving `ModelGuard`
+    produces them, so no CLI result file can carry them (R7).
+    """
 
     QDRANT_UNAVAILABLE = "qdrant_unavailable"
     QDRANT_TIMEOUT = "qdrant_timeout"
     MODEL_UNAVAILABLE = "model_unavailable"
+    INFERENCE_TIMEOUT = "inference_timeout"
+    INFERENCE_BUSY = "inference_busy"
 
+
+# Reasons that must not count toward the dense circuit breaker (Spec 014 R6):
+# a capped or busy model stage is not a dense outage. `retrieval/fallback.py`
+# releases a probe for them instead of recording a failure.
+NON_COUNTING_REASONS: frozenset[FallbackReason] = frozenset(
+    {FallbackReason.INFERENCE_TIMEOUT, FallbackReason.INFERENCE_BUSY}
+)
 
 _UNAVAILABLE_MESSAGES = {
     FallbackReason.QDRANT_UNAVAILABLE: "the vector store is unavailable",
@@ -51,6 +64,8 @@ _UNAVAILABLE_MESSAGES = {
     FallbackReason.MODEL_UNAVAILABLE: (
         "the embedding model could not be loaded because of a network failure"
     ),
+    FallbackReason.INFERENCE_TIMEOUT: "the embedding call exceeded its cap",
+    FallbackReason.INFERENCE_BUSY: "the embedding model was busy",
 }
 
 
