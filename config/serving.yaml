@@ -1,5 +1,6 @@
-# Serving policy for the HTTP server (Spec 013, R5-R10). Server only: no CLI reads it.
-schema_version: "1.0"
+# Serving policy for the HTTP server (Spec 013 R5-R10; schema 1.1, Spec 014 R2).
+# Server only: no CLI reads it.
+schema_version: "1.1"
 request:
   max_query_chars: 1000        # characters, after stripping; 1..4000
   max_body_bytes: 16384        # whole JSON body; 1024..1048576
@@ -8,8 +9,13 @@ concurrency:
   retry_after_busy_s: 1        # Retry-After on 503 busy; 1..300
   retry_after_not_ready_s: 5   # Retry-After on 503 not_ready; 1..300
 budget:
-  request_s: 40                # per-request budget (retrieval + context + generation)
+  request_s: 45                # per-request budget; was 40, user decision 2026-11-28 (R18)
   min_generation_s: 2          # below this remaining, the generator is not called
+  retrieval_s: 11              # >= qdrant.query_timeout_s + embed_cap_s + rerank_cap_s; >0..120
+  embed_cap_s: 2.0             # R18 derivation: 4 x p95 0.1074 s x 1.25 + 1.0 s; >0..30
+  rerank_cap_s: 6.0            # R18 derivation: 4 x p95 0.962 s x 1.25 + 1.0 s; >0..60
 breaker:
   failure_threshold: 3         # consecutive fallback-eligible dense outages; 1..20
   cooldown_s: 30               # fixed; 1..600
+warmup:
+  idle_interval_s: 600         # keep-warm period; 0 = off, otherwise 30..86400

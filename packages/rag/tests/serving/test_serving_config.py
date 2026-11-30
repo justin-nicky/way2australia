@@ -1,12 +1,17 @@
-"""`config/serving.yaml` loader and the cross-file budget check (Spec 013 R5-R10)."""
+"""`config/serving.yaml` loader and the cross-file budget checks
+(Spec 013 R5-R10; schema 1.1 and the two R2 checks, Spec 014 R2)."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
+import yaml
 from conftest import REPO_ROOT
 from generation.support import generation_config
+from pydantic import ValidationError
 from way2australia_rag.retrieval.strategy import load_retrieval_config
 from way2australia_rag.serving.config import (
+    ServingConfig,
     ServingConfigurationError,
     load_serving_config,
 )
@@ -14,7 +19,7 @@ from way2australia_rag.serving.config import (
 COMMITTED = REPO_ROOT / "config/serving.yaml"
 
 
-def _load(path: Path, provider: str | None = None):  # type: ignore[no-untyped-def]
+def _load(path: Path, provider: str | None = None) -> ServingConfig:
     return load_serving_config(
         path,
         generation_config=generation_config(),
@@ -33,10 +38,28 @@ def _write(tmp_path: Path, **changes: str) -> Path:
     return path
 
 
-def test_committed_file_loads() -> None:
+def _raw() -> dict[str, Any]:
+    data = yaml.safe_load(COMMITTED.read_text(encoding="utf-8"))
+    assert isinstance(data, dict)
+    return data
+
+
+def _dump(tmp_path: Path, data: dict[str, Any]) -> Path:
+    path = tmp_path / "serving.yaml"
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    return path
+
+
+def test_committed_file_loads_and_passes_both_checks() -> None:
     config = _load(COMMITTED)
+    assert config.schema_version == "1.1"
     assert config.concurrency.max_in_flight == 4
-    assert config.budget.request_s == 40
+    assert config.budget.request_s == 45
+    assert config.budget.min_generation_s == 2
+    assert config.budget.retrieval_s == 11
+    assert config.budget.embed_cap_s == 2.0
+    assert config.budget.rerank_cap_s == 6.0
+    assert config.warmup.idle_interval_s == 600
 
 
 def test_unknown_key_is_refused(tmp_path: Path) -> None:
@@ -44,6 +67,68 @@ def test_unknown_key_is_refused(tmp_path: Path) -> None:
     path.write_text(COMMITTED.read_text() + "extra: 1\n", encoding="utf-8")
     with pytest.raises(ServingConfigurationError, match="extra"):
         _load(path)
+
+
+def test_a_missing_key_is_refused(tmp_path: Path) -> None:
+    data = _raw()
+    del data["warmup"]["idle_interval_s"]
+    with pytest.raises(ServingConfigurationError, match="idle_interval_s"):
+        _load(_dump(tmp_path, data))
+
+
+def test_schema_1_0_is_refused(tmp_path: Path) -> None:
+    path = _write(tmp_path, **{'schema_version: "1.1"': 'schema_version: "1.0"'})
+    with pytest.raises(ServingConfigurationError, match="schema_version"):
+        _load(path)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "ok"),
+    [
+        ("retrieval_s", 0, False),
+        ("retrieval_s", 0.5, True),
+        ("retrieval_s", 120, True),
+        ("retrieval_s", 120.5, False),
+        ("embed_cap_s", 0, False),
+        ("embed_cap_s", 0.5, True),
+        ("embed_cap_s", 30, True),
+        ("embed_cap_s", 30.5, False),
+        ("rerank_cap_s", 0, False),
+        ("rerank_cap_s", 0.5, True),
+        ("rerank_cap_s", 60, True),
+        ("rerank_cap_s", 60.5, False),
+    ],
+)
+def test_new_budget_ranges_at_both_edges(field: str, value: float, ok: bool) -> None:
+    data = _raw()
+    data["budget"][field] = value
+    if ok:
+        assert getattr(ServingConfig.model_validate(data).budget, field) == value
+    else:
+        with pytest.raises(ValidationError, match=field):
+            ServingConfig.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    ("value", "ok"),
+    [
+        (0, True),
+        (0.5, False),
+        (29, False),
+        (30, True),
+        (86400, True),
+        (86401, False),
+        (-1, False),
+    ],
+)
+def test_idle_interval_is_zero_or_a_real_interval(value: float, ok: bool) -> None:
+    data = _raw()
+    data["warmup"]["idle_interval_s"] = value
+    if ok:
+        assert ServingConfig.model_validate(data).warmup.idle_interval_s == value
+    else:
+        with pytest.raises(ValidationError):
+            ServingConfig.model_validate(data)
 
 
 @pytest.mark.parametrize(
@@ -62,21 +147,50 @@ def test_out_of_range_values_are_refused(tmp_path: Path, old: str, new: str) -> 
         _load(_write(tmp_path, **{old: new}))
 
 
-def test_budget_below_deadline_plus_timeout_plus_minimum_is_refused(
+def test_out_of_range_new_field_message_names_only_the_field(
     tmp_path: Path,
 ) -> None:
-    # 30 + 3 + 2 = 35 > 34
-    path = _write(tmp_path, **{"request_s: 40": "request_s: 34"})
+    path = _write(tmp_path, **{"embed_cap_s: 2.0": "embed_cap_s: 31"})
+    with pytest.raises(ServingConfigurationError, match="embed_cap_s") as raised:
+        _load(path)
+    message = str(raised.value)
+    assert str(tmp_path) not in message
+    assert "31" not in message
+
+
+def test_retrieval_share_below_query_timeout_and_stage_caps_is_refused(
+    tmp_path: Path,
+) -> None:
+    """R2 check 1: `retrieval_s` must cover `qdrant.query_timeout_s` plus the
+    embed and rerank caps."""
+    # 3 + 2.0 + 6.0 = 11.0 > 10.5
+    path = _write(tmp_path, **{"retrieval_s: 11": "retrieval_s: 10.5"})
+    with pytest.raises(ServingConfigurationError, match="budget.retrieval_s") as raised:
+        _load(path)
+    message = str(raised.value)
+    assert str(tmp_path) not in message
+    assert "10.5" not in message
+
+
+def test_request_budget_below_share_deadline_and_minimum_is_refused(
+    tmp_path: Path,
+) -> None:
+    """R2 check 2: `request_s` must cover `retrieval_s` plus the generator
+    `deadline_s` plus `min_generation_s`."""
+    # 11 + 30 + 2 = 43 > 42.5
+    path = _write(tmp_path, **{"request_s: 45": "request_s: 42.5"})
     with pytest.raises(ServingConfigurationError, match="budget.request_s") as raised:
         _load(path)
-    assert str(tmp_path) not in str(raised.value)
+    message = str(raised.value)
+    assert str(tmp_path) not in message
+    assert "42.5" not in message
 
 
 def test_budget_at_the_minimum_is_accepted_and_fake_needs_no_deadline(
     tmp_path: Path,
 ) -> None:
-    assert _load(_write(tmp_path, **{"request_s: 40": "request_s: 35"}))
-    assert _load(_write(tmp_path, **{"request_s: 40": "request_s: 6"}), "fake")
+    assert _load(_write(tmp_path, **{"request_s: 45": "request_s: 43"}))
+    assert _load(_write(tmp_path, **{"request_s: 45": "request_s: 13"}), "fake")
 
 
 def test_unreadable_and_non_mapping_files(tmp_path: Path) -> None:

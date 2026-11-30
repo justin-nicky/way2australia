@@ -39,14 +39,14 @@ Allowed protected-path changes: none (configs are patched in memory, as the exis
 
 ## T2 — Serving configuration 1.1 and budget checks
 
-**State:** not started
+**State:** approved (2026-11-30)
 **Requirements:** R2, R18
 
-- [ ] `serving/config.py`: `schema_version: Literal["1.1"]` (1.0 refused); `BudgetConfig` gains `retrieval_s` (> 0, ≤ 120), `embed_cap_s` (> 0, ≤ 30), `rerank_cap_s` (> 0, ≤ 60); new `WarmupConfig.idle_interval_s` (0, or 30 to 86400); strict, `extra="forbid"` as today.
-- [ ] Replace the Spec 013 cross-file check with the two design checks: `retrieval_s >= qdrant.query_timeout_s + embed_cap_s + rerank_cap_s`, and `request_s >= retrieval_s + generator_deadline_s + min_generation_s` (fake deadline 0). Messages name fields only.
-- [ ] `config/serving.yaml` → schema 1.1 with the design values: `request_s: 45`, `min_generation_s: 2`, `retrieval_s: 11`, `embed_cap_s: 2.0`, `rerank_cap_s: 6.0`, `warmup.idle_interval_s: 600`; comments name the R18 derivation and the user decision (2026-11-28).
-- [ ] Update every test fixture that writes a serving config 1.0 (name each file in the hand-off); the test of the old 30 + 3 + 2 check is replaced by the two new checks, with its docstring naming R2.
-- [ ] Tests (`packages/rag/tests/serving/test_serving_config.py`): each new range at both edges; schema 1.0 and unknown keys refused; check 1 refused (`retrieval_s` 10.5 with 3 + 2 + 6); check 2 refused (`request_s` 42.5 with 11 + 30 + 2); the committed file loads and passes both checks; messages contain no path or value.
+- [x] `serving/config.py`: `schema_version: Literal["1.1"]` (1.0 refused); `BudgetConfig` gains `retrieval_s` (> 0, ≤ 120), `embed_cap_s` (> 0, ≤ 30), `rerank_cap_s` (> 0, ≤ 60); new `WarmupConfig.idle_interval_s` (0, or 30 to 86400); strict, `extra="forbid"` as today.
+- [x] Replace the Spec 013 cross-file check with the two design checks: `retrieval_s >= qdrant.query_timeout_s + embed_cap_s + rerank_cap_s`, and `request_s >= retrieval_s + generator_deadline_s + min_generation_s` (fake deadline 0). Messages name fields only.
+- [x] `config/serving.yaml` → schema 1.1 with the design values: `request_s: 45`, `min_generation_s: 2`, `retrieval_s: 11`, `embed_cap_s: 2.0`, `rerank_cap_s: 6.0`, `warmup.idle_interval_s: 600`; comments name the R18 derivation and the user decision (2026-11-28).
+- [x] Update every test fixture that writes a serving config 1.0 (name each file in the hand-off); the test of the old 30 + 3 + 2 check is replaced by the two new checks, with its docstring naming R2.
+- [x] Tests (`packages/rag/tests/serving/test_serving_config.py`): each new range at both edges; schema 1.0 and unknown keys refused; check 1 refused (`retrieval_s` 10.5 with 3 + 2 + 6); check 2 refused (`request_s` 42.5 with 11 + 30 + 2); the committed file loads and passes both checks; messages contain no path or value.
 
 Allowed protected-path changes: `config/serving.yaml` only.
 
