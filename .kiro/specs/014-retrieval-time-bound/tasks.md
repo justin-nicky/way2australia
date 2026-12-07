@@ -1,6 +1,6 @@
 # 014 — Retrieval Time Bound Tasks
 
-Status: implementing (branch spec/014, base ac31060)
+Status: all tasks approved (2026-12-07)
 
 Implement the tasks in order; each depends on the ones before it. Requirements: `requirements.md` (approved 2026-11-28; R2 and R15 amended at design approval, see its change log). Design: `design.md` (approved 2026-11-28). Branch `spec/014` from `main` `ac31060`.
 
@@ -171,17 +171,17 @@ Allowed protected-path changes: none.
 
 ## T7 — Documentation, decisions, user smoke check and handoff
 
-**State:** not started
+**State:** approved (2026-12-07)
 **Requirements:** R15, R16, R17, Definition of Done
 
-- [ ] `docs/project/COMMANDS.md` "HTTP API smoke check" per design "User-run smoke check (R15)", with exact commands: (1) startup, time to `ok` with the rerank warm-up; (2) **required concurrent-load step**: 4 simultaneous queries once (`curl … &` four times, then `wait`), recording HTTP status, public status, `stages`, `embed`, `rerank`, `fallback_reason` against `embed_cap_s` 2.0 and `rerank_cap_s` 6.0, with a finding if any fallback occurs or a `rerank_ms` exceeds about 4.8 s; (3) **required Qdrant stop/start step** with each `/ready` change timestamped (`dense_circuit_open`, probe / `dense_circuit_half_open` when seen, `ok`) and one open-circuit query (BM25, `answered`, its log fields); (4) **optional idle step** (overnight, machine awake). Also document serving config 1.1 keys and checks, `abandoned_inference`, the new log fields and internal reasons.
-- [ ] `docs/project/DECISIONS.md`, from D102: stage caps and abandonment through `ModelGuard` (amends D077 D-B for the server); no queueing / busy fallback; non-counting reasons and probe release (amends D093); retrieval share, the two budget checks and the R18 cap derivation with its arithmetic; **`request_s` 40 → 45, user decision 2026-11-28, option A (amends D095)**; `abandoned_inference` (amends D098); startup rerank warm-up and keep-warm; new internal `FallbackReason` / `RerankSkipReason` members (amends Spec 008 R1's closed set); stage timings in the log line (D097 unchanged).
-- [ ] `docs/project/ARCHITECTURE.md` "HTTP serving" (guards, fallbacks, keep-warm, timing), `ROADMAP.md` item 13 (retrieval-time limit done for the server), `TECH_STACK.md` if it names the serving budget.
-- [ ] `design.md` `## As-built notes` for every departure from the design found in T1–T6.
-- [ ] `docs/project/CURRENT_STATE.md`: implemented reality, spec row, known issues and carry-overs (including any smoke findings and the uncapped probe-time embedder build after an embedder-outage start); closed carry-overs (Spec 013 F1, F2, F3 when recorded) moved to `HISTORY.md`.
-- [ ] Spec-wide checks: `make verify` and `make eval-security`; record results in the hand-off.
-- [ ] **User-run smoke check** (agents do not run it): the user runs steps 1–3 (and 4 if chosen) and the record goes in `.kiro/specs/014-retrieval-time-bound/task-reviews.md` under T7: readiness timestamps, warm-up time, the four burst rows, the Qdrant step transitions with timestamps and the open-circuit query row, and the idle step if run. This box stays unticked until the user's record is there.
-- [ ] Check `requirements.md` traceability and Definition of Done against the result; any carry-over for a later spec is named in `CURRENT_STATE.md`, not implemented.
+- [x] `docs/project/COMMANDS.md` "HTTP API smoke check" per design "User-run smoke check (R15)", with exact commands: (1) startup, time to `ok` with the rerank warm-up; (2) **required concurrent-load step**: 4 simultaneous queries once (`curl … &` four times, then `wait`), recording HTTP status, public status, `stages`, `embed`, `rerank`, `fallback_reason` against `embed_cap_s` 2.0 and `rerank_cap_s` 6.0, with a finding if any fallback occurs or a `rerank_ms` exceeds about 4.8 s; (3) **required Qdrant stop/start step** with each `/ready` change timestamped (`dense_circuit_open`, probe / `dense_circuit_half_open` when seen, `ok`) and one open-circuit query (BM25, `answered`, its log fields); (4) **optional idle step** (overnight, machine awake). Also document serving config 1.1 keys and checks, `abandoned_inference`, the new log fields and internal reasons.
+- [x] `docs/project/DECISIONS.md`, from D102: stage caps and abandonment through `ModelGuard` (amends D077 D-B for the server); no queueing / busy fallback; non-counting reasons and probe release (amends D093); retrieval share, the two budget checks and the R18 cap derivation with its arithmetic; **`request_s` 40 → 45, user decision 2026-11-28, option A (amends D095)**; `abandoned_inference` (amends D098); startup rerank warm-up and keep-warm; new internal `FallbackReason` / `RerankSkipReason` members (amends Spec 008 R1's closed set); stage timings in the log line (D097 unchanged).
+- [x] `docs/project/ARCHITECTURE.md` "HTTP serving" (guards, fallbacks, keep-warm, timing), `ROADMAP.md` item 13 (retrieval-time limit done for the server), `TECH_STACK.md` if it names the serving budget.
+- [x] `design.md` `## As-built notes` for every departure from the design found in T1–T6.
+- [x] `docs/project/CURRENT_STATE.md`: implemented reality, spec row, known issues and carry-overs (including any smoke findings and the uncapped probe-time embedder build after an embedder-outage start); closed carry-overs (Spec 013 F1, F2, F3 when recorded) moved to `HISTORY.md`.
+- [x] Spec-wide checks: `make verify` and `make eval-security`; record results in the hand-off.
+- [x] **User-run smoke check** (agents do not run it): the user runs steps 1–3 (and 4 if chosen) and the record goes in `.kiro/specs/014-retrieval-time-bound/task-reviews.md` under T7: readiness timestamps, warm-up time, the four burst rows, the Qdrant step transitions with timestamps and the open-circuit query row, and the idle step if run. This box stays unticked until the user's record is there.
+- [x] Check `requirements.md` traceability and Definition of Done against the result; any carry-over for a later spec is named in `CURRENT_STATE.md`, not implemented.
 
 Allowed protected-path changes: none.
 
