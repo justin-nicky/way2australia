@@ -1,6 +1,6 @@
 # 014 — Retrieval Time Bound Tasks
 
-Status: all tasks approved (2026-12-07)
+Status: verified (2026-12-07, merged a413e4a) (branch spec/014, base ac31060)
 
 Implement the tasks in order; each depends on the ones before it. Requirements: `requirements.md` (approved 2026-11-28; R2 and R15 amended at design approval, see its change log). Design: `design.md` (approved 2026-11-28). Branch `spec/014` from `main` `ac31060`.
 
