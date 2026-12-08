@@ -359,11 +359,7 @@ graphify update .
 
 Refresh the graph after code changes (local, no model cost). In the spec workflow `spec-orchestrator` runs it once per spec, after the last task approval and before the retrospective; implementers do not run it per task (D080).
 
-```text
-/graphify . --update
-```
-
-In Claude Code: refresh after documentation changes (re-extracts changed docs; uses the model). Run by the user once per spec, after the merge to `main`; `spec-orchestrator` reminds you.
+There is no routine docs re-extraction: the docs part of the graph stays from an earlier extraction, and canonical docs are read directly (D108).
 
 ```bash
 graphify query "<question>"
