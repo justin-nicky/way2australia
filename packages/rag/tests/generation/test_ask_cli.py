@@ -239,6 +239,24 @@ def test_every_status_exits_zero_and_generator_and_retrieval_close(
     assert built[0].closed
 
 
+def test_a_raised_outcome_prints_numeric_tokens(
+    indexed: Factory,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec 015 R1: a billed `max_tokens` failure reports its cost, not `n/a`."""
+    monkeypatch.setattr(
+        cli, "build_generator", lambda *_a, **_k: FakeGenerator(FakeMode.MAX_TOKENS)
+    )
+    assert ask(indexed, *SHARED) == 0
+    out = capsys.readouterr().out
+    assert "status: insufficient_evidence" in out
+    assert "sub_reason: max_tokens" in out
+    line = next(x for x in out.splitlines() if x.startswith("tokens:"))
+    assert line != "tokens: n/a"
+    assert re.match(r"^tokens: in \d+ out \d+ attempts \d+$", line)
+
+
 def test_the_answer_is_printed_through_safe_text(
     indexed: Factory,
     capsys: pytest.CaptureFixture[str],

@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from way2australia_core import AccessContext, Role
+from way2australia_rag.generation.base import GeneratorUsage
 from way2australia_rag.generation.context import ContextBuilder
 from way2australia_rag.generation.errors import UnavailableReason
 from way2australia_rag.generation.fake import FakeGenerator, FakeMode
@@ -184,6 +185,49 @@ def test_every_contract_defect_end_to_end(
     assert response.answer is None and response.citations == []
     assert response.message == PROMPT.messages["en"]
     assert response.identity.generator == generator.info
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [
+        FakeMode.REFUSAL,
+        FakeMode.MALFORMED_JSON,
+        FakeMode.SCHEMA_MISMATCH,
+        FakeMode.MAX_TOKENS,
+    ],
+)
+def test_raised_outcomes_record_the_billed_usage(mode: FakeMode) -> None:
+    """Spec 015 R1: model_declined and output_invalid carry the response usage."""
+    generator = FakeGenerator(mode, record=True)
+    response = service(generator).answer("Is coaching compulsory?", ACCESS)
+    assert response.status == AnswerStatus.INSUFFICIENT_EVIDENCE
+    assert response.reason in (
+        AnswerReason.MODEL_DECLINED,
+        AnswerReason.OUTPUT_INVALID,
+    )
+    prompt = generator.prompts[0]
+    expected = GeneratorUsage(
+        input_tokens=(len(prompt.system) + len(prompt.user)) // 4,
+        output_tokens=0,
+        attempts=1,
+    )
+    assert response.usage == expected
+    # Wrong-value control: a different billed figure must not match.
+    assert response.usage != GeneratorUsage(
+        input_tokens=(expected.input_tokens or 0) + 1,
+        output_tokens=0,
+        attempts=1,
+    )
+    assert response.identity.response_model is None
+
+
+def test_generator_unavailable_records_no_usage() -> None:
+    """An outage is not a billed response: nothing is recorded (Spec 015 R1)."""
+    response = service(FakeGenerator(FakeMode.UNAVAILABLE)).answer("q", ACCESS)
+    assert response.status == AnswerStatus.EVIDENCE_ONLY
+    assert response.reason == AnswerReason.GENERATOR_UNAVAILABLE
+    assert response.usage is None
+    assert response.identity.response_model is None
 
 
 @pytest.mark.parametrize("sub", list(UnavailableReason))

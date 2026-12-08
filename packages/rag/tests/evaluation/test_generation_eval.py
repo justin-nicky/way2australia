@@ -22,7 +22,11 @@ from way2australia_rag.evaluation.suite import load_suite
 from way2australia_rag.generation.base import GeneratorOutput, GeneratorUsage
 from way2australia_rag.generation.config import PricingConfig
 from way2australia_rag.generation.context import ContextBuilder
-from way2australia_rag.generation.errors import UnavailableReason
+from way2australia_rag.generation.errors import (
+    GeneratorDeclinedError,
+    GeneratorOutputError,
+    UnavailableReason,
+)
 from way2australia_rag.generation.fake import FakeGenerator, FakeMode, default_fake_info
 from way2australia_rag.generation.models import AnswerReason, AnswerStatus
 from way2australia_rag.generation.prompts import PromptRegistry, RenderedPrompt
@@ -486,9 +490,12 @@ _INPUT_TOKENS = 100
 _OUTPUT_TOKENS = 40
 _PRICE_IN = 3.0
 _PRICE_OUT = 15.0
-# Answer paths that return GeneratorOutput (not an exception, not the pre-gate):
-# 3 answered + 5 citation_invalid + 1 model decline.
-_CASES_WITH_USAGE = 9
+# Rows that carry usage: every billed response, including raised outcomes
+# (Spec 015 R1): 3 answered + 5 citation_invalid + 1 decline + 1 refusal +
+# 3 output_invalid (json, schema, max_tokens). The pre-gate and the five
+# outages contribute no usage.
+_CASES_WITH_USAGE = 13
+_CASES_WITH_USAGE_1_1 = 9  # the 1.1 count without the raised rows
 _BOOST_TICKS = 10
 _ML_QUERY = "ml-part"
 
@@ -544,7 +551,13 @@ class _ScriptedGenerator:
             spec.mode,
             unavailable=spec.unavailable or UnavailableReason.CONNECTION,
         )
-        output = fake.generate(prompt)
+        try:
+            output = fake.generate(prompt)
+        except GeneratorDeclinedError as error:
+            # Spec 015 R1: a billed raised outcome carries usage; pin the figure.
+            raise GeneratorDeclinedError(str(error), usage=_fixed_usage()) from error
+        except GeneratorOutputError as error:
+            raise GeneratorOutputError(error.rule, usage=_fixed_usage()) from error
         return output.model_copy(update={"usage": _fixed_usage()})
 
     def close(self) -> None:
@@ -637,9 +650,10 @@ def test_crafted_suite_metrics_are_exact(
     the same clock ten extra times inside ``generate``, so its generation
     span is 11 and its total span is 15.
 
-    Usage is 100/40 on the nine outputs that return (3 answered, 5 citation
-    failures, 1 decline). Exceptions and the pre-gate contribute no usage.
-    Cost is (900 × 3 + 360 × 15) / 1_000_000 = 0.0081.
+    Usage is 100/40 on the thirteen billed responses: 3 answered, 5 citation
+    failures, 1 decline, 1 refusal and 3 output_invalid raised outcomes
+    (Spec 015 R1). The five outages and the pre-gate contribute no usage.
+    Cost is (1300 × 3 + 520 × 15) / 1_000_000 = 0.0117.
     """
     hits = [
         hit(1, "Coaching is optional.", document_id="doc_1"),
@@ -987,9 +1001,26 @@ def test_crafted_suite_metrics_are_exact(
         "output_mean": float(_OUTPUT_TOKENS),
         "cases_with_usage": _CASES_WITH_USAGE,
     }
+    # Wrong-value control (Spec 015 R1): the result-1.1 totals, which dropped
+    # the raised rows, must not match the asserted ones.
     assert doc["tokens"]["cases_with_usage"] != n_cases
+    assert doc["tokens"]["cases_with_usage"] != _CASES_WITH_USAGE_1_1
+    assert doc["tokens"]["input_total"] != _INPUT_TOKENS * _CASES_WITH_USAGE_1_1
+    assert doc["tokens"]["output_total"] != _OUTPUT_TOKENS * _CASES_WITH_USAGE_1_1
     assert doc["tokens"]["input_total"] != 0
-    _exact(doc["actual_cost_usd"], 0.0081, None)
+    # Per-row: raised outcomes carry usage; outages and the pre-gate do not.
+    assert by_id["u_refusal"]["usage"] == {
+        "input_tokens": _INPUT_TOKENS,
+        "output_tokens": _OUTPUT_TOKENS,
+        "attempts": 1,
+    }
+    assert by_id["g_json"]["usage"]["input_tokens"] == _INPUT_TOKENS
+    assert by_id["g_schema"]["usage"]["input_tokens"] == _INPUT_TOKENS
+    assert by_id["g_max"]["usage"]["input_tokens"] == _INPUT_TOKENS
+    assert by_id["u_deadline"]["usage"] is None
+    assert by_id["u_none"]["usage"] is None
+    _exact(doc["actual_cost_usd"], 0.0117, None)
+    assert doc["actual_cost_usd"] != 0.0081
     _exact(doc["estimated_cost_usd"], 0.5, None)
     assert doc["status_counts_by_kind"] == {
         "golden_answerable": {"answered": 3, "insufficient_evidence": 8},
@@ -1000,7 +1031,7 @@ def test_crafted_suite_metrics_are_exact(
     assert reloaded["metrics"]["refusal_rate"] == 3 / 8
     assert reloaded["citation_invalid"]["case_ids_by_sub_reason"] == citation_ids
     assert reloaded["generator_unavailable"]["case_ids_by_sub_reason"] == outage_ids
-    assert reloaded["actual_cost_usd"] == 0.0081
+    assert reloaded["actual_cost_usd"] == 0.0117
     assert reloaded["latency_ms"]["total_ms"]["p95"] == 15000.0
 
 

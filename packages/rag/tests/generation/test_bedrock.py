@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from way2australia_rag.generation.base import GeneratorUsage
 from way2australia_rag.generation.bedrock import BedrockGenerator, classify_error
 from way2australia_rag.generation.config import BedrockConfig
 from way2australia_rag.generation.errors import (
@@ -383,6 +384,52 @@ def test_no_text_block_is_a_json_failure() -> None:
     with pytest.raises(GeneratorOutputError) as caught:
         generator.generate(rendered_prompt())
     assert caught.value.rule == "json"
+
+
+# Spec 015 R1: every billed response that ends in a raise carries its usage and
+# response model. Shared with test_anthropic_api (the same adapter paths).
+_RaisedError = type[GeneratorDeclinedError] | type[GeneratorOutputError]
+_RAISED_OUTCOMES: list[tuple[dict[str, Any], _RaisedError, str | None]] = [
+    ({"stop_reason": "refusal"}, GeneratorDeclinedError, None),
+    ({"stop_reason": "max_tokens"}, GeneratorOutputError, "max_tokens"),
+    ({"content": [SimpleNamespace(type="thinking")]}, GeneratorOutputError, "json"),
+    ({"payload": "not json"}, GeneratorOutputError, "json"),
+    ({"payload": {"answerable": True, "answer": "x"}}, GeneratorOutputError, "schema"),
+]
+
+
+@pytest.mark.parametrize(("kwargs", "error_type", "rule"), _RAISED_OUTCOMES)
+def test_raised_outcomes_carry_the_response_usage_and_model(
+    kwargs: dict[str, Any], error_type: _RaisedError, rule: str | None
+) -> None:
+    message = _message(**kwargs)
+    message.model = "test-response-model"
+    generator, _, _ = _generator([message])
+    with pytest.raises(error_type) as caught:
+        generator.generate(rendered_prompt())
+    error = caught.value
+    assert getattr(error, "rule", None) == rule
+    assert error.usage == GeneratorUsage(input_tokens=11, output_tokens=7, attempts=1)
+    assert error.response_model == "test-response-model"
+
+
+@pytest.mark.parametrize(("kwargs", "error_type", "rule"), _RAISED_OUTCOMES)
+def test_raised_outcome_usage_comes_from_the_stubbed_message(
+    kwargs: dict[str, Any], error_type: _RaisedError, rule: str | None
+) -> None:
+    """Wrong-value control: a stub with different counts gives different usage."""
+    del rule
+    message = _message(**kwargs)
+    message.usage = SimpleNamespace(input_tokens=113, output_tokens=41)
+    generator, _, _ = _generator([message])
+    with pytest.raises(error_type) as caught:
+        generator.generate(rendered_prompt())
+    assert caught.value.usage == GeneratorUsage(
+        input_tokens=113, output_tokens=41, attempts=1
+    )
+    assert caught.value.usage != GeneratorUsage(
+        input_tokens=11, output_tokens=7, attempts=1
+    )
 
 
 def test_thinking_blocks_are_ignored_and_first_text_block_is_used() -> None:

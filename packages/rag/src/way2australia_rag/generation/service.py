@@ -184,11 +184,14 @@ class AnswerService:
                 called=True,
                 generation_ms=_ms(gen_start, time.perf_counter()),
             )
-        except GeneratorDeclinedError:
+        except GeneratorDeclinedError as error:
+            # Spec 015 R1: the billed response's usage and model are recorded.
             return respond(
                 AnswerStatus.INSUFFICIENT_EVIDENCE,
                 AnswerReason.MODEL_DECLINED,
                 called=True,
+                usage=error.usage,
+                response_model=error.response_model,
                 generation_ms=_ms(gen_start, time.perf_counter()),
             )
         except GeneratorOutputError as error:
@@ -197,6 +200,8 @@ class AnswerService:
                 AnswerReason.OUTPUT_INVALID,
                 sub_reason=error.rule,
                 called=True,
+                usage=error.usage,
+                response_model=error.response_model,
                 generation_ms=_ms(gen_start, time.perf_counter()),
             )
         generation_ms = _ms(gen_start, time.perf_counter())

@@ -23,17 +23,17 @@ Rules for every task:
 
 ## T1 — Usage on raised generator outcomes
 
-**State:** not started
+**State:** approved (2026-12-08)
 **Requirements:** R1
 
-- [ ] `generation/errors.py`: `GeneratorDeclinedError(message=None, *, usage=None, response_model=None)` and `GeneratorOutputError(rule, message=None, *, usage=None, response_model=None)`; keyword-only, None defaults; messages unchanged (no response text).
-- [ ] `generation/claude.py` `_parse`: build `GeneratorUsage` (input, output tokens, attempts) and read `message.model` before the stop-reason checks; pass both into the refusal, `max_tokens`, no-text-block `json`, invalid-JSON `json` and `schema` raises. `GeneratorUnavailableError` paths unchanged.
-- [ ] `generation/service.py`: the `GeneratorDeclinedError` and `GeneratorOutputError` branches record `error.usage` and `error.response_model` on the response.
-- [ ] `generation/fake.py`: `REFUSAL`, `MALFORMED_JSON`, `SCHEMA_MISMATCH`, `MAX_TOKENS` attach usage computed as `_output` does; `UNAVAILABLE` attaches none.
-- [ ] Tests (adapter, both generators through the adapter): each of the five raised paths carries the exact usage and response model of a stubbed message; a control where the stub has different token counts fails the equality.
-- [ ] Tests (service): `output_invalid` and `model_declined` (refusal stop) responses carry the usage; `generator_unavailable` carries none.
-- [ ] Test (`eval-generation`, crafted outcomes with known token figures, fake generator): exact `tokens.input_total`, `tokens.output_total`, `tokens.cases_with_usage` and `actual_cost_usd`; wrong-value control: the totals without the raised rows differ from the asserted ones.
-- [ ] Test: `make ask` on a fake `max_tokens` outcome prints numeric `tokens:` (the one intended v1 output change, R9 amendment).
+- [x] `generation/errors.py`: `GeneratorDeclinedError(message=None, *, usage=None, response_model=None)` and `GeneratorOutputError(rule, message=None, *, usage=None, response_model=None)`; keyword-only, None defaults; messages unchanged (no response text).
+- [x] `generation/claude.py` `_parse`: build `GeneratorUsage` (input, output tokens, attempts) and read `message.model` before the stop-reason checks; pass both into the refusal, `max_tokens`, no-text-block `json`, invalid-JSON `json` and `schema` raises. `GeneratorUnavailableError` paths unchanged.
+- [x] `generation/service.py`: the `GeneratorDeclinedError` and `GeneratorOutputError` branches record `error.usage` and `error.response_model` on the response.
+- [x] `generation/fake.py`: `REFUSAL`, `MALFORMED_JSON`, `SCHEMA_MISMATCH`, `MAX_TOKENS` attach usage computed as `_output` does; `UNAVAILABLE` attaches none.
+- [x] Tests (adapter, both generators through the adapter): each of the five raised paths carries the exact usage and response model of a stubbed message; a control where the stub has different token counts fails the equality.
+- [x] Tests (service): `output_invalid` and `model_declined` (refusal stop) responses carry the usage; `generator_unavailable` carries none.
+- [x] Test (`eval-generation`, crafted outcomes with known token figures, fake generator): exact `tokens.input_total`, `tokens.output_total`, `tokens.cases_with_usage` and `actual_cost_usd`; wrong-value control: the totals without the raised rows differ from the asserted ones.
+- [x] Test: `make ask` on a fake `max_tokens` outcome prints numeric `tokens:` (the one intended v1 output change, R9 amendment).
 
 Allowed protected-path changes: none.
 

@@ -94,14 +94,16 @@ class FakeGenerator:
         ids = issued_ids(prompt)
         first = ids[0] if ids else None
         mode = self.mode
+        # Spec 015 R1: raised billed outcomes carry the same usage `_output`
+        # computes; UNAVAILABLE is an outage and attaches none.
         if mode == FakeMode.REFUSAL:
-            raise GeneratorDeclinedError("fake refusal")
+            raise GeneratorDeclinedError("fake refusal", usage=self._usage(prompt))
         if mode == FakeMode.MALFORMED_JSON:
-            raise GeneratorOutputError("json")
+            raise GeneratorOutputError("json", usage=self._usage(prompt))
         if mode == FakeMode.SCHEMA_MISMATCH:
-            raise GeneratorOutputError("schema")
+            raise GeneratorOutputError("schema", usage=self._usage(prompt))
         if mode == FakeMode.MAX_TOKENS:
-            raise GeneratorOutputError("max_tokens")
+            raise GeneratorOutputError("max_tokens", usage=self._usage(prompt))
         if mode == FakeMode.UNAVAILABLE:
             raise GeneratorUnavailableError(self.unavailable)
         if mode == FakeMode.NON_ELIGIBLE:
@@ -142,6 +144,13 @@ class FakeGenerator:
             True, f"Fake answer. {markers}", list(cited), "end_turn", prompt
         )
 
+    def _usage(self, prompt: RenderedPrompt, answer: str = "") -> GeneratorUsage:
+        return GeneratorUsage(
+            input_tokens=(len(prompt.system) + len(prompt.user)) // 4,
+            output_tokens=len(answer) // 4,
+            attempts=1,
+        )
+
     def _output(
         self,
         answerable: bool,
@@ -154,11 +163,7 @@ class FakeGenerator:
             answerable=answerable,
             answer=answer,
             citations=citations,
-            usage=GeneratorUsage(
-                input_tokens=(len(prompt.system) + len(prompt.user)) // 4,
-                output_tokens=len(answer) // 4,
-                attempts=1,
-            ),
+            usage=self._usage(prompt, answer),
             stop_reason=stop_reason,
         )
 
