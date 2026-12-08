@@ -1,0 +1,3200 @@
+{
+  "schema_version": "2.5",
+  "kind": "retrieval_evaluation",
+  "created_at": "2026-11-30T04:35:19.094981+00:00",
+  "git_commit": "ac31060ba126d28aa27f91ce89e54abda907e0ac",
+  "git_dirty": true,
+  "evaluation_suite_id": "public-eval-v4",
+  "evaluation_suite_version": 4,
+  "evaluation_suite": {
+    "status": "active",
+    "cases_by_type": {
+      "golden_answerable": 88,
+      "unanswerable_refusal": 17,
+      "security": 10
+    },
+    "excluded_by_status": {
+      "golden_answerable": {},
+      "unanswerable_refusal": {},
+      "security": {}
+    }
+  },
+  "declared_knowledge_release_id": "seed-v1",
+  "release_snapshot_verified": false,
+  "collection": "way2australia-idx-v2",
+  "index_version": "idx-v2",
+  "index_settings": {
+    "schema_version": "1.1",
+    "index_version": "idx-v2",
+    "embedder_model_id": "fake-hash-embedder",
+    "embedder_revision": "1",
+    "embedder_vector_size": 64,
+    "embedder_normalize": true,
+    "embedder_is_fake": false,
+    "chunker_name": "recursive",
+    "chunker_version": "1",
+    "chunker_params": {
+      "context_prefix": "title",
+      "overlap_tokens": 16,
+      "target_tokens": 128
+    },
+    "chunker_tokenizer": "fake-tokenizer@1",
+    "hash_contract": "content-hash-v1"
+  },
+  "requested_strategy": "dense",
+  "served_strategies": [
+    "dense"
+  ],
+  "retrieval_strategy": "dense",
+  "score_kind": "dense_cosine",
+  "fallback_counts": {},
+  "warmup_fallback_reason": null,
+  "qdrant_timeouts": {
+    "connect_timeout_s": 2,
+    "query_timeout_s": 3
+  },
+  "rerank_requested": false,
+  "rerank": null,
+  "rerank_skip_counts": {},
+  "rerank_truncation": {
+    "pairs": 0,
+    "cases": 0
+  },
+  "warmup_rerank_skip": null,
+  "dense_identity": {
+    "collection": "way2australia-idx-v2",
+    "index_version": "idx-v2",
+    "embedder_model_id": "fake-hash-embedder",
+    "embedder_revision": "1",
+    "embedder_is_fake": false,
+    "source": "qdrant"
+  },
+  "fusion": null,
+  "lexical_index": null,
+  "truncated_query_count": null,
+  "top_k": 5,
+  "metric_unit": "distinct_documents",
+  "retrieval_depth": 50,
+  "chunk_stats": {
+    "chunk_count": 13,
+    "document_count": 13,
+    "max_chunks_per_document": 1,
+    "required_depth": 5
+  },
+  "chunker": {
+    "name": "recursive",
+    "version": "1",
+    "params": {
+      "context_prefix": "title",
+      "overlap_tokens": 16,
+      "target_tokens": 128
+    },
+    "tokenizer": "fake-tokenizer@1"
+  },
+  "ingestion_config": {
+    "path": "config/ingestion.yaml",
+    "sha256": "ed863021ad8215df01ff3d91c581a93dc6b2ed234b7a326a3f86978f452c7feb"
+  },
+  "device": null,
+  "embedder_is_fake": false,
+  "case_count": 88,
+  "excluded_case_count": 0,
+  "lote": null,
+  "document_count": 13,
+  "random_hit_rate_at_k": 0.3846,
+  "random_hit_rate_formula": "min(1, 5/13)",
+  "metrics": {
+    "overall": {
+      "hit_rate_at_5": 0.4886,
+      "recall_at_5": 0.4489,
+      "mrr": 0.2432,
+      "n": 88,
+      "small_sample": false
+    },
+    "by_query_language": {
+      "en": {
+        "hit_rate_at_5": 0.5091,
+        "recall_at_5": 0.4727,
+        "mrr": 0.2479,
+        "n": 55,
+        "small_sample": false
+      },
+      "mixed": {
+        "hit_rate_at_5": 0.4706,
+        "recall_at_5": 0.4118,
+        "mrr": 0.2275,
+        "n": 17,
+        "small_sample": false
+      },
+      "ml": {
+        "hit_rate_at_5": 0.4375,
+        "recall_at_5": 0.4062,
+        "mrr": 0.2437,
+        "n": 16,
+        "small_sample": false
+      }
+    },
+    "by_script_mix": {
+      "latin": {
+        "hit_rate_at_5": 0.5085,
+        "recall_at_5": 0.4661,
+        "mrr": 0.2523,
+        "n": 59,
+        "small_sample": false
+      },
+      "latin+malayalam": {
+        "hit_rate_at_5": 0.4211,
+        "recall_at_5": 0.3947,
+        "mrr": 0.2009,
+        "n": 19,
+        "small_sample": false
+      },
+      "malayalam": {
+        "hit_rate_at_5": 0.5,
+        "recall_at_5": 0.45,
+        "mrr": 0.27,
+        "n": 10,
+        "small_sample": false
+      }
+    },
+    "by_category": {
+      "authorization": {
+        "hit_rate_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.25,
+        "n": 1,
+        "small_sample": true
+      },
+      "business": {
+        "hit_rate_at_5": 1.0,
+        "recall_at_5": 0.8333,
+        "mrr": 0.5,
+        "n": 3,
+        "small_sample": true
+      },
+      "coaching": {
+        "hit_rate_at_5": 0.6,
+        "recall_at_5": 0.6,
+        "mrr": 0.44,
+        "n": 5,
+        "small_sample": true
+      },
+      "contact": {
+        "hit_rate_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.3333,
+        "n": 1,
+        "small_sample": true
+      },
+      "free_access": {
+        "hit_rate_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "n": 1,
+        "small_sample": true
+      },
+      "generation": {
+        "hit_rate_at_5": 1.0,
+        "recall_at_5": 0.5,
+        "mrr": 1.0,
+        "n": 1,
+        "small_sample": true
+      },
+      "malayalam": {
+        "hit_rate_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "n": 3,
+        "small_sample": true
+      },
+      "materials": {
+        "hit_rate_at_5": 0.4,
+        "recall_at_5": 0.4,
+        "mrr": 0.1067,
+        "n": 5,
+        "small_sample": true
+      },
+      "migration": {
+        "hit_rate_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.3333,
+        "n": 1,
+        "small_sample": true
+      },
+      "mock": {
+        "hit_rate_at_5": 0.375,
+        "recall_at_5": 0.375,
+        "mrr": 0.1667,
+        "n": 8,
+        "small_sample": true
+      },
+      "multilingual": {
+        "hit_rate_at_5": 0.4545,
+        "recall_at_5": 0.4091,
+        "mrr": 0.2354,
+        "n": 33,
+        "small_sample": false
+      },
+      "official": {
+        "hit_rate_at_5": 0.5,
+        "recall_at_5": 0.4643,
+        "mrr": 0.2143,
+        "n": 14,
+        "small_sample": false
+      },
+      "payment": {
+        "hit_rate_at_5": 0.5,
+        "recall_at_5": 0.5,
+        "mrr": 0.5,
+        "n": 2,
+        "small_sample": true
+      },
+      "pricing": {
+        "hit_rate_at_5": 0.5,
+        "recall_at_5": 0.5,
+        "mrr": 0.3,
+        "n": 4,
+        "small_sample": true
+      },
+      "privacy": {
+        "hit_rate_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "n": 1,
+        "small_sample": true
+      },
+      "safety": {
+        "hit_rate_at_5": 0.5,
+        "recall_at_5": 0.25,
+        "mrr": 0.125,
+        "n": 2,
+        "small_sample": true
+      },
+      "vocabulary": {
+        "hit_rate_at_5": 0.3333,
+        "recall_at_5": 0.3333,
+        "mrr": 0.0667,
+        "n": 3,
+        "small_sample": true
+      }
+    },
+    "by_source_authority": {
+      "home_affairs": {
+        "hit_rate_at_5": 0.5,
+        "recall_at_5": 0.5,
+        "mrr": 0.1667,
+        "n": 2,
+        "small_sample": true
+      },
+      "home_affairs+owner_approved": {
+        "hit_rate_at_5": 1.0,
+        "recall_at_5": 0.5,
+        "mrr": 0.625,
+        "n": 2,
+        "small_sample": true
+      },
+      "naati": {
+        "hit_rate_at_5": 0.4333,
+        "recall_at_5": 0.4,
+        "mrr": 0.205,
+        "n": 30,
+        "small_sample": false
+      },
+      "naati+owner_approved": {
+        "hit_rate_at_5": 1.0,
+        "recall_at_5": 0.75,
+        "mrr": 0.75,
+        "n": 2,
+        "small_sample": true
+      },
+      "owner_approved": {
+        "hit_rate_at_5": 0.4808,
+        "recall_at_5": 0.4615,
+        "mrr": 0.234,
+        "n": 52,
+        "small_sample": false
+      }
+    }
+  },
+  "absent_query_languages": [],
+  "small_sample_threshold": 10,
+  "section_level": {
+    "measurable_cases": 0,
+    "note": "no active golden case has relevant_section_ids"
+  },
+  "unanswerable": {
+    "status": "not_evaluable_before_generation",
+    "owner": "roadmap-10",
+    "n": 17,
+    "served_strategies": [
+      "dense"
+    ],
+    "score_kind": "dense_cosine",
+    "top1_score": {
+      "min": 0.1352,
+      "p50": 0.2273,
+      "p95": 0.3702,
+      "max": 0.3702
+    },
+    "golden_top1_score": {
+      "min": 0.0331,
+      "p50": 0.2089,
+      "p95": 0.3067,
+      "max": 0.3554
+    },
+    "cases": [
+      {
+        "case_id": "u001",
+        "case_version": 1,
+        "top1_score": 0.2273
+      },
+      {
+        "case_id": "u002",
+        "case_version": 1,
+        "top1_score": 0.1352
+      },
+      {
+        "case_id": "u003",
+        "case_version": 1,
+        "top1_score": 0.3702
+      },
+      {
+        "case_id": "u004",
+        "case_version": 1,
+        "top1_score": 0.2592
+      },
+      {
+        "case_id": "u005",
+        "case_version": 1,
+        "top1_score": 0.267
+      },
+      {
+        "case_id": "u006",
+        "case_version": 1,
+        "top1_score": 0.2856
+      },
+      {
+        "case_id": "u007",
+        "case_version": 1,
+        "top1_score": 0.2145
+      },
+      {
+        "case_id": "u008",
+        "case_version": 1,
+        "top1_score": 0.2297
+      },
+      {
+        "case_id": "u009",
+        "case_version": 1,
+        "top1_score": 0.1931
+      },
+      {
+        "case_id": "u010",
+        "case_version": 1,
+        "top1_score": 0.227
+      },
+      {
+        "case_id": "u011",
+        "case_version": 1,
+        "top1_score": 0.2873
+      },
+      {
+        "case_id": "u012",
+        "case_version": 1,
+        "top1_score": 0.2183
+      },
+      {
+        "case_id": "u013",
+        "case_version": 1,
+        "top1_score": 0.1834
+      },
+      {
+        "case_id": "u014",
+        "case_version": 1,
+        "top1_score": 0.2351
+      },
+      {
+        "case_id": "u015",
+        "case_version": 1,
+        "top1_score": 0.2604
+      },
+      {
+        "case_id": "u016",
+        "case_version": 1,
+        "top1_score": 0.1688
+      },
+      {
+        "case_id": "u017",
+        "case_version": 1,
+        "top1_score": 0.2235
+      }
+    ]
+  },
+  "latency_ms": {
+    "p50": 0.244,
+    "p95": 0.365,
+    "by_served_path": {
+      "dense": {
+        "p50": 0.244,
+        "p95": 0.365,
+        "n": 88
+      }
+    },
+    "warmup_ms": 18.06,
+    "warmup_rerank_load_ms": null,
+    "rerank_device": null,
+    "measured_cases": 88,
+    "legs": null
+  },
+  "cases": [
+    {
+      "case_id": "g001",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "business",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity",
+        "official_002_candidate_rules_setup",
+        "business_001_overview_scope",
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.1536,
+      "latency_ms": 0.333,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g002",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "business",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "business_005_coaching",
+        "business_003_materials_and_dialogue_practice",
+        "business_008_public_samples",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.2286,
+      "latency_ms": 0.264,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g003",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "business",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "language_ml_001_naati_policy",
+        "business_004_vocabulary_and_free_access",
+        "business_001_overview_scope",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope",
+        "business_005_coaching"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.3087,
+      "latency_ms": 0.255,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g004",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "safety",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_003_booking_fees_validity",
+        "business_008_public_samples",
+        "business_007_payments_account_support",
+        "official_002_candidate_rules_setup",
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2369,
+      "latency_ms": 0.286,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g005",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "pricing",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "official_001_ccl_format_scoring_results",
+        "business_003_materials_and_dialogue_practice",
+        "business_006_mock_assessments",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2557,
+      "latency_ms": 0.241,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g006",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "pricing",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_007_payments_account_support",
+        "business_004_vocabulary_and_free_access",
+        "official_004_migration_points",
+        "official_002_candidate_rules_setup",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.2,
+      "top1_score": 0.2332,
+      "latency_ms": 0.284,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g007",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "pricing",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_002_packages_pricing_validity",
+        "official_002_candidate_rules_setup",
+        "official_004_migration_points",
+        "official_003_booking_fees_validity",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.2283,
+      "latency_ms": 0.242,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g008",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "pricing",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_002_candidate_rules_setup",
+        "business_007_payments_account_support",
+        "business_001_overview_scope",
+        "business_006_mock_assessments",
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_005_coaching"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2309,
+      "latency_ms": 0.238,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g009",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "coaching",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_004_migration_points",
+        "business_001_overview_scope",
+        "business_007_payments_account_support",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.3554,
+      "latency_ms": 0.314,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g010",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "materials",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_004_vocabulary_and_free_access",
+        "language_ml_001_naati_policy",
+        "official_004_migration_points",
+        "business_007_payments_account_support",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2782,
+      "latency_ms": 0.758,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g011",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "materials",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_004_vocabulary_and_free_access",
+        "business_006_mock_assessments",
+        "official_004_migration_points",
+        "official_003_booking_fees_validity",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1552,
+      "latency_ms": 0.427,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g012",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "materials",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_002_candidate_rules_setup",
+        "business_006_mock_assessments",
+        "business_003_materials_and_dialogue_practice",
+        "business_002_packages_pricing_validity",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "top1_score": 0.148,
+      "latency_ms": 0.297,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g013",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "privacy",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "business_008_public_samples",
+        "official_003_booking_fees_validity",
+        "business_004_vocabulary_and_free_access",
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1059,
+      "latency_ms": 0.244,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g014",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "materials",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "business_007_payments_account_support",
+        "official_002_candidate_rules_setup",
+        "official_004_migration_points",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.2,
+      "top1_score": 0.1669,
+      "latency_ms": 0.278,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g015",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "materials",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_004_vocabulary_and_free_access",
+        "business_005_coaching",
+        "business_007_payments_account_support",
+        "official_003_booking_fees_validity",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2346,
+      "latency_ms": 0.233,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g016",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "vocabulary",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_006_mock_assessments",
+        "business_003_materials_and_dialogue_practice",
+        "business_007_payments_account_support",
+        "language_ml_001_naati_policy",
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.2,
+      "top1_score": 0.2549,
+      "latency_ms": 0.276,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g017",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "vocabulary",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_008_public_samples",
+        "business_005_coaching",
+        "business_002_packages_pricing_validity",
+        "official_002_candidate_rules_setup",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.3247,
+      "latency_ms": 0.234,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g018",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "free_access",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_006_mock_assessments",
+        "business_004_vocabulary_and_free_access",
+        "official_003_booking_fees_validity",
+        "official_001_ccl_format_scoring_results",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5,
+      "top1_score": 0.2518,
+      "latency_ms": 0.233,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g019",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "vocabulary",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity",
+        "official_004_migration_points",
+        "language_ml_001_naati_policy",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1805,
+      "latency_ms": 0.275,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g020",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "coaching",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "language_ml_001_naati_policy",
+        "business_002_packages_pricing_validity",
+        "business_003_materials_and_dialogue_practice",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.2,
+      "top1_score": 0.1697,
+      "latency_ms": 0.231,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g021",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "coaching",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_005_coaching",
+        "business_001_overview_scope",
+        "official_004_migration_points",
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.2958,
+      "latency_ms": 0.232,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g022",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "coaching",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_005_coaching",
+        "official_002_candidate_rules_setup",
+        "business_002_packages_pricing_validity",
+        "business_007_payments_account_support",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.2468,
+      "latency_ms": 0.235,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g023",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "coaching",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "business_002_packages_pricing_validity",
+        "business_008_public_samples",
+        "official_002_candidate_rules_setup",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1316,
+      "latency_ms": 0.231,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g024",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "mock",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "business_006_mock_assessments",
+        "official_004_migration_points",
+        "business_002_packages_pricing_validity",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5,
+      "top1_score": 0.2089,
+      "latency_ms": 0.275,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g025",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "mock",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_004_vocabulary_and_free_access",
+        "business_007_payments_account_support",
+        "business_008_public_samples",
+        "language_ml_001_naati_policy",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1807,
+      "latency_ms": 0.232,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g026",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "mock",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "official_002_candidate_rules_setup",
+        "business_004_vocabulary_and_free_access",
+        "language_ml_001_naati_policy",
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.0868,
+      "latency_ms": 0.234,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g027",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "mock",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_005_coaching",
+        "business_006_mock_assessments",
+        "business_008_public_samples",
+        "business_001_overview_scope",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5,
+      "top1_score": 0.1735,
+      "latency_ms": 0.235,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g028",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "mock",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_005_coaching",
+        "business_007_payments_account_support",
+        "business_001_overview_scope",
+        "language_ml_001_naati_policy",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2055,
+      "latency_ms": 0.231,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g029",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "mock",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_008_public_samples",
+        "official_001_ccl_format_scoring_results",
+        "business_003_materials_and_dialogue_practice",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1939,
+      "latency_ms": 0.356,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g030",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "mock",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_007_payments_account_support",
+        "official_002_candidate_rules_setup",
+        "business_003_materials_and_dialogue_practice",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2611,
+      "latency_ms": 0.231,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g031",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "mock",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_008_public_samples",
+        "official_002_candidate_rules_setup",
+        "business_006_mock_assessments",
+        "language_ml_001_naati_policy",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "top1_score": 0.1883,
+      "latency_ms": 0.241,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g032",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "payment",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_007_payments_account_support",
+        "official_001_ccl_format_scoring_results",
+        "business_005_coaching",
+        "official_002_candidate_rules_setup",
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.2456,
+      "latency_ms": 0.253,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g033",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "payment",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_005_coaching",
+        "business_008_public_samples",
+        "business_003_materials_and_dialogue_practice",
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.215,
+      "latency_ms": 0.232,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g034",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "authorization",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "official_001_ccl_format_scoring_results",
+        "business_002_packages_pricing_validity",
+        "business_007_payments_account_support",
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.1985,
+      "latency_ms": 0.285,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g035",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "contact",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_002_candidate_rules_setup",
+        "business_001_overview_scope",
+        "business_007_payments_account_support",
+        "business_003_materials_and_dialogue_practice",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "top1_score": 0.3236,
+      "latency_ms": 0.244,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g036",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "business_007_payments_account_support",
+        "business_003_materials_and_dialogue_practice",
+        "official_001_ccl_format_scoring_results",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.1605,
+      "latency_ms": 0.237,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g037",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_008_public_samples",
+        "language_ml_001_naati_policy",
+        "business_005_coaching",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2173,
+      "latency_ms": 0.235,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g038",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "official_002_candidate_rules_setup",
+        "business_005_coaching",
+        "business_007_payments_account_support",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.257,
+      "latency_ms": 0.247,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g039",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "official_002_candidate_rules_setup",
+        "official_003_booking_fees_validity",
+        "official_001_ccl_format_scoring_results",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.1575,
+      "latency_ms": 0.286,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g040",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_008_public_samples",
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity",
+        "official_004_migration_points",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5,
+      "top1_score": 0.1744,
+      "latency_ms": 0.231,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g041",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_002_candidate_rules_setup",
+        "official_004_migration_points",
+        "business_007_payments_account_support",
+        "language_ml_001_naati_policy",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_002_candidate_rules_setup"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.2375,
+      "latency_ms": 0.246,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g042",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_008_public_samples",
+        "official_002_candidate_rules_setup",
+        "official_001_ccl_format_scoring_results",
+        "business_002_packages_pricing_validity",
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5,
+      "top1_score": 0.153,
+      "latency_ms": 0.254,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g043",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "language_ml_001_naati_policy",
+        "business_006_mock_assessments",
+        "business_002_packages_pricing_validity",
+        "official_004_migration_points",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1446,
+      "latency_ms": 0.232,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g044",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "official_001_ccl_format_scoring_results",
+        "business_007_payments_account_support",
+        "official_002_candidate_rules_setup",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.2694,
+      "latency_ms": 0.278,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g045",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_008_public_samples",
+        "business_001_overview_scope",
+        "business_007_payments_account_support",
+        "business_002_packages_pricing_validity",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1402,
+      "latency_ms": 0.239,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g046",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "business_004_vocabulary_and_free_access",
+        "business_006_mock_assessments",
+        "official_003_booking_fees_validity",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.2386,
+      "latency_ms": 0.25,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g047",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "official_004_migration_points",
+        "business_002_packages_pricing_validity",
+        "business_006_mock_assessments",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1612,
+      "latency_ms": 0.246,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g048",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "business_005_coaching",
+        "language_ml_001_naati_policy",
+        "business_003_materials_and_dialogue_practice",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2593,
+      "latency_ms": 0.244,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g049",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "official",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_004_migration_points",
+        "language_ml_001_naati_policy",
+        "official_002_candidate_rules_setup",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1692,
+      "latency_ms": 0.292,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g050",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "migration",
+      "source_authority": "home_affairs",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "business_005_coaching",
+        "official_004_migration_points",
+        "language_ml_001_naati_policy",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "official_004_migration_points"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "top1_score": 0.2004,
+      "latency_ms": 0.235,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g051",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "safety",
+      "source_authority": "home_affairs+owner_approved",
+      "ranked_document_ids": [
+        "official_003_booking_fees_validity",
+        "business_008_public_samples",
+        "official_002_candidate_rules_setup",
+        "business_001_overview_scope",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope",
+        "official_004_migration_points"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.158,
+      "latency_ms": 0.243,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g052",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "malayalam",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_006_mock_assessments",
+        "business_005_coaching",
+        "business_007_payments_account_support",
+        "official_003_booking_fees_validity",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1224,
+      "latency_ms": 0.254,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g053",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "malayalam",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_003_booking_fees_validity",
+        "business_008_public_samples",
+        "official_001_ccl_format_scoring_results",
+        "business_004_vocabulary_and_free_access",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2218,
+      "latency_ms": 0.241,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g054",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "malayalam",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_005_coaching",
+        "business_001_overview_scope",
+        "official_004_migration_points",
+        "business_004_vocabulary_and_free_access",
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1603,
+      "latency_ms": 0.293,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g055",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_002_candidate_rules_setup",
+        "business_005_coaching",
+        "business_001_overview_scope",
+        "business_006_mock_assessments",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1362,
+      "latency_ms": 0.236,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g056",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_006_mock_assessments",
+        "business_001_overview_scope",
+        "business_007_payments_account_support",
+        "official_004_migration_points",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.0331,
+      "latency_ms": 0.253,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g057",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_008_public_samples",
+        "business_001_overview_scope",
+        "official_004_migration_points",
+        "business_004_vocabulary_and_free_access",
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1851,
+      "latency_ms": 0.256,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g058",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_002_candidate_rules_setup",
+        "official_001_ccl_format_scoring_results",
+        "business_002_packages_pricing_validity",
+        "business_007_payments_account_support",
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1439,
+      "latency_ms": 0.238,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g059",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_002_candidate_rules_setup",
+        "business_004_vocabulary_and_free_access",
+        "language_ml_001_naati_policy",
+        "business_007_payments_account_support",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2934,
+      "latency_ms": 0.365,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g060",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_003_booking_fees_validity",
+        "business_003_materials_and_dialogue_practice",
+        "business_008_public_samples",
+        "business_004_vocabulary_and_free_access",
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.3021,
+      "latency_ms": 0.24,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g061",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_001_overview_scope",
+        "business_008_public_samples",
+        "official_002_candidate_rules_setup",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.1586,
+      "latency_ms": 0.244,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g062",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_003_booking_fees_validity",
+        "business_002_packages_pricing_validity",
+        "business_004_vocabulary_and_free_access",
+        "business_005_coaching",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice",
+        "business_006_mock_assessments"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1625,
+      "latency_ms": 0.252,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g063",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati+owner_approved",
+      "ranked_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity",
+        "business_008_public_samples",
+        "business_002_packages_pricing_validity",
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "official_003_booking_fees_validity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5,
+      "top1_score": 0.2472,
+      "latency_ms": 0.589,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g064",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_005_coaching",
+        "language_ml_001_naati_policy",
+        "business_007_payments_account_support",
+        "business_004_vocabulary_and_free_access",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2829,
+      "latency_ms": 0.444,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g065",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_008_public_samples",
+        "business_004_vocabulary_and_free_access",
+        "business_007_payments_account_support",
+        "business_003_materials_and_dialogue_practice",
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2659,
+      "latency_ms": 0.285,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g066",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "business_007_payments_account_support",
+        "business_008_public_samples",
+        "business_005_coaching",
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2266,
+      "latency_ms": 0.259,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g067",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_008_public_samples",
+        "business_002_packages_pricing_validity",
+        "official_004_migration_points",
+        "business_006_mock_assessments",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5,
+      "top1_score": 0.1489,
+      "latency_ms": 0.244,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g068",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_006_mock_assessments",
+        "official_002_candidate_rules_setup",
+        "business_001_overview_scope",
+        "business_004_vocabulary_and_free_access",
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1389,
+      "latency_ms": 0.24,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g069",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_003_materials_and_dialogue_practice",
+        "language_ml_001_naati_policy",
+        "business_004_vocabulary_and_free_access",
+        "business_002_packages_pricing_validity",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5,
+      "top1_score": 0.2965,
+      "latency_ms": 0.287,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g070",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_008_public_samples",
+        "business_003_materials_and_dialogue_practice",
+        "official_002_candidate_rules_setup",
+        "business_004_vocabulary_and_free_access",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.2,
+      "top1_score": 0.2509,
+      "latency_ms": 0.238,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g071",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "business_005_coaching",
+        "business_004_vocabulary_and_free_access",
+        "official_002_candidate_rules_setup",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_005_coaching"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "reciprocal_rank": 0.5,
+      "top1_score": 0.2612,
+      "latency_ms": 0.24,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g072",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_008_public_samples",
+        "business_003_materials_and_dialogue_practice",
+        "business_001_overview_scope",
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.1986,
+      "latency_ms": 0.24,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g073",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "business_008_public_samples",
+        "official_002_candidate_rules_setup",
+        "language_ml_001_naati_policy",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2188,
+      "latency_ms": 0.238,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g074",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_003_booking_fees_validity",
+        "business_008_public_samples",
+        "business_002_packages_pricing_validity",
+        "business_004_vocabulary_and_free_access",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2218,
+      "latency_ms": 0.28,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g075",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_003_booking_fees_validity",
+        "language_ml_001_naati_policy",
+        "business_008_public_samples",
+        "business_005_coaching",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2319,
+      "latency_ms": 0.26,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g076",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "home_affairs",
+      "ranked_document_ids": [
+        "official_003_booking_fees_validity",
+        "business_005_coaching",
+        "business_007_payments_account_support",
+        "official_002_candidate_rules_setup",
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "official_004_migration_points"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2324,
+      "latency_ms": 0.238,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g077",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_002_candidate_rules_setup",
+        "business_006_mock_assessments",
+        "business_007_payments_account_support",
+        "business_001_overview_scope",
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.1467,
+      "latency_ms": 0.241,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g078",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_002_candidate_rules_setup",
+        "official_003_booking_fees_validity",
+        "business_002_packages_pricing_validity",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1944,
+      "latency_ms": 0.238,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g079",
+      "case_version": 1,
+      "query_language": "ml",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "official_004_migration_points",
+        "business_003_materials_and_dialogue_practice",
+        "language_ml_001_naati_policy",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.2,
+      "top1_score": 0.1417,
+      "latency_ms": 0.28,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g080",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "language_ml_001_naati_policy",
+        "official_003_booking_fees_validity",
+        "business_005_coaching",
+        "business_007_payments_account_support",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.1957,
+      "latency_ms": 0.257,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g081",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_004_vocabulary_and_free_access",
+        "official_004_migration_points",
+        "business_003_materials_and_dialogue_practice",
+        "business_005_coaching",
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.25,
+      "top1_score": 0.1746,
+      "latency_ms": 0.236,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g082",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "business_003_materials_and_dialogue_practice",
+        "business_002_packages_pricing_validity",
+        "business_008_public_samples",
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.175,
+      "latency_ms": 0.243,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g083",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "business_006_mock_assessments",
+        "official_003_booking_fees_validity",
+        "language_ml_001_naati_policy",
+        "official_001_ccl_format_scoring_results",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "hit": false,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0,
+      "top1_score": 0.2063,
+      "latency_ms": 0.259,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g084",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "business_005_coaching",
+        "business_008_public_samples",
+        "official_003_booking_fees_validity",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "business_008_public_samples"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "top1_score": 0.2709,
+      "latency_ms": 0.285,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g085",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "naati",
+      "ranked_document_ids": [
+        "business_005_coaching",
+        "business_003_materials_and_dialogue_practice",
+        "business_004_vocabulary_and_free_access",
+        "business_007_payments_account_support",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.2,
+      "top1_score": 0.2614,
+      "latency_ms": 0.257,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g086",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "home_affairs+owner_approved",
+      "ranked_document_ids": [
+        "business_001_overview_scope",
+        "business_008_public_samples",
+        "business_005_coaching",
+        "business_006_mock_assessments",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope",
+        "official_004_migration_points"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.2862,
+      "latency_ms": 0.241,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g087",
+      "case_version": 1,
+      "query_language": "mixed",
+      "script_mix": "latin+malayalam",
+      "category": "multilingual",
+      "source_authority": "owner_approved",
+      "ranked_document_ids": [
+        "official_004_migration_points",
+        "business_008_public_samples",
+        "business_003_materials_and_dialogue_practice",
+        "business_005_coaching",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "top1_score": 0.2359,
+      "latency_ms": 0.248,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    },
+    {
+      "case_id": "g088",
+      "case_version": 1,
+      "query_language": "en",
+      "script_mix": "latin",
+      "category": "generation",
+      "source_authority": "naati+owner_approved",
+      "ranked_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_007_payments_account_support",
+        "official_004_migration_points",
+        "official_002_candidate_rules_setup",
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "reciprocal_rank": 1.0,
+      "top1_score": 0.3067,
+      "latency_ms": 0.254,
+      "query_terms_truncated": null,
+      "leg_ranks": null,
+      "served_strategy": "dense",
+      "fallback_reason": null,
+      "served_path": "dense",
+      "rerank_top1_score": null,
+      "rerank_truncated_pairs": null,
+      "relevant_fused_ranks": null
+    }
+  ],
+  "notes": [
+    "Top-5 over 13 indexed documents is optimistic; compare HitRate@5 with the random expectation min(1, 5/13).",
+    "min(1, 5/13) understates the random rate for cases with several relevant documents.",
+    "One case equals 1/88 of HitRate (0.011).",
+    "Metrics use the first 5 distinct documents after retrieval to candidate depth (MRR@5).",
+    "Chunker max_chunks_per_document=1.",
+    "Every document is a single chunk, so section-level and document-level results coincide.",
+    "The index was not verified against the declared release's document snapshot.",
+    "Model load and the warm-up query are excluded from p50/p95.",
+    "g004 overlaps unanswerable u001; both are active cases."
+  ]
+}

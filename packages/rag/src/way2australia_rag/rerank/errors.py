@@ -21,6 +21,11 @@ from way2australia_rag.retrieval.availability import (
 class RerankSkipReason(StrEnum):
     MODEL_UNAVAILABLE = "model_unavailable"
     MODEL_TIMEOUT = "model_timeout"
+    # Spec 014 R4, R5: the serving guard's capped / busy reasons. Internal:
+    # only the server produces them; a cap skip stays a per-query skip and
+    # never becomes the sticky open-time skip.
+    INFERENCE_TIMEOUT = "inference_timeout"
+    INFERENCE_BUSY = "inference_busy"
 
 
 class RerankerUnavailableError(Exception):

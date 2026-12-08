@@ -1,0 +1,3827 @@
+{
+  "kind": "generation_evaluation",
+  "schema_version": "1.1",
+  "created_at": "2026-11-30T04:35:19.348684+00:00",
+  "git_commit": "ac31060ba126d28aa27f91ce89e54abda907e0ac",
+  "git_dirty": true,
+  "evaluation_suite_id": "public-eval-v4",
+  "evaluation_suite_version": 4,
+  "declared_knowledge_release_id": "seed-v1",
+  "case_selection": {
+    "mode": "all",
+    "limit": null,
+    "golden_selected": 88,
+    "unanswerable_selected": 17,
+    "golden_total": 88,
+    "unanswerable_total": 17
+  },
+  "prompt": {
+    "prompt_id": "answer",
+    "prompt_version": 1,
+    "sha256": "7284d3b35cbdd4e5ff18570b770ae1d8c54153e9be3e04bdec6e8be8a6d55c11"
+  },
+  "generator": {
+    "provider": "fake",
+    "model_id": "fake",
+    "model_id_source": "config",
+    "endpoint": null,
+    "region": null,
+    "inference_profile": null,
+    "effort": null,
+    "max_tokens": 1024,
+    "request_timeout_s": 20.0,
+    "retries": 0,
+    "deadline_s": 30.0,
+    "is_fake": true
+  },
+  "response_models": [],
+  "pricing_applied": {
+    "input_per_mtok": 2.0,
+    "output_per_mtok": 10.0,
+    "input_source": "config",
+    "output_source": "config"
+  },
+  "retrieval_identity": {
+    "strategy": "dense",
+    "requested_strategy": "dense",
+    "fallback_reason": null,
+    "score_kind": "dense_cosine",
+    "top_k": 5,
+    "collection": "way2australia-idx-v2",
+    "index_version": "idx-v2",
+    "embedder_model_id": "fake-hash-embedder",
+    "embedder_revision": "1",
+    "embedder_is_fake": true,
+    "device": null,
+    "lexical": null,
+    "rerank": null,
+    "lote": null
+  },
+  "ingestion_config": {
+    "path": "config/ingestion.yaml",
+    "sha256": "ed863021ad8215df01ff3d91c581a93dc6b2ed234b7a326a3f86978f452c7feb"
+  },
+  "thresholds": {
+    "min_answer_rate": null,
+    "min_refusal_rate": null
+  },
+  "status_counts_by_kind": {
+    "golden_answerable": {
+      "answered": 88
+    },
+    "unanswerable_refusal": {
+      "answered": 17
+    }
+  },
+  "metrics": {
+    "golden_count": 88,
+    "unanswerable_count": 17,
+    "answered_count": 88,
+    "refusal_count": 0,
+    "evidence_only_count": 0,
+    "output_invalid_count": 0,
+    "citation_invalid_count": 0,
+    "citation_invalid_rate": 0.0,
+    "generator_unavailable_count": 0,
+    "answer_rate": 1.0,
+    "answer_rate_small_sample": false,
+    "refusal_rate": 0.0,
+    "refusal_rate_small_sample": false,
+    "cases_run": 105,
+    "cases_run_small_sample": false
+  },
+  "citation_invalid": {
+    "count": 0,
+    "by_sub_reason": {},
+    "case_ids_by_sub_reason": {},
+    "rate": 0.0,
+    "small_sample": false
+  },
+  "generator_unavailable": {
+    "count": 0,
+    "by_sub_reason": {},
+    "case_ids_by_sub_reason": {}
+  },
+  "citation_precision_mean": 0.125,
+  "citation_recall_mean": 0.1023,
+  "expected_facts_coverage": {
+    "overall": 0.0,
+    "matched": 0,
+    "total": 165,
+    "informational": true,
+    "by_query_language": {
+      "en": {
+        "matched": 0,
+        "total": 100,
+        "coverage": 0.0,
+        "n": 55,
+        "small_sample": false
+      },
+      "mixed": {
+        "matched": 0,
+        "total": 30,
+        "coverage": 0.0,
+        "n": 17,
+        "small_sample": false
+      },
+      "ml": {
+        "matched": 0,
+        "total": 35,
+        "coverage": 0.0,
+        "n": 16,
+        "small_sample": false
+      }
+    }
+  },
+  "answer_script_mix": {
+    "latin": 105
+  },
+  "latency_ms": {
+    "retrieval_ms": {
+      "p50": 0.194,
+      "p95": 0.234,
+      "n": 105
+    },
+    "context_ms": {
+      "p50": 0.008,
+      "p95": 0.009,
+      "n": 105
+    },
+    "generation_ms": {
+      "p50": 0.004,
+      "p95": 0.043,
+      "n": 105
+    },
+    "total_ms": {
+      "p50": 0.226,
+      "p95": 0.275,
+      "n": 105
+    }
+  },
+  "tokens": {
+    "input_total": 66591,
+    "output_total": 420,
+    "input_mean": 634.2,
+    "output_mean": 4.0,
+    "cases_with_usage": 105
+  },
+  "estimated_cost_usd": null,
+  "actual_cost_usd": 0.137382,
+  "small_sample_threshold": 10,
+  "cases": [
+    {
+      "case_id": "g001",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 5,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 632,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.44,
+        "context_ms": 0.031,
+        "generation_ms": 0.022,
+        "total_ms": 0.552
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": true
+    },
+    {
+      "case_id": "g002",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 627,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.267,
+        "context_ms": 0.011,
+        "generation_ms": 0.007,
+        "total_ms": 0.301
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g003",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope",
+        "business_005_coaching"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 631,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.25,
+        "context_ms": 0.009,
+        "generation_ms": 0.005,
+        "total_ms": 0.275
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g004",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.212,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.234
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g005",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.193,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.215
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g006",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 637,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.193,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.253
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g007",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 640,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.192,
+        "context_ms": 0.008,
+        "generation_ms": 0.005,
+        "total_ms": 0.215
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g008",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_005_coaching"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 4,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 633,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.192,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.212
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g009",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 644,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.192,
+        "context_ms": 0.007,
+        "generation_ms": 0.041,
+        "total_ms": 0.25
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g010",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 636,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.195,
+        "context_ms": 0.008,
+        "generation_ms": 0.003,
+        "total_ms": 0.216
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g011",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 635,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.19,
+        "context_ms": 0.007,
+        "generation_ms": 0.004,
+        "total_ms": 0.21
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g012",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 631,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.187,
+        "context_ms": 0.008,
+        "generation_ms": 0.039,
+        "total_ms": 0.244
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g013",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 633,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.191,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.212
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g014",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 645,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.19,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.21
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g015",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 636,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.187,
+        "context_ms": 0.007,
+        "generation_ms": 0.04,
+        "total_ms": 0.243
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g016",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 639,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.187,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.207
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g017",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 620,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.185,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.204
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g018",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 4,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 636,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.186,
+        "context_ms": 0.007,
+        "generation_ms": 0.039,
+        "total_ms": 0.242
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g019",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 636,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.187,
+        "context_ms": 0.007,
+        "generation_ms": 0.004,
+        "total_ms": 0.208
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g020",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 631,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.185,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.205
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g021",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 624,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.187,
+        "context_ms": 0.008,
+        "generation_ms": 0.039,
+        "total_ms": 0.242
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g022",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 632,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.196,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.218
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g023",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 634,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.189,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.211
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g024",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 635,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.202,
+        "context_ms": 0.007,
+        "generation_ms": 0.039,
+        "total_ms": 0.258
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g025",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 634,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.19,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.211
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g026",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 626,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.188,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.21
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g027",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 618,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.192,
+        "context_ms": 0.007,
+        "generation_ms": 0.039,
+        "total_ms": 0.248
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g028",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.203,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.225
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g029",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 632,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.19,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.21
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g030",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 648,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.188,
+        "context_ms": 0.008,
+        "generation_ms": 0.116,
+        "total_ms": 0.321
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g031",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 632,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.195,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.217
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g032",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.201,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.221
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g033",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 634,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.188,
+        "context_ms": 0.007,
+        "generation_ms": 0.039,
+        "total_ms": 0.243
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g034",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 635,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.191,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.213
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g035",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 634,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.195,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.217
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g036",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 640,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.207,
+        "context_ms": 0.007,
+        "generation_ms": 0.039,
+        "total_ms": 0.263
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g037",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 620,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.189,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.209
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g038",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 629,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.19,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.211
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g039",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 635,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.201,
+        "context_ms": 0.009,
+        "generation_ms": 0.043,
+        "total_ms": 0.263
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g040",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 631,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.205,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.225
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g041",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 0.5,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 640,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.186,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.206
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g042",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.188,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.25
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g043",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 631,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.202,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.225
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g044",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 636,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.206,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.228
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g045",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 635,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.186,
+        "context_ms": 0.007,
+        "generation_ms": 0.039,
+        "total_ms": 0.241
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g046",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 625,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.188,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.207
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g047",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 633,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.199,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.221
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g048",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.206,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.268
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g049",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 638,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.196,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.216
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g050",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "official_004_migration_points"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 632,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.186,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.208
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g051",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope",
+        "official_004_migration_points"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 632,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.2,
+        "context_ms": 0.008,
+        "generation_ms": 0.042,
+        "total_ms": 0.261
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g052",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 634,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.208,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.229
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g053",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 644,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.188,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.207
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g054",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 633,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.187,
+        "context_ms": 0.007,
+        "generation_ms": 0.039,
+        "total_ms": 0.242
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g055",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 627,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.204,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.227
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g056",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 635,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.206,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.228
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g057",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 627,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.192,
+        "context_ms": 0.007,
+        "generation_ms": 0.039,
+        "total_ms": 0.247
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g058",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 647,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.187,
+        "context_ms": 0.007,
+        "generation_ms": 0.004,
+        "total_ms": 0.207
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g059",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 634,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.201,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.222
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g060",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 641,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.204,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.265
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g061",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 642,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.193,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.213
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g062",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice",
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 639,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.184,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.204
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g063",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 647,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.197,
+        "context_ms": 0.008,
+        "generation_ms": 0.042,
+        "total_ms": 0.258
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g064",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 636,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.207,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.229
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g065",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 650,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.194,
+        "context_ms": 0.007,
+        "generation_ms": 0.004,
+        "total_ms": 0.214
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g066",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.196,
+        "context_ms": 0.008,
+        "generation_ms": 0.047,
+        "total_ms": 0.262
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g067",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 641,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.205,
+        "context_ms": 0.008,
+        "generation_ms": 0.003,
+        "total_ms": 0.225
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g068",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 629,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.194,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.216
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g069",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 653,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.205,
+        "context_ms": 0.008,
+        "generation_ms": 0.041,
+        "total_ms": 0.263
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g070",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 647,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.19,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.213
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g071",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_005_coaching"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 628,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.534,
+        "context_ms": 0.011,
+        "generation_ms": 0.005,
+        "total_ms": 0.564
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g072",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 643,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.234,
+        "context_ms": 0.009,
+        "generation_ms": 0.052,
+        "total_ms": 0.306
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g073",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 631,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.229,
+        "context_ms": 0.01,
+        "generation_ms": 0.005,
+        "total_ms": 0.258
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g074",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 633,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.234,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.254
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g075",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 622,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.196,
+        "context_ms": 0.008,
+        "generation_ms": 0.054,
+        "total_ms": 0.269
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g076",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_004_migration_points"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 633,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.194,
+        "context_ms": 0.007,
+        "generation_ms": 0.004,
+        "total_ms": 0.215
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g077",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 633,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.203,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.226
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g078",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 649,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.19,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.252
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g079",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 631,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.196,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.216
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g080",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.184,
+        "context_ms": 0.008,
+        "generation_ms": 0.003,
+        "total_ms": 0.205
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g081",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 640,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.192,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.253
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g082",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 0.5,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 639,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.208,
+        "context_ms": 0.008,
+        "generation_ms": 0.005,
+        "total_ms": 0.232
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g083",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 631,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.2,
+        "context_ms": 0.007,
+        "generation_ms": 0.004,
+        "total_ms": 0.22
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g084",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_008_public_samples"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.19,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.252
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g085",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 641,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.207,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.229
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g086",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope",
+        "official_004_migration_points"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 0.5,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 622,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.186,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.209
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g087",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 0.0,
+      "citation_recall": 0.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 627,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.206,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.268
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "g088",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 0.5,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 643,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.186,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.208
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u001",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 632,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.207,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.229
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u002",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.188,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.25
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u003",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 626,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.205,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.226
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u004",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 649,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.187,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.209
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u005",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 633,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.205,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.266
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u006",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 633,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.191,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.213
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u007",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 624,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.205,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.226
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u008",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 616,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.19,
+        "context_ms": 0.007,
+        "generation_ms": 0.039,
+        "total_ms": 0.246
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u009",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 642,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.202,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.224
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u010",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 630,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.197,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.22
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u011",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 638,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.206,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.267
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u012",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 632,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.188,
+        "context_ms": 0.007,
+        "generation_ms": 0.003,
+        "total_ms": 0.208
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u013",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 642,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.204,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.227
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u014",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 639,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.198,
+        "context_ms": 0.008,
+        "generation_ms": 0.048,
+        "total_ms": 0.264
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u015",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 631,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.209,
+        "context_ms": 0.008,
+        "generation_ms": 0.004,
+        "total_ms": 0.232
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u016",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 640,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.189,
+        "context_ms": 0.007,
+        "generation_ms": 0.004,
+        "total_ms": 0.21
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    },
+    {
+      "case_id": "u017",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "answer": "Fake answer. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "usage": {
+        "input_tokens": 635,
+        "output_tokens": 4,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 0.206,
+        "context_ms": 0.008,
+        "generation_ms": 0.043,
+        "total_ms": 0.267
+      },
+      "served_retrieval_path": "dense",
+      "response_model": null,
+      "first_request": false
+    }
+  ],
+  "lote": null,
+  "top_k": 5,
+  "generator_is_fake": true
+}

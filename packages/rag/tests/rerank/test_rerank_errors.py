@@ -37,9 +37,12 @@ def test_unavailable_is_not_a_retrieval_unavailable_error() -> None:
 
 
 def test_reasons_are_the_closed_set() -> None:
+    # Spec 014 adds the serving guard's internal cap / busy reasons.
     assert {m.value for m in RerankSkipReason} == {
         "model_unavailable",
         "model_timeout",
+        "inference_timeout",
+        "inference_busy",
     }
 
 

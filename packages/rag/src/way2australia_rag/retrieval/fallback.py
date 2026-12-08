@@ -28,6 +28,7 @@ from way2australia_rag.retrieval.base import (
 )
 from way2australia_rag.retrieval.breaker import Admission, BreakerState, CircuitBreaker
 from way2australia_rag.retrieval.errors import (
+    NON_COUNTING_REASONS,
     FallbackReason,
     RetrievalUnavailableError,
 )
@@ -119,8 +120,16 @@ class FallbackRetriever:
         try:
             result = self._primary.retrieve(query_text, access, top_k, lote=lote)
         except RetrievalUnavailableError as error:
-            breaker.record_failure(admission, error.reason)
             reason = error.reason
+            if reason in NON_COUNTING_REASONS:
+                # Spec 014 R6 (D093 amended): a capped or busy model stage is
+                # not a dense outage; the count and the state are unchanged.
+                # On a probe the request has no eligible verdict, so it is
+                # released: a new cool-down and nothing counted.
+                if admission is Admission.PROBE:
+                    breaker.release(admission)
+            else:
+                breaker.record_failure(admission, reason)
         except BaseException:
             if admission is Admission.PROBE:
                 breaker.release(admission)

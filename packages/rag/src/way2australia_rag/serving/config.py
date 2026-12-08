@@ -1,4 +1,5 @@
-"""`config/serving.yaml` (Spec 013 R5-R10): strict loader and cross-file budget check.
+"""`config/serving.yaml` (Spec 013 R5-R10; schema 1.1, Spec 014 R2): strict
+loader and cross-file budget checks.
 
 Messages name fields only: never a path, a value or parser text.
 """
@@ -7,7 +8,13 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+)
 
 from way2australia_rag.generation.config import GenerationConfig
 from way2australia_rag.retrieval.strategy import RetrievalConfig
@@ -37,6 +44,9 @@ class ConcurrencyConfig(_Strict):
 class BudgetConfig(_Strict):
     request_s: float = Field(gt=0, le=600)
     min_generation_s: float = Field(ge=0, le=60)
+    retrieval_s: float = Field(gt=0, le=120)
+    embed_cap_s: float = Field(gt=0, le=30)
+    rerank_cap_s: float = Field(gt=0, le=60)
 
 
 class BreakerConfig(_Strict):
@@ -44,12 +54,26 @@ class BreakerConfig(_Strict):
     cooldown_s: float = Field(ge=1, le=600)
 
 
+class WarmupConfig(_Strict):
+    """Idle keep-warm period: `0` switches it off, otherwise 30..86400 s."""
+
+    idle_interval_s: float = Field(ge=0, le=86400)
+
+    @field_validator("idle_interval_s")
+    @classmethod
+    def _zero_or_a_real_interval(cls, value: float) -> float:
+        if 0 < value < 30:
+            raise ValueError("idle_interval_s is 0 (off) or at least 30")
+        return value
+
+
 class ServingConfig(_Strict):
-    schema_version: Literal["1.0"]
+    schema_version: Literal["1.1"]
     request: RequestLimits
     concurrency: ConcurrencyConfig
     budget: BudgetConfig
     breaker: BreakerConfig
+    warmup: WarmupConfig
 
 
 def generator_deadline_s(config: GenerationConfig, provider: str | None) -> float:
@@ -71,18 +95,32 @@ def check_budget(
     retrieval: RetrievalConfig,
     generator_provider: str | None = None,
 ) -> None:
-    """The request budget must leave room for one bounded retrieval and a full
-    generation deadline: `request_s >= deadline_s + query_timeout_s +
-    min_generation_s`."""
-    needed = (
-        generator_deadline_s(generation, generator_provider)
-        + retrieval.qdrant.query_timeout_s
+    """The two R2 cross-file checks. The retrieval share must fit one bounded
+    Qdrant call plus both model caps, and the request budget must fit the
+    retrieval share, one full generator deadline and the generation minimum:
+    `retrieval_s >= query_timeout_s + embed_cap_s + rerank_cap_s` and
+    `request_s >= retrieval_s + deadline_s + min_generation_s`. Together they
+    imply the Spec 013 check, which they replace."""
+    needed_retrieval = (
+        retrieval.qdrant.query_timeout_s
+        + serving.budget.embed_cap_s
+        + serving.budget.rerank_cap_s
+    )
+    if serving.budget.retrieval_s < needed_retrieval:
+        raise ServingConfigurationError(
+            "serving config: check budget.retrieval_s (below "
+            "qdrant.query_timeout_s plus budget.embed_cap_s plus "
+            "budget.rerank_cap_s)"
+        )
+    needed_request = (
+        serving.budget.retrieval_s
+        + generator_deadline_s(generation, generator_provider)
         + serving.budget.min_generation_s
     )
-    if serving.budget.request_s < needed:
+    if serving.budget.request_s < needed_request:
         raise ServingConfigurationError(
-            "serving config: check budget.request_s (below the generator "
-            "deadline_s plus qdrant.query_timeout_s plus budget.min_generation_s)"
+            "serving config: check budget.request_s (below budget.retrieval_s "
+            "plus the generator deadline_s plus budget.min_generation_s)"
         )
 
 

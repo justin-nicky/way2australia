@@ -12,6 +12,7 @@ from way2australia_rag.retrieval.errors import RetrievalConfigurationError
 from way2australia_rag.script_mix import script_mix
 from way2australia_rag.serving.readiness import Phase
 from way2australia_rag.serving.stack import ServingNotReadyError
+from way2australia_rag.serving.timing import stage_record
 
 from way2australia_api.contract import AnswerContract, AnswerRequest, to_contract
 from way2australia_api.errors import error_response, request_id_of
@@ -66,7 +67,7 @@ def post_answer(body: AnswerRequest, request: Request) -> JSONResponse:
             codes = ", ".join(sorted(state.lote_codes))
             return _invalid(request, "lote", f"lote must be one of: {codes}")
         access = resolve_access(guest_access(state.runtime_settings))
-        with holder.acquire() as stack:
+        with holder.acquire() as stack, stage_record() as stages:
             response = stack.service.answer(
                 query,
                 access,
@@ -90,6 +91,7 @@ def post_answer(body: AnswerRequest, request: Request) -> JSONResponse:
             query_chars=len(query),
             script_mix=script_mix(query),
             abandoned_in_flight=pool.abandoned_in_flight,
+            stages=stages,
         )
         log_answer(record)
         return JSONResponse(

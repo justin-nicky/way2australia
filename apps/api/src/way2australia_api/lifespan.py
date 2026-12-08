@@ -20,13 +20,13 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock, Thread
-from typing import Any
 
 from fastapi import FastAPI
 from way2australia_rag.generation.base import Generator
 from way2australia_rag.generation.build import build_generator
 from way2australia_rag.generation.config import (
     DEFAULT_GENERATION_CONFIG,
+    GenerationConfig,
     load_generation_config,
 )
 from way2australia_rag.generation.errors import GeneratorConfigurationError
@@ -177,7 +177,7 @@ def run_phase_one(settings: Settings) -> PhaseOne:
 def _refuse_fake_providers(
     ingestion: IngestionConfig,
     retrieval: RetrievalConfig,
-    generation: Any,
+    generation: GenerationConfig,
 ) -> None:
     """Fake providers only run under `W2A_API_FAKE`, so `X-W2A-Fake` and the
     readiness `fake` flag always tell the truth (R16)."""

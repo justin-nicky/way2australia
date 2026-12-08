@@ -48,10 +48,14 @@ def test_unavailable_error_message_comes_from_the_reason_only(
 
 
 def test_reasons_are_the_closed_set() -> None:
+    # Spec 014 amends the Spec 008 closed set with the two internal
+    # inference reasons (only the serving ModelGuard produces them).
     assert {m.value for m in FallbackReason} == {
         "qdrant_unavailable",
         "qdrant_timeout",
         "model_unavailable",
+        "inference_timeout",
+        "inference_busy",
     }
 
 

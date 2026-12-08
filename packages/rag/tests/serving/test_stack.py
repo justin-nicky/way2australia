@@ -1,6 +1,8 @@
 """Serving stack, holder, startup and dense re-open (Spec 013 R1, R2, R5)."""
 
 import threading
+import time
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -13,12 +15,14 @@ from retrieval.test_fallback import client_at, closed_port
 from retrieval.test_opening import fake_lexical  # noqa: F401  (fixture)
 from retrieval.test_opening_lifecycle import CountingClient
 from way2australia_rag.generation.fake import FakeGenerator
+from way2australia_rag.generation.models import AnswerStatus
 from way2australia_rag.ingestion.config import (
     load_ingestion_config,
     load_runtime_settings,
 )
 from way2australia_rag.ingestion.embedding import FakeEmbedder
 from way2australia_rag.lexical.store import LexicalIndex, LexicalIndexBindingError
+from way2australia_rag.rerank.base import RerankScores
 from way2australia_rag.rerank.errors import RerankerUnavailableError, RerankSkipReason
 from way2australia_rag.rerank.fake import FakeReranker
 from way2australia_rag.retrieval.access import guest_access, resolve_access
@@ -147,6 +151,11 @@ def make_inputs(
     rerank: bool | None = None,
     generator_provider: str | None = "fake",
     drain_timeout_s: float = 5.0,
+    embed_cap_s: float | None = None,
+    rerank_cap_s: float | None = None,
+    retrieval_s: float | None = None,
+    request_s: float | None = None,
+    idle_interval_s: float | None = None,
 ) -> ServingInputs:
     retrieval = load_retrieval_config(REPO_ROOT / "config/retrieval.yaml")
     updates: dict[str, Any] = {}
@@ -163,6 +172,28 @@ def make_inputs(
         retrieval_config=retrieval,
         generator_provider=generator_provider,
     )
+    budget_updates = {
+        key: value
+        for key, value in {
+            "embed_cap_s": embed_cap_s,
+            "rerank_cap_s": rerank_cap_s,
+            "retrieval_s": retrieval_s,
+            "request_s": request_s,
+        }.items()
+        if value is not None
+    }
+    if budget_updates:
+        serving = serving.model_copy(
+            update={"budget": serving.budget.model_copy(update=budget_updates)}
+        )
+    if idle_interval_s is not None:
+        serving = serving.model_copy(
+            update={
+                "warmup": serving.warmup.model_copy(
+                    update={"idle_interval_s": idle_interval_s}
+                )
+            }
+        )
     extra: dict[str, Any] = {}
     if embedder_factory is not None:
         extra["embedder_factory"] = embedder_factory
@@ -605,3 +636,254 @@ def test_reranker_outage_at_load_is_reported_as_skip_reason(
         assert ask(holder).hits
     finally:
         holder.close()
+
+
+# --- capped model stages (Spec 014 R3, R4, R5, R8) ------------------------------
+
+
+class GatedEmbedder(FakeEmbedder):
+    """Fake embedder whose `embed_query` blocks until `release` is set."""
+
+    def __init__(self, size: int) -> None:
+        super().__init__(size)
+        self.inside = threading.Event()
+        self.release = threading.Event()
+        self.release.set()  # the start-up warm-up is uncapped and passes
+
+    def embed_query(self, text: str) -> list[float]:
+        self.inside.set()
+        assert self.release.wait(5)
+        return super().embed_query(text)
+
+
+class GatedReranker(FakeReranker):
+    """Fake reranker whose `score` blocks until `release` is set."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.inside = threading.Event()
+        self.release = threading.Event()
+        self.release.set()  # `load` is uncapped anyway; keep the shape symmetric
+
+    def score(self, query: str, texts: Sequence[str]) -> RerankScores:
+        self.inside.set()
+        assert self.release.wait(5)
+        return super().score(query, texts)
+
+
+def wait_for(predicate: Callable[[], bool], timeout_s: float = 5.0) -> bool:
+    deadline = time.monotonic() + timeout_s
+    while not predicate():
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(0.005)
+    return True
+
+
+def test_embed_cap_serves_bm25_then_busy_then_normal(
+    fake_lexical: Path,  # noqa: F811
+    up_client: CountingClient,
+) -> None:
+    """R3, R5, R6: embed past its cap serves BM25 unreranked, an abandoned call
+    makes the next request busy at once, nothing is counted, release recovers."""
+    embedder = GatedEmbedder(64)
+    holder = open_serving_stack(
+        make_inputs(
+            SwitchFactory(up_client),
+            embedder_factory=lambda _c, _p: embedder,
+            embed_cap_s=0.2,
+        )
+    )
+    try:
+        embedder.release.clear()  # the start-up warm-up already passed
+        result = ask(holder)
+        assert result.fallback_reason == "inference_timeout"
+        assert result.strategy == "bm25"
+        assert result.requested_strategy == "hybrid"
+        assert result.hits
+        assert result.rerank is None  # the BM25 fallback is unreranked (R3)
+        assert holder.breaker is not None
+        assert holder.breaker.state is BreakerState.CLOSED  # R6: not counted
+        # The abandoned call still runs: the next request is busy at once (R5).
+        busy = ask(holder)
+        assert busy.fallback_reason == "inference_busy"
+        assert busy.strategy == "bm25"
+        embedder.release.set()
+        assert wait_for(lambda: not holder._embed_guard.abandoned)
+        recovered = ask(holder)
+        assert recovered.fallback_reason is None
+        assert recovered.strategy == "hybrid"
+    finally:
+        embedder.release.set()
+        holder.close()
+
+
+def test_rerank_cap_serves_plain_hybrid_then_busy_then_normal(
+    fake_lexical: Path,  # noqa: F811
+    up_client: CountingClient,
+) -> None:
+    """R4, R5: rerank past its cap serves the plain hybrid hits as a per-query
+    skip, never sticky; an abandoned score makes the next request busy."""
+    reranker = GatedReranker()
+    holder = open_serving_stack(
+        make_inputs(
+            SwitchFactory(up_client),
+            reranker=reranker,
+            rerank_cap_s=0.2,
+        )
+    )
+    try:
+        holder.readiness.set_ready()
+        reranker.release.clear()  # `load` already ran uncapped
+        result = ask(holder)
+        assert result.fallback_reason is None  # hybrid served, not BM25
+        assert result.strategy == "hybrid"
+        assert result.hits
+        assert result.rerank is not None
+        assert result.rerank.skipped_reason == "inference_timeout"
+        assert result.rerank.stage == "query"
+        # A per-query skip is not sticky and sets no readiness reason (R4).
+        assert "rerank_skipped" not in holder.readiness.snapshot().degraded_reasons
+        # The abandoned score still runs: the next request is busy at once (R5).
+        busy = ask(holder)
+        assert busy.rerank is not None
+        assert busy.rerank.skipped_reason == "inference_busy"
+        reranker.release.set()
+        assert wait_for(lambda: not holder._rerank_guard.abandoned)
+        recovered = ask(holder)
+        assert recovered.fallback_reason is None
+        assert recovered.rerank is not None
+        assert recovered.rerank.skipped_reason is None
+    finally:
+        reranker.release.set()
+        holder.close()
+
+
+def test_embedder_gated_past_the_budget_still_generates(
+    fake_lexical: Path,  # noqa: F811
+    up_client: CountingClient,
+) -> None:
+    """R8: with the embedder gated past the whole request budget, the service
+    still calls the generator and returns within `request_s` + 0.5 s."""
+    embedder = GatedEmbedder(64)
+    generator = FakeGenerator()
+    inputs = make_inputs(
+        SwitchFactory(up_client),
+        embedder_factory=lambda _c, _p: embedder,
+        generator=generator,
+        embed_cap_s=0.2,
+        rerank_cap_s=0.2,
+        retrieval_s=4.0,
+        request_s=6.0,
+    )
+    request_s = inputs.serving_config.budget.request_s
+    holder = open_serving_stack(inputs)
+    try:
+        embedder.release.clear()  # blocked for the rest of the test
+        access = resolve_access(guest_access(load_runtime_settings()))
+        started = time.perf_counter()
+        with holder.acquire() as stack:
+            response = stack.service.answer(
+                "Is coaching compulsory?",
+                access,
+                budget_s=request_s,
+                min_generation_s=inputs.serving_config.budget.min_generation_s,
+            )
+        elapsed = time.perf_counter() - started
+        assert response.status is AnswerStatus.ANSWERED
+        assert generator.calls == 1
+        assert elapsed < request_s + 0.5
+    finally:
+        embedder.release.set()
+        holder.close()
+
+
+# --- startup rerank warm-up (Spec 014 R11) --------------------------------------
+
+
+def test_startup_rerank_warm_up_scores_once_before_ready(
+    fake_lexical: Path,  # noqa: F811
+    up_client: CountingClient,
+) -> None:
+    """R11: phase 2 runs one scoring pass before readiness can become ready."""
+    reranker = ClosingReranker()
+    holder = open_serving_stack(
+        make_inputs(SwitchFactory(up_client), reranker=reranker, rerank=True)
+    )
+    try:
+        # The holder is returned only after the warm-up: the one score call is
+        # counted while readiness is still `starting`.
+        assert reranker.load_calls >= 1
+        assert reranker.score_calls == 1
+        assert holder.readiness.snapshot().status == "starting"
+        holder.readiness.set_ready()
+        assert holder.readiness.snapshot().degraded_reasons == ()
+        result = ask(holder)
+        assert result.rerank is not None and result.rerank.skipped_reason is None
+        assert reranker.score_calls == 2
+    finally:
+        holder.close()
+
+
+def test_eligible_warm_up_failure_is_a_sticky_skip_with_readiness(
+    fake_lexical: Path,  # noqa: F811
+    up_client: CountingClient,
+) -> None:
+    """R11: an eligible warm-up scoring failure follows the load policy — a
+    sticky open-time skip and readiness `rerank_skipped` (D077)."""
+
+    class WarmOutage(ClosingReranker):
+        def __init__(self) -> None:
+            super().__init__()
+            self.score_attempts = 0
+
+        def score(self, query: str, texts: Sequence[str]) -> RerankScores:
+            self.score_attempts += 1
+            raise RerankerUnavailableError(RerankSkipReason.MODEL_TIMEOUT)
+
+    reranker = WarmOutage()
+    holder = open_serving_stack(
+        make_inputs(SwitchFactory(up_client), reranker=reranker, rerank=True)
+    )
+    try:
+        holder.readiness.set_ready()
+        assert holder.readiness.snapshot().degraded_reasons == ("rerank_skipped",)
+        result = ask(holder)
+        assert result.hits
+        assert result.rerank is not None
+        assert (result.rerank.skipped_reason, result.rerank.stage) == (
+            "model_timeout",
+            "open",
+        )
+        assert reranker.score_attempts == 1  # the failed warm-up, never a query
+    finally:
+        holder.close()
+
+
+def test_other_warm_up_failure_fails_the_open_and_closes_everything(
+    fake_lexical: Path,  # noqa: F811
+    up_client: CountingClient,
+) -> None:
+    """R11: a non-eligible warm-up scoring failure propagates like a load
+    failure — phase 2 fails and every opened resource is closed (D098)."""
+
+    class WarmBroken(ClosingReranker):
+        def score(self, query: str, texts: Sequence[str]) -> RerankScores:
+            raise ValueError("scoring broke")
+
+    reranker = WarmBroken()
+    embedders = EmbedderFactory()
+    generator = FakeGenerator()
+    with pytest.raises(ValueError):
+        open_serving_stack(
+            make_inputs(
+                SwitchFactory(up_client),
+                reranker=reranker,
+                rerank=True,
+                embedder_factory=embedders,
+                generator=generator,
+            )
+        )
+    assert generator.closed and reranker.closed == 1
+    assert embedders.built[0].closed == 1
+    assert up_client.close_calls == 0  # the open never got as far as the client

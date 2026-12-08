@@ -60,7 +60,7 @@ def test_invalid_serving_config_stops_startup(
     tmp_path: Path, generators: list[CountingGenerator]
 ) -> None:
     bad = tmp_path / "serving.yaml"
-    bad.write_text("schema_version: '1.0'\nunknown_key: 1\n", encoding="utf-8")
+    bad.write_text("schema_version: '1.1'\nunknown_key: 1\n", encoding="utf-8")
     with pytest.raises(StartupError) as caught:
         start(fake_settings(serving_config=bad))
     assert "serving config" in str(caught.value)
