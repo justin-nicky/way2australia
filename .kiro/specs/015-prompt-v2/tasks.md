@@ -1,6 +1,6 @@
 # 015 — Prompt v2 Tasks
 
-Status: approved (2026-12-08)
+Status: implementing (branch spec/015, base cff1212)
 
 Implement the tasks in order; each depends on the ones before it (T6 needs only T2, but stays in order). Requirements: `requirements.md` (approved 2026-12-08; R3, R5, R6, R9 amended at design approval, see its change log). Design: `design.md` (approved 2026-12-08). Branch `spec/015` from `main` `cff1212`.
 
