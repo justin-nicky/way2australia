@@ -245,3 +245,45 @@
 
 ### User decision
 - 2026-12-08 — "T5 approved. Commit with the Spec-Task: 015/T5 trailer (no blank line between Spec-Task and Co-Authored-By), push spec/015, then start T6."
+
+## T6 — round 1
+
+### Implementation
+- Model: Devin subagent (in-session model id not visible to the subagent; intended tier BEST_MINUS_ONE = `SWE-2 High` per `agent-skills/MODEL_PREFERENCES.md` — mismatch unverifiable, noted per the skill's model check)
+- Files changed: `apps/api/src/way2australia_api/logs.py`, `apps/api/tests/test_answer_route.py`, `.kiro/specs/015-prompt-v2/tasks.md`, `.kiro/specs/015-prompt-v2/task-reviews.md`
+- Verification run:
+  - `python3 -m uv run pytest apps/api/tests` → 91 passed (`python3 -m uv` is the Makefile's documented fallback; no standalone `uv`)
+  - `make lint typecheck` → clean (Ruff check, Ruff format, Pyright: 0 errors/warnings)
+  - `HF_HUB_OFFLINE=1 make verify` → 2127 passed, 5 skipped (one run, as budgeted)
+  - `git status --porcelain -- evaluation knowledge config` → empty; `apps/api/.../contract.py` untouched
+- Notes:
+  - `logs.py` gains exactly the design's line: `"handling": response.handling.value if response.handling else None` after `sub_reason`. No query text or hash is added; the log line is not a contract. `contract.py` and `to_contract` are unchanged — the mapping already copies only the public fields, so `handling` and usage never reach the body.
+  - Named test change: `test_answer_log_line_fields` pins the exact log key set, so it gains `"handling"` in the expected set (the task's log checkbox forces the new key into the line; same situation as T2's defect-matrix row). It also asserts `handling == "answer"` for the plain fake answer.
+  - `test_safe_redirect_body_is_the_1_0_contract`: `FakeGenerator(FakeMode.SAFE_REDIRECT)` under `api_fake` settings (the `W2A_API_FAKE` path — `fake_settings()` sets `api_fake=True`) returns a body with exactly `set(AnswerContract.model_fields)`, `contract_version` `1.0`, `status` `answered`, non-empty citations, and no `handling`/`usage` keys.
+  - `test_handling_reaches_the_log_line_without_query_text`: SAFE_REDIRECT logs `handling: safe_redirect`, DECLINE logs `handling: null`; the sentinel query text and the sha256 digests of both posted queries are absent from the captured log.
+  - Not run: `make test-integration` — not required by T6's verification block.
+- Usage: not measured
+
+### Review
+- Model: Devin subagent (in-session model id not visible to the subagent; intended tier BEST = `opus 5.5` per `agent-skills/MODEL_PREFERENCES.md` — mismatch unverifiable, noted per the skill's model check)
+- Verdict: PASS
+- Commands:
+  - `python3 -m uv run pytest apps/api/tests` → pass (91 passed; `python3 -m uv` is the Makefile's configured fallback — no standalone `uv`)
+  - `make lint typecheck` → pass (ruff check, ruff format --check, pyright 0 errors/0 warnings)
+  - `HF_HUB_OFFLINE=1 make verify` → pass (2127 passed, 5 skipped, 2132 collected; `make test-integration` not required by T6's verification block)
+  - `git status --porcelain -- evaluation knowledge config` → empty; `git diff HEAD -- apps/api/src/way2australia_api/contract.py` → empty
+- Findings: none
+- Summary for user (PASS only):
+  - Changed: `logs.py`'s `build_log_record` gains exactly the design's one line — `"handling": response.handling.value if response.handling else None` — placed after `sub_reason`, so the per-request JSON answer log records `answer` vs `safe_redirect` on answered responses and null everywhere else (T2's internal `AnswerHandling`). `contract.py` and `to_contract` are untouched: the body still copies only the contract-1.0 fields, so `handling` and usage stay internal. Two new tests pin this end to end.
+  - Verified by: the commands above; `test_safe_redirect_body_is_the_1_0_contract` drives `FakeGenerator(FakeMode.SAFE_REDIRECT)` through the real route under `api_fake` settings and asserts the body is exactly `set(AnswerContract.model_fields)` with `contract_version` `1.0`, `status` `answered`, non-empty citations and no `handling`/`usage` keys; `test_handling_reaches_the_log_line_without_query_text` posts a redirect then a refusal (DECLINE → `insufficient_evidence`/`model_declined`) and asserts `handling` `safe_redirect` vs null on the two captured answer lines, and that neither query text nor its sha256 digest appears in the log; the disclosed extension of `test_answer_log_line_fields` adds `"handling"` to the pinned key set and asserts `"answer"` for a plain fake answer; `/health`/`/ready` tests unchanged and passing inside the 91.
+  - Worth your attention: one disclosed named test change — `test_answer_log_line_fields` had to gain `"handling"` in its pinned key set because it asserts the log line's exact shape; it also gains a positive `handling == "answer"` assertion, so the pin is stricter, not weaker. The no-query-text check now also covers each query's sha256 — the strongest form of the D097 rule.
+  - Reading order (follow the flow: entry point → core logic → models/errors/config → tests):
+    1. `apps/api/src/way2australia_api/logs.py` → `build_log_record`: the only production change — `handling` serialized after `sub_reason`; `log_answer` dumps it unchanged.
+    2. `apps/api/tests/test_answer_route.py` → `test_safe_redirect_body_is_the_1_0_contract`: the R8 contract pin — a safe-redirect answer is still contract 1.0 `answered` with citations and no new fields.
+    3. `apps/api/tests/test_answer_route.py` → `test_handling_reaches_the_log_line_without_query_text` and the extended `test_answer_log_line_fields`: the log-side assertions — value per status, exact key set, no query text or hash.
+    4. Supporting edits: `.kiro/specs/015-prompt-v2/tasks.md` (T6 boxes ticked, State advanced) — spec bookkeeping only.
+  - Learning notes: /Users/justin/learning/way2australia/specs/015-prompt-v2/T6.md
+- Usage: not measured
+
+### User decision
+- 2026-12-08 — "T6 approved. Commit with the Spec-Task: 015/T6 trailer (no blank line between Spec-Task and Co-Authored-By), push spec/015, then start T7."

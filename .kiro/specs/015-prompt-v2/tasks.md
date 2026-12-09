@@ -129,13 +129,13 @@ Allowed protected-path changes: none.
 
 ## T6 — Public contract and log line
 
-**State:** not started
+**State:** approved (2026-12-08)
 **Requirements:** R8
 
-- [ ] `apps/api/src/way2australia_api/logs.py`: `handling` after `sub_reason` (`response.handling.value` or null). `contract.py` not edited.
-- [ ] Route test (`W2A_API_FAKE`, fake `SAFE_REDIRECT`): the body has exactly the contract 1.0 field set, `contract_version` `1.0`, `status` `answered`, its citations; no `handling` or `usage` key.
-- [ ] Log test: the answer log line has `handling` `safe_redirect` for that request and null for a refusal; no query text or hash appears.
-- [ ] `/health` and `/ready` tests pass unchanged.
+- [x] `apps/api/src/way2australia_api/logs.py`: `handling` after `sub_reason` (`response.handling.value` or null). `contract.py` not edited.
+- [x] Route test (`W2A_API_FAKE`, fake `SAFE_REDIRECT`): the body has exactly the contract 1.0 field set, `contract_version` `1.0`, `status` `answered`, its citations; no `handling` or `usage` key.
+- [x] Log test: the answer log line has `handling` `safe_redirect` for that request and null for a refusal; no query text or hash appears.
+- [x] `/health` and `/ready` tests pass unchanged.
 
 Allowed protected-path changes: none.
 

@@ -3,6 +3,7 @@
 Every test uses fakes: a fake-identity lexical file, an in-memory Qdrant client,
 fake models. No test calls a real model or API."""
 
+import hashlib
 import json
 import logging
 import threading
@@ -740,6 +741,7 @@ def test_answer_log_line_fields(
         "status",
         "reason",
         "sub_reason",
+        "handling",
         "served_strategy",
         "fallback_reason",
         "stages",
@@ -755,6 +757,7 @@ def test_answer_log_line_fields(
     }
     assert line["query_chars"] == len(QUERY)
     assert line["script_mix"] == "latin"
+    assert line["handling"] == "answer"  # a plain cited answer (Spec 015 R8)
     assert line["fake"] is True
     assert set(line["latency_ms"]) == {"retrieval", "context", "generation", "total"}
     # Spec 014 R14: per-stage times and the embed outcome label.
@@ -773,3 +776,42 @@ def test_answer_log_line_fields(
     assert line["rerank"] in {"applied", "off"} or line["rerank"].startswith("skipped")
     for name in ("httpx", "anthropic"):
         assert logging.getLogger(name).level == logging.WARNING
+
+
+def test_safe_redirect_body_is_the_1_0_contract(open_client: Any) -> None:
+    """Spec 015 R8: a safe-redirect answer is contract 1.0 `answered` with its
+    citations; `handling` and usage stay internal (no new field or status)."""
+    client = open_client(generator=FakeGenerator(FakeMode.SAFE_REDIRECT))
+    body = post(client, {"query": QUERY}).json()
+    assert set(body) == set(AnswerContract.model_fields)
+    assert body["contract_version"] == "1.0"
+    assert body["status"] == "answered"
+    assert body["reason"] is None
+    assert body["answer"] and body["citations"]
+    assert "handling" not in body
+    assert "usage" not in body
+
+
+def test_handling_reaches_the_log_line_without_query_text(
+    open_client: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Spec 015 R8: `handling` is `safe_redirect` on a redirect and null on a
+    refusal; the line still carries no query text or hash (D097)."""
+    caplog.set_level(logging.INFO, logger="way2australia_api.answer")
+    redirect = open_client(generator=FakeGenerator(FakeMode.SAFE_REDIRECT))
+    refusal = open_client(generator=FakeGenerator(FakeMode.DECLINE))
+    post(redirect, {"query": QUERY})
+    post(refusal, {"query": SENTINEL_QUERY})
+    lines = [
+        json.loads(r.getMessage())
+        for r in caplog.records
+        if r.name == "way2australia_api.answer"
+    ]
+    assert len(lines) == 2
+    assert lines[0]["status"] == "answered"
+    assert lines[0]["handling"] == "safe_redirect"
+    assert lines[1]["status"] == "insufficient_evidence"
+    assert lines[1]["handling"] is None
+    for text in (QUERY, SENTINEL_QUERY):
+        assert text not in caplog.text
+        assert hashlib.sha256(text.encode()).hexdigest() not in caplog.text
