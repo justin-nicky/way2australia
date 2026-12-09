@@ -22,6 +22,13 @@ class AnswerReason(StrEnum):
     GENERATOR_UNAVAILABLE = "generator_unavailable"
 
 
+class AnswerHandling(StrEnum):
+    """How an answered response handled the query (Spec 015 R3). Internal only."""
+
+    ANSWER = "answer"
+    SAFE_REDIRECT = "safe_redirect"
+
+
 class Citation(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -72,6 +79,8 @@ class AnswerResponse(BaseModel):
     status: AnswerStatus
     reason: AnswerReason | None
     sub_reason: str | None
+    # Set by AnswerService on `answered`; None on every other status.
+    handling: AnswerHandling | None = None
     answer: str | None
     citations: list[Citation]
     evidence: list[EvidenceSource]
@@ -89,4 +98,6 @@ class AnswerResponse(BaseModel):
                 raise ValueError("answered status must not carry a reason")
         elif self.reason is None:
             raise ValueError(f"{self.status.value} requires a reason")
+        if self.status != AnswerStatus.ANSWERED and self.handling is not None:
+            raise ValueError(f"{self.status.value} must not carry handling")
         return self

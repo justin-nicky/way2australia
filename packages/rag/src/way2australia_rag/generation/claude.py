@@ -277,6 +277,8 @@ class ClaudeMessagesAdapter:
             answerable=data["answerable"],
             answer=data["answer"],
             citations=list(data["citations"]),
+            # Spec 015 R3: required by the v2 schema, absent under v1.
+            safe_redirect=bool(data.get("safe_redirect", False)),
             usage=usage,
             stop_reason=stop_reason,
             response_model=response_model,

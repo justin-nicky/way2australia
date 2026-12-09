@@ -82,6 +82,33 @@ def test_decline_is_answerable_false() -> None:
     assert output.citations == []
 
 
+def test_safe_redirect_cites_and_sets_the_flag() -> None:
+    """Spec 015 R3: a cited answer that claims safe-redirect handling."""
+    output = FakeGenerator(FakeMode.SAFE_REDIRECT).generate(rendered_prompt())
+    assert output.answerable is True
+    assert output.safe_redirect is True
+    assert output.citations == ["S1"]
+    assert "[S1]" in output.answer
+
+
+def test_safe_redirect_with_no_blocks_declines_without_the_flag() -> None:
+    output = FakeGenerator(FakeMode.SAFE_REDIRECT).generate(rendered_prompt(()))
+    assert output.answerable is False
+    assert output.safe_redirect is False
+
+
+def test_answer_text_overrides_the_sentence_and_keeps_markers() -> None:
+    """Spec 015 R3: `answer_text` crafts the answer for T4/T5 tests."""
+    output = FakeGenerator(answer_text="Crafted reply.").generate(rendered_prompt())
+    assert output.answer == "Crafted reply. [S1]"
+    assert output.safe_redirect is False
+    redirected = FakeGenerator(
+        FakeMode.SAFE_REDIRECT, answer_text="Crafted reply."
+    ).generate(rendered_prompt())
+    assert redirected.answer == "Crafted reply. [S1]"
+    assert redirected.safe_redirect is True
+
+
 def test_refusal_stop_reason_raises_declined() -> None:
     with pytest.raises(GeneratorDeclinedError):
         FakeGenerator(FakeMode.REFUSAL).generate(rendered_prompt())

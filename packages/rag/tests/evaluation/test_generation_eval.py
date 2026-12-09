@@ -242,6 +242,8 @@ _DEFECT_ROWS: list[
     (FakeMode.EMPTY_CITATIONS, None, _INSUFFICIENT, _CITATION_INVALID, "no_citation"),
     (FakeMode.MODEL_URL, None, _INSUFFICIENT, _CITATION_INVALID, "model_url"),
     (FakeMode.DECLINE, None, _INSUFFICIENT, _MODEL_DECLINED, None),
+    # Spec 015 T2: a safe redirect is a normal answered row at result 1.1.
+    (FakeMode.SAFE_REDIRECT, None, AnswerStatus.ANSWERED, None, None),
     (FakeMode.REFUSAL, None, _INSUFFICIENT, _MODEL_DECLINED, None),
     (FakeMode.MALFORMED_JSON, None, _INSUFFICIENT, _OUTPUT_INVALID, "json"),
     (FakeMode.SCHEMA_MISMATCH, None, _INSUFFICIENT, _OUTPUT_INVALID, "schema"),

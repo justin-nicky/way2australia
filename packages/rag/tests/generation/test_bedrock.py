@@ -386,6 +386,61 @@ def test_no_text_block_is_a_json_failure() -> None:
     assert caught.value.rule == "json"
 
 
+# Spec 015 R3: `safe_redirect` is read after schema validation; absent under v1.
+def test_a_v1_output_reads_safe_redirect_as_false() -> None:
+    generator, _, _ = _generator([_message()])
+    output = generator.generate(rendered_prompt())
+    assert output.safe_redirect is False
+
+
+def test_a_v1_output_with_the_key_fails_the_v1_schema() -> None:
+    payload = {
+        "answerable": True,
+        "answer": "Yes [S1]",
+        "citations": ["S1"],
+        "safe_redirect": True,
+    }
+    generator, _, _ = _generator([_message(payload)])
+    with pytest.raises(GeneratorOutputError) as caught:
+        generator.generate(rendered_prompt())
+    assert caught.value.rule == "schema"
+
+
+def test_a_v2_output_reads_safe_redirect() -> None:
+    payload = {
+        "answerable": True,
+        "answer": "Yes [S1]",
+        "citations": ["S1"],
+        "safe_redirect": True,
+    }
+    generator, _, _ = _generator([_message(payload)])
+    output = generator.generate(rendered_prompt(prompt_version=2))
+    assert output.safe_redirect is True
+    assert output.answerable is True and output.citations == ["S1"]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        # `safe_redirect` is required under v2.
+        {"answerable": True, "answer": "x", "citations": []},
+        {"answerable": True, "answer": "x", "citations": [], "safe_redirect": "yes"},
+        {
+            "answerable": True,
+            "answer": "x",
+            "citations": [],
+            "safe_redirect": False,
+            "extra": 1,
+        },
+    ],
+)
+def test_v2_schema_failures(payload: Any) -> None:
+    generator, _, _ = _generator([_message(payload)])
+    with pytest.raises(GeneratorOutputError) as caught:
+        generator.generate(rendered_prompt(prompt_version=2))
+    assert caught.value.rule == "schema"
+
+
 # Spec 015 R1: every billed response that ends in a raise carries its usage and
 # response model. Shared with test_anthropic_api (the same adapter paths).
 _RaisedError = type[GeneratorDeclinedError] | type[GeneratorOutputError]

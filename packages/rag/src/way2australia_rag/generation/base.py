@@ -41,6 +41,9 @@ class GeneratorOutput(BaseModel):
     answerable: bool
     answer: str
     citations: list[str]
+    # Spec 015 R3: model-set flag read as `AnswerResponse.handling`; absent under
+    # a schema without the key (v1), so it parses as False.
+    safe_redirect: bool = False
     usage: GeneratorUsage
     stop_reason: str | None = None
     # The response's `model` (2026-11-10); None for the fake.

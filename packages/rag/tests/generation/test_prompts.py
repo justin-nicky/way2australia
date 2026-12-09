@@ -1,9 +1,10 @@
-"""Versioned prompts and rendering (Spec 012 R2)."""
+"""Versioned prompts and rendering (Spec 012 R2; Spec 015 R2)."""
 
 import json
 import re
 from pathlib import Path
 
+import jsonschema
 import pytest
 import yaml
 from way2australia_rag.generation.context import EvidenceBlock
@@ -22,6 +23,14 @@ ANSWER_V1_FILES = [
     "answer/v1/messages.yaml",
     "answer/v1/output_schema.json",
     "answer/v1/system.md",
+]
+
+# Spec 015 R2: pinned so a v2 edit without a registry update fails here too.
+ANSWER_V2_SHA256 = "9ae4de576e98677a71708f0535255b0818f6a46a3344567cd6894c6b18f9250f"
+ANSWER_V2_FILES = [
+    "answer/v2/messages.yaml",
+    "answer/v2/output_schema.json",
+    "answer/v2/system.md",
 ]
 
 _AWS_KEY = re.compile(r"AKIA[0-9A-Z]{16}")
@@ -54,6 +63,49 @@ def test_answer_v1_hash_matches_registry_and_constant() -> None:
     entry = next(v for v in registry["versions"] if v["prompt_id"] == "answer")
     assert entry["sha256"] == ANSWER_V1_SHA256
     PromptRegistry(REPO_ROOT).get("answer", 1)
+
+
+def test_answer_v2_hash_matches_registry_and_constant() -> None:
+    computed = compute_version_sha256(PROMPTS_ROOT, ANSWER_V2_FILES)
+    assert computed == ANSWER_V2_SHA256
+    registry = yaml.safe_load((PROMPTS_ROOT / "registry.yaml").read_text())
+    entry = next(
+        v
+        for v in registry["versions"]
+        if v["prompt_id"] == "answer" and v["prompt_version"] == 2
+    )
+    assert entry["sha256"] == ANSWER_V2_SHA256
+    assert entry["files"] == ANSWER_V2_FILES
+    version = PromptRegistry(REPO_ROOT).get("answer", 2)
+    assert version.sha256 == ANSWER_V2_SHA256
+
+
+def test_answer_v2_schema_requires_all_four_keys_and_rejects_extras() -> None:
+    schema = json.loads(
+        (PROMPTS_ROOT / "answer/v2/output_schema.json").read_text(encoding="utf-8")
+    )
+    valid = {
+        "answerable": True,
+        "answer": "x [S1]",
+        "citations": ["S1"],
+        "safe_redirect": False,
+    }
+    jsonschema.validate(valid, schema)
+    for key in ("answerable", "answer", "citations", "safe_redirect"):
+        broken = {k: v for k, v in valid.items() if k != key}
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate(broken, schema)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**valid, "surprise": 1}, schema)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**valid, "safe_redirect": "yes"}, schema)
+
+
+def test_answer_v2_messages_equal_v1_texts() -> None:
+    v1 = yaml.safe_load((PROMPTS_ROOT / "answer/v1/messages.yaml").read_text())
+    v2 = yaml.safe_load((PROMPTS_ROOT / "answer/v2/messages.yaml").read_text())
+    assert v2 == v1
+    assert set(v2) == {"en", "ml"}
 
 
 def test_edited_file_without_registry_update_fails(tmp_path: Path) -> None:
@@ -110,22 +162,64 @@ def test_system_text_language_clauses_and_no_language_name() -> None:
     assert "same language as the question" in system
     assert "mixes english with another language" in system
     assert "whatever the answer language" in system
+    names = _language_display_names()
+    assert names  # the scan is not vacuous
+    for name in names:
+        assert name not in system
+
+
+def test_answer_v2_system_text_language_clauses_and_no_language_name() -> None:
+    """Spec 015 R2: v2 adds the script and romanized rules; still names no language."""
+    system = (PROMPTS_ROOT / "answer/v2/system.md").read_text(encoding="utf-8").lower()
+    assert "same language and the same script as the question" in system
+    assert "romanized" in system
+    assert "mixes english with another language" in system
+    assert "whatever the answer language" in system
+    assert "safe_redirect" in system
+    for name in _language_display_names():
+        assert name not in system
+
+
+def _language_display_names() -> set[str]:
     registry = json.loads(
         (REPO_ROOT / "config/language_registry.json").read_text(encoding="utf-8")
     )
-    for entry in registry["product_support"].values():
-        name = str(entry.get("display_name", "")).lower()
-        if name:
-            assert name not in system
+    return {
+        name
+        for entry in registry["product_support"].values()
+        if (name := str(entry.get("display_name", "")).lower())
+    }
 
 
 def test_prompt_files_have_no_secret_patterns() -> None:
+    scanned: list[Path] = []
     for path in PROMPTS_ROOT.rglob("*"):
         if not path.is_file() or path.name == "registry.yaml":
             continue
+        scanned.append(path)
         text = path.read_text(encoding="utf-8")
         assert not _AWS_KEY.search(text), path
         assert not _AWS_ARN_ACCOUNT.search(text), path
+    # Spec 015 R2: the scan really covers the v2 files, not just v1.
+    for rel in ANSWER_V2_FILES:
+        assert PROMPTS_ROOT / rel in scanned
+
+
+def test_v1_and_v2_render_the_same_user_message() -> None:
+    """Rendering is one code path: only the prompt files differ (Spec 015 R2)."""
+    registry = PromptRegistry(REPO_ROOT)
+    v1 = registry.get("answer", 1)
+    v2 = registry.get("answer", 2)
+    blocks = [
+        _block(text="fee is 10"),
+        _block("S2", "Other <title>", "naati", "second & chunk"),
+    ]
+    query = 'What is the fee? <img src="x">'
+    rendered_v1 = render_prompt(v1, blocks, query)
+    rendered_v2 = render_prompt(v2, blocks, query)
+    assert rendered_v1.user == rendered_v2.user
+    assert rendered_v1.system != rendered_v2.system
+    assert rendered_v1.output_schema != rendered_v2.output_schema
 
 
 def test_messages_yaml_has_en_and_ml() -> None:

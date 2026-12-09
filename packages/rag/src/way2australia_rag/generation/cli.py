@@ -22,7 +22,7 @@ from way2australia_rag.generation.config import (
 )
 from way2australia_rag.generation.context import ContextBuilder
 from way2australia_rag.generation.errors import GeneratorConfigurationError
-from way2australia_rag.generation.models import AnswerResponse
+from way2australia_rag.generation.models import AnswerHandling, AnswerResponse
 from way2australia_rag.generation.prompts import (
     PromptConfigurationError,
     PromptRegistry,
@@ -113,6 +113,9 @@ def format_response(response: AnswerResponse, generator: Generator) -> str:
     if response.answer is not None:
         lines.append("answer:")
         lines.extend(f"  {safe_text(line)}" for line in response.answer.splitlines())
+    # Spec 015 R3: only a safe redirect is labelled; a plain answer prints nothing.
+    if response.handling == AnswerHandling.SAFE_REDIRECT:
+        lines.append(f"handling: {response.handling.value}")
     for citation in response.citations:
         lines.append(
             _citation_line(

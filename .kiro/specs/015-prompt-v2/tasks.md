@@ -44,20 +44,20 @@ Allowed protected-path changes: none.
 
 ## T2 — Prompt `answer` v2 and `handling`
 
-**State:** not started
+**State:** approved (2026-12-08)
 **Requirements:** R2, R3
 
-- [ ] `config/prompts/answer/v2/system.md` with the design's draft text (wording fixes only; any change of meaning goes back to the spec), `output_schema.json` exactly as the design, `messages.yaml` with the v1 `en`/`ml` texts unchanged and a v2 header comment.
-- [ ] `config/prompts/registry.yaml`: add the `answer` v2 entry with its computed sha256; the v1 entry unchanged.
-- [ ] `generation/base.py`: `GeneratorOutput.safe_redirect: bool = False`. `generation/claude.py` `_parse`: `safe_redirect=bool(data.get("safe_redirect", False))` after schema validation.
-- [ ] `generation/models.py`: `AnswerHandling` (`answer`, `safe_redirect`); `AnswerResponse.handling: AnswerHandling | None = None`; validator: a status other than `answered` with `handling` set is rejected.
-- [ ] `generation/service.py`: on a validated answer set `handling` from the flag; `answerable: false` stays `model_declined` with `handling` None; citation failure stays `citation_invalid` with `handling` None.
-- [ ] `generation/fake.py`: `FakeMode.SAFE_REDIRECT` (cited answer with the flag set) and an optional `answer_text` override for crafted answers (used by T4/T5 tests).
-- [ ] `generation/cli.py`: print `handling: safe_redirect` after the answer only for that value.
-- [ ] Tests (prompts): v2 loads and its sha256 equals the committed value; the v1 sha256 equals `7284d3b3…` (unchanged); v2 schema requires all four keys and rejects an extra key; v2 `messages.yaml` texts equal v1's; the secret-pattern and language-literal scans cover v2; rendering the same blocks and query under v1 and v2 gives the same user message.
-- [ ] Tests (parse): a v1-schema JSON gives `safe_redirect` false; a v2 JSON with true gives true; a v2 JSON without the key is `output_invalid` / `schema`.
-- [ ] Tests (service mapping table): answer → `handling: answer`; safe redirect → `handling: safe_redirect`; `answerable: false` with the flag → `model_declined`, `handling` None; flag with a broken citation → `citation_invalid`, `handling` None; validator rejects `insufficient_evidence` with `handling` set.
-- [ ] Test (`make ask`): the `handling:` line appears for a safe redirect and not for a plain answer.
+- [x] `config/prompts/answer/v2/system.md` with the design's draft text (wording fixes only; any change of meaning goes back to the spec), `output_schema.json` exactly as the design, `messages.yaml` with the v1 `en`/`ml` texts unchanged and a v2 header comment.
+- [x] `config/prompts/registry.yaml`: add the `answer` v2 entry with its computed sha256; the v1 entry unchanged.
+- [x] `generation/base.py`: `GeneratorOutput.safe_redirect: bool = False`. `generation/claude.py` `_parse`: `safe_redirect=bool(data.get("safe_redirect", False))` after schema validation.
+- [x] `generation/models.py`: `AnswerHandling` (`answer`, `safe_redirect`); `AnswerResponse.handling: AnswerHandling | None = None`; validator: a status other than `answered` with `handling` set is rejected.
+- [x] `generation/service.py`: on a validated answer set `handling` from the flag; `answerable: false` stays `model_declined` with `handling` None; citation failure stays `citation_invalid` with `handling` None.
+- [x] `generation/fake.py`: `FakeMode.SAFE_REDIRECT` (cited answer with the flag set) and an optional `answer_text` override for crafted answers (used by T4/T5 tests).
+- [x] `generation/cli.py`: print `handling: safe_redirect` after the answer only for that value.
+- [x] Tests (prompts): v2 loads and its sha256 equals the committed value; the v1 sha256 equals `7284d3b3…` (unchanged); v2 schema requires all four keys and rejects an extra key; v2 `messages.yaml` texts equal v1's; the secret-pattern and language-literal scans cover v2; rendering the same blocks and query under v1 and v2 gives the same user message.
+- [x] Tests (parse): a v1-schema JSON gives `safe_redirect` false; a v2 JSON with true gives true; a v2 JSON without the key is `output_invalid` / `schema`.
+- [x] Tests (service mapping table): answer → `handling: answer`; safe redirect → `handling: safe_redirect`; `answerable: false` with the flag → `model_declined`, `handling` None; flag with a broken citation → `citation_invalid`, `handling` None; validator rejects `insufficient_evidence` with `handling` set.
+- [x] Test (`make ask`): the `handling:` line appears for a safe redirect and not for a plain answer.
 
 Allowed protected-path changes: `config/prompts/answer/v2/` (new files) and `config/prompts/registry.yaml` (one added entry).
 

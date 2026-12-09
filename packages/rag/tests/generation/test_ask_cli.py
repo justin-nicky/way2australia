@@ -257,6 +257,40 @@ def test_a_raised_outcome_prints_numeric_tokens(
     assert re.match(r"^tokens: in \d+ out \d+ attempts \d+$", line)
 
 
+def test_a_safe_redirect_prints_the_handling_line(
+    indexed: Factory,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec 015 R3: the line is printed after the answer, before the citations."""
+    monkeypatch.setattr(
+        cli,
+        "build_generator",
+        lambda *_a, **_k: FakeGenerator(FakeMode.SAFE_REDIRECT),
+    )
+    assert ask(indexed, *SHARED) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "status: answered" in lines
+    assert "handling: safe_redirect" in lines
+    assert lines.index("answer:") < lines.index("handling: safe_redirect")
+    assert lines.index("handling: safe_redirect") < next(
+        i for i, line in enumerate(lines) if line.startswith("[S1]")
+    )
+
+
+def test_a_plain_answer_prints_no_handling_line(
+    indexed: Factory,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec 015 R3: `handling: answer` is not printed (v1 output unchanged)."""
+    monkeypatch.setattr(cli, "build_generator", lambda *_a, **_k: FakeGenerator())
+    assert ask(indexed, *SHARED) == 0
+    out = capsys.readouterr().out
+    assert "status: answered" in out
+    assert "handling:" not in out
+
+
 def test_the_answer_is_printed_through_safe_text(
     indexed: Factory,
     capsys: pytest.CaptureFixture[str],
