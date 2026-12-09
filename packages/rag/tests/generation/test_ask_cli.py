@@ -11,6 +11,7 @@ import yaml
 from qdrant_client import QdrantClient
 from way2australia_rag.generation import cli
 from way2australia_rag.generation.fake import FakeGenerator, FakeMode
+from way2australia_rag.generation.prompts import PromptRegistry
 from way2australia_rag.ingestion import cli as ingestion_cli
 from way2australia_rag.ingestion.cli import build_chunker
 from way2australia_rag.ingestion.config import RuntimeSettings, load_ingestion_config
@@ -257,6 +258,54 @@ def test_a_raised_outcome_prints_numeric_tokens(
     assert re.match(r"^tokens: in \d+ out \d+ attempts \d+$", line)
 
 
+def test_prompt_version_two_records_answer_v2(
+    indexed: Factory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec 015 R4: `--prompt-version 2` selects `answer` v2 and prints its sha."""
+    expected = PromptRegistry(REPO_ROOT).get("answer", 2)
+    assert ask(indexed, *SHARED, "--generator", "fake", "--prompt-version", "2") == 0
+    out = capsys.readouterr().out
+    assert f"prompt: answer v2 {expected.sha256[:12]}" in out
+
+
+def test_no_prompt_version_uses_the_config_version(
+    indexed: Factory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec 015 R4: without the flag the config's `prompt.version` applies."""
+    raw = yaml.safe_load((REPO_ROOT / "config/generation.yaml").read_text())
+    configured = raw["prompt"]["version"]
+    expected = PromptRegistry(REPO_ROOT).get("answer", configured)
+    assert ask(indexed, *SHARED, "--generator", "fake") == 0
+    out = capsys.readouterr().out
+    assert f"prompt: answer v{configured} {expected.sha256[:12]}" in out
+
+
+def test_an_unknown_prompt_version_exits_two_before_any_work(
+    indexed: Factory,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec 015 R4: exit 2; no generator built or called, no retrieval opened."""
+    builds: list[str] = []
+    opens: list[str] = []
+    monkeypatch.setattr(
+        cli, "build_generator", lambda *_a, **_k: builds.append("called")
+    )
+    monkeypatch.setattr(cli, "open_retrieval", lambda *_a, **_k: opens.append("called"))
+    assert ask(indexed, *SHARED, "--generator", "fake", "--prompt-version", "9") == 2
+    err = capsys.readouterr().err
+    assert "ERROR PromptConfigurationError" in err
+    assert builds == [] and opens == [] and indexed.calls == 0
+
+
+def test_prompt_version_zero_is_refused_by_the_parser(indexed: Factory) -> None:
+    """Spec 015 R4: a version below 1 never leaves argparse."""
+    with pytest.raises(SystemExit) as caught:
+        ask(indexed, *SHARED, "--generator", "fake", "--prompt-version", "0")
+    assert caught.value.code == 2
+    assert indexed.calls == 0
+
+
 def test_a_safe_redirect_prints_the_handling_line(
     indexed: Factory,
     capsys: pytest.CaptureFixture[str],
@@ -339,7 +388,13 @@ def test_output_has_no_secret_path_or_unlisted_chunk_text(
 def test_parser_extends_the_retrieval_options_without_role_scope_or_tenant() -> None:
     options = {o for a in cli._parser()._actions for o in a.option_strings}
     retrieval = {o for a in retrieve_cli._parser()._actions for o in a.option_strings}
-    assert options == retrieval | {"--generator", "--model-id", "--generation-config"}
+    # Spec 015 R4: `--prompt-version` is the only new generation-only option.
+    assert options == retrieval | {
+        "--generator",
+        "--model-id",
+        "--generation-config",
+        "--prompt-version",
+    }
     assert not {o for o in options if re.search(r"role|scope|tenant", o)}
 
 

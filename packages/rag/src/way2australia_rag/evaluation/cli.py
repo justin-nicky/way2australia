@@ -81,6 +81,7 @@ from way2australia_rag.evaluation.slices import active_registry_languages
 from way2australia_rag.evaluation.suite import declared_release_id, load_suite
 from way2australia_rag.evaluation.validate import validate_evaluation
 from way2australia_rag.generation.build import build_generator
+from way2australia_rag.generation.cli_args import add_prompt_version_argument
 from way2australia_rag.generation.config import (
     DEFAULT_GENERATION_CONFIG,
     load_generation_config,
@@ -663,6 +664,11 @@ def _generation(
         require_active_suite(suite)
         release_id = declared_release_id(repo_root, args.release)
         config = load_generation_config(gen_path, repo_root)
+        # R4: resolve the prompt before the generator is built or retrieval
+        # opens; an unknown pair is a PromptConfigurationError (exit 2).
+        prompt = PromptRegistry(repo_root).get(
+            config.prompt.id, args.prompt_version or config.prompt.version
+        )
         if args.generator is None and config.default_generator is None:
             raise GeneratorConfigurationError(
                 "no generator is configured; pass --generator fake, "
@@ -701,7 +707,6 @@ def _generation(
             raise EvaluationConfigurationError(
                 f"top_k must be an integer from {MIN_TOP_K} to {MAX_TOP_K}."
             )
-        prompt = PromptRegistry(repo_root).get(config.prompt.id, config.prompt.version)
         now = datetime.now(UTC)
         tmp = generator.info.is_fake
         output: Path = args.output or default_generation_output_path(
@@ -957,6 +962,7 @@ def main(
     limit_group.add_argument("--all", action="store_true")
     generation.add_argument("--min-answer-rate", type=float, default=None)
     generation.add_argument("--min-refusal-rate", type=float, default=None)
+    add_prompt_version_argument(generation)
     generation.add_argument("--output", type=Path, default=None)
     compare_cmd = commands.add_parser(
         "compare", help="compare two result files and apply the quality gate"

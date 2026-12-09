@@ -99,3 +99,49 @@
 
 ### User decision
 - 2026-12-08 — "T2 approved. Commit with the Spec-Task: 015/T2 trailer (no blank line between Spec-Task and Co-Authored-By), push spec/015, then start T3."
+
+## T3 — round 1
+
+### Implementation
+- Model: Devin subagent (in-session model id not visible to the subagent; intended tier BEST_MINUS_ONE = `SWE-2 High` per `agent-skills/MODEL_PREFERENCES.md` — mismatch unverifiable, noted per the skill's model check)
+- Files changed: `packages/rag/src/way2australia_rag/generation/cli_args.py` (new), `packages/rag/src/way2australia_rag/generation/cli.py`, `packages/rag/src/way2australia_rag/evaluation/cli.py`, `packages/rag/tests/generation/test_ask_cli.py`, `packages/rag/tests/evaluation/test_generation_eval.py`, `.kiro/specs/015-prompt-v2/tasks.md`, `.kiro/specs/015-prompt-v2/task-reviews.md`
+- Verification run:
+  - `python3 -m uv run pytest packages/rag/tests/generation/test_ask_cli.py packages/rag/tests/evaluation` → 507 passed (`python3 -m uv` is the Makefile's documented fallback; no standalone `uv`)
+  - `make lint typecheck` → clean (Ruff check, Ruff format, Pyright: 0 errors/warnings; needed one `ruff format` pass and a `Factory` return annotation on the eval tests' `_factory` helper for Pyright)
+  - `HF_HUB_OFFLINE=1 make verify` → 2094 passed, 5 skipped (one run, as budgeted)
+  - `git status --porcelain -- evaluation knowledge config` → empty; `git diff -- config/prompts/answer/v1` → empty
+- Notes:
+  - New `generation/cli_args.py` mirrors the `retrieval/cli_args.py` precedent: it holds `prompt_version` (the argparse `type` refusing anything but an integer ≥ 1) and `add_prompt_version_argument(parser)`, so both CLIs parse `--prompt-version` identically. It is deliberately not added to `retrieval/cli_args.py`: `make retrieve` takes no prompt.
+  - `generation/cli.py`: the lookup is now `PromptRegistry(repo_root).get(config.prompt.id, args.prompt_version or config.prompt.version)`; it was already before `build_generator` and `open_retrieval` (unchanged position).
+  - `evaluation/cli.py` `generation` subcommand: the prompt lookup moved from just before `open_retrieval` to right after `load_generation_config` — now before `build_generator` too, matching the design flow "load suite, config, prompt (N or config)". `apply_pricing_overrides` only replaces `config.pricing`, so the early lookup still sees the same `config.prompt`.
+  - An unknown pair raises `PromptConfigurationError`, already in both CLIs' exit-2 exception lists; stderr names the class only, per contract.
+  - Named test change: `test_parser_extends_the_retrieval_options_without_role_scope_or_tenant` asserts the parser's exact option set, so `--prompt-version` was added to the expected set (the only possible update for this task's new flag).
+  - New tests: `make ask` — `--prompt-version 2` prints `prompt: answer v2 <sha12>` (sha read from the registry); no flag prints the version read from `config/generation.yaml` with that pair's registry sha; `--prompt-version 9` exits 2 with `build_generator`/`open_retrieval` spies uncalled and `Factory.calls == 0`; `--prompt-version 0` raises `SystemExit(2)` from argparse. `eval-generation` — same four cases against the result document's `prompt` block (`prompt_id`/`prompt_version`/`sha256`), the config-file default, the unknown-pair exit 2 with build and client-factory spies at zero and no result file written, and the parser refusal.
+  - `apps/api` lifespan and `serving/` untouched; the server still reads `config/generation.yaml` only.
+  - Not run: `make test-integration` — not required by T3's verification block.
+- Usage: not measured
+
+### Review
+- Model: Devin subagent (in-session model id not visible to the subagent; intended tier BEST = `opus 5.5` per `agent-skills/MODEL_PREFERENCES.md` — mismatch unverifiable, noted per the skill's model check)
+- Verdict: PASS
+- Commands:
+  - `python3 -m uv run pytest packages/rag/tests/generation/test_ask_cli.py packages/rag/tests/evaluation` → pass (507 passed; `python3 -m uv` is the Makefile's configured runner — no standalone `uv`)
+  - `make lint typecheck` → pass (ruff check, ruff format --check, pyright 0 errors/0 warnings)
+  - `HF_HUB_OFFLINE=1 make verify` → pass (2094 passed, 5 skipped; `make test-integration` not required by T3's verification block)
+  - `git status --porcelain -- evaluation knowledge config` → empty; `git diff -- config/prompts/answer/v1` → empty; `git status --porcelain -- apps` → empty (server untouched)
+- Findings: none
+- Summary for user (PASS only):
+  - Changed: new `generation/cli_args.py` holds the shared `--prompt-version N` flag (argparse `type` accepts only an integer ≥ 1) added to `make ask` and the `eval-generation` `generation` subcommand; both CLIs resolve `PromptRegistry(repo_root).get(config.prompt.id, args.prompt_version or config.prompt.version)`. The eval lookup moved up to right after `load_generation_config`, before `build_generator` and `open_retrieval` (the `make ask` lookup already was first); an unknown pair is `PromptConfigurationError` → exit 2 in both. `apps/api` is untouched.
+  - Verified by: the commands above; per-CLI tests pin `--prompt-version 2` (v2 and its registry sha256 recorded in the `make ask` output line / the result's `prompt` block), no flag (version read from `config/generation.yaml`, not a literal), `--prompt-version 9` (exit 2; `build_generator`/`open_retrieval` spies and client-factory call counts all zero, no result file written) and `--prompt-version 0` (argparse `SystemExit(2)`).
+  - Worth your attention: the flag is generation-only by design — `make retrieve` takes no prompt, so it lives in the new `generation/cli_args.py`, not `retrieval/cli_args.py`. No output-format change was needed: `make ask`'s `prompt:` line and the result's `prompt` block already record id/version/sha256 for the resolved prompt. The one test edit outside the new tests is the pinned parser option-set test, which had to gain `--prompt-version`. `apply_pricing_overrides` runs after the lookup but only replaces `config.pricing`, so the early `config.prompt` read is unaffected.
+  - Reading order (follow the flow: entry point → core logic → models/errors/config → tests):
+    1. `packages/rag/src/way2australia_rag/generation/cli_args.py` (new) → `prompt_version` / `add_prompt_version_argument`: the shared `--prompt-version` definition; the `type` refuses non-integers and values below 1.
+    2. `packages/rag/src/way2australia_rag/generation/cli.py` → `main` / `_parser`: `make ask` parses the flag and resolves the prompt before `build_generator` and `open_retrieval`; `PromptConfigurationError` → exit 2.
+    3. `packages/rag/src/way2australia_rag/evaluation/cli.py` → `_generation` / `main`: the `generation` subcommand gets the same flag; the lookup now sits right after `load_generation_config`, before the generator build and `open_retrieval`.
+    4. `packages/rag/tests/generation/test_ask_cli.py` → the four new prompt-version tests plus the updated `test_parser_extends_the_retrieval_options_without_role_scope_or_tenant` option-set pin.
+    5. `packages/rag/tests/evaluation/test_generation_eval.py` → the four new tests against the result document's `prompt` block, including the zero-call factory spy and the no-result-file assertion.
+  - Learning notes: /Users/justin/learning/way2australia/specs/015-prompt-v2/T3.md
+- Usage: not measured
+
+### User decision
+- 2026-12-08 — "T3 approved. Commit with the Spec-Task: 015/T3 trailer (no blank line between Spec-Task and Co-Authored-By), push spec/015, then start T4."

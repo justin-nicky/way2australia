@@ -68,13 +68,13 @@ Allowed protected-path changes: `config/prompts/answer/v2/` (new files) and `con
 
 ## T3 — Prompt selection
 
-**State:** not started
+**State:** approved (2026-12-08)
 **Requirements:** R4
 
-- [ ] `generation/cli.py` and `evaluation/cli.py` (`generation` subcommand): `--prompt-version N` (integer ≥ 1); lookup `PromptRegistry(repo_root).get(config.prompt.id, args.prompt_version or config.prompt.version)`.
-- [ ] Move the prompt lookup before `open_retrieval` and before any generator call in both CLIs; an unknown pair is `PromptConfigurationError`, exit 2.
-- [ ] The server (`apps/api` lifespan) is not edited.
-- [ ] Tests (both CLIs): `--prompt-version 2` records `answer` v2 and its sha256 in the output; no flag uses the config's version (read from the file, not a literal); `--prompt-version 9` exits 2 with zero generator calls and no retrieval opened (factory spies); `--prompt-version 0` is refused by the parser.
+- [x] `generation/cli.py` and `evaluation/cli.py` (`generation` subcommand): `--prompt-version N` (integer ≥ 1); lookup `PromptRegistry(repo_root).get(config.prompt.id, args.prompt_version or config.prompt.version)`.
+- [x] Move the prompt lookup before `open_retrieval` and before any generator call in both CLIs; an unknown pair is `PromptConfigurationError`, exit 2.
+- [x] The server (`apps/api` lifespan) is not edited.
+- [x] Tests (both CLIs): `--prompt-version 2` records `answer` v2 and its sha256 in the output; no flag uses the config's version (read from the file, not a literal); `--prompt-version 9` exits 2 with zero generator calls and no retrieval opened (factory spies); `--prompt-version 0` is refused by the parser.
 
 Allowed protected-path changes: none.
 
