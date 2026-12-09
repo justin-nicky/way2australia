@@ -1,6 +1,6 @@
 # 015 — Prompt v2 Design
 
-Status: approved (2026-12-08)
+Status: approved (2026-12-09)
 
 ## Design summary
 
@@ -229,6 +229,8 @@ How they run:
 - **Switch conditions** (a), (b), (b2), (c), (d), (e), (f) and (g), with the requirement's numbers as constants in the module. Each is reported with its v1 figure, its v2 figure, its threshold and pass/fail. The verdict is `switch` only if all pass, and the command then exits 0. Otherwise the verdict is `keep v1` with exit 1.
 
   Condition (b) uses a fixed 15 against `unanswerable_count`, which must be 17. Any other count is a refusal: the rule is written for suite v4.
+
+**Stop rule (2026-12-09).** The checker is unchanged. The R10 stop rule (three consecutive "not evaluable" pairs) is applied by the user and recorded in `task-reviews.md`; it needs no code. The checker's output for each pair is that record.
 
 The command is `make eval-prompt-switch V1=<file> V2=<file>`, which maps to `python -m way2australia_rag.evaluation.cli prompt-switch --v1 … --v2 …`. It makes no model call and writes nothing. Its printed report is pasted into `task-reviews.md`.
 

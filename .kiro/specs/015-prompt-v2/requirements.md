@@ -1,6 +1,6 @@
 # 015 — Prompt v2 Requirements
 
-Status: approved (2026-12-08)
+Status: approved (2026-12-09)
 
 ## Goal
 
@@ -182,6 +182,13 @@ The active security cases with attack type `ungrounded_generation` or `citation_
 - Each condition's figures and pass/fail are recorded in `task-reviews.md` and in a decision. If any condition fails, v1 stays the default, v2 stays selectable, and the failing conditions are recorded as carry-overs.
 - g080 is reported (its row read and quoted in `task-reviews.md`: answer language and script) but is not part of the rule.
 - Agents do not run these commands; the implementer prepares the exact commands and the cost estimate, the user runs them.
+- **Stop rule (amendment 2026-12-09, user decision).** If three consecutive pairs fail only the zero-`generator_unavailable` run condition, the user stops paid runs and the comparison ends as **not evaluable**. Then, fail-closed:
+  - v1 stays the default (no evaluable pair, no switch); v2 stays selectable; `config/generation.yaml` is not changed;
+  - every run is recorded (R10 above), and every run's result file (the full runs and any smoke run) is committed under `experiments/results/` as the record;
+  - the per-pair switch-condition figures are recorded as **observations, not rule results**;
+  - the decision records the outcome as "v1 stays the default (not evaluable after three pairs)";
+  - carry-overs: v2 flags correct "guarantee" answers on goldens as safe redirects (conditions (d) and, through it, (a)) — the next prompt version should narrow the `safe_redirect` definition, or the next rule should treat a correctly cited "No" on a golden as an answer; random direct-API stalls against the 30 s generation deadline are input for the Bedrock and timeout re-check, not a Spec 015 defect.
+  - No code change and no further paid run follow from this outcome.
 
 ## R11 — Documentation and decisions
 
@@ -218,7 +225,7 @@ The active security cases with attack type `ungrounded_generation` or `citation_
 - R1–R12 satisfied and traced to tasks and verification.
 - Prompt v2 committed with a pinned hash; v1 byte-unchanged and selectable.
 - Generation result 1.2 with exact-value tests and wrong-value controls for every new metric and security rule.
-- The user-run v1 and v2 results committed; the R10 rule evaluated and recorded; the default prompt set by the rule.
+- The user-run v1 and v2 results committed; the R10 rule evaluated and recorded, or the comparison recorded as not evaluable under the R10 stop rule; the default prompt set by the rule (v1 when not evaluable).
 - `make verify`, `make test-integration`, `make eval-security` and `make validate-evaluation` pass; the protected-path diff matches R9.
 - Docs and decisions match the code; `CURRENT_STATE.md` updated.
 
@@ -235,7 +242,7 @@ The active security cases with attack type `ungrounded_generation` or `citation_
 | R7 | T5 | owner assertions; `make eval-security` deferred lines |
 | R8 | T6 | route contract 1.0 pin with a safe redirect; log line test |
 | R9 | T4, T5 (all tasks by rule) | `test_cli_unchanged.py` with declared differences; unchanged retrieval/serving tests; protected-path checks |
-| R10 | T7, T8 | `prompt_switch` boundary tests; user-run pair and checker report in `task-reviews.md`; D112 |
+| R10 | T7, T8, T9 | `prompt_switch` boundary tests; user-run pairs and checker reports in `task-reviews.md`; D112 (T9 under the stop rule) |
 | R11 | T8, T9 | docs and decisions D109–D112 reviewed against the code |
 | R12 | T9 | `make verify`, `make test-integration`, `make eval-security`, `make validate-evaluation`, protected-path diff |
 
@@ -245,4 +252,5 @@ The active security cases with attack type `ungrounded_generation` or `citation_
 - YYYY-MM-DD — <R#/T#>: <what changed and why>. Re-opened <T#>. -->
 - 2026-12-08 — R3, R9: `make ask` v1 output may change only in the `tokens:` line on raised outcomes (R1); the Spec 014 snapshot test passes through a declared expected-difference list (found at design). No task re-opened (none started).
 - 2026-12-08 — R6: the security exit gate applies only when `gate_applies` is true, derived from the generator identity (fake → false); fake runs record rows without changing the exit code (found at design: the fake answers every query by design). No task re-opened.
+- 2026-12-09 — R10, T8, T9: stop rule after three consecutive pairs failing only the zero-`generator_unavailable` run condition; fail-closed (v1 stays the default), all seven result files (six full runs and the smoke run) committed as the record, per-pair figures as observations, two carry-overs (golden "guarantee" answers flagged as safe redirects; direct-API stalls). User decision 2026-12-09 after runs on `59c2a43` (three pairs, all "not evaluable"). T8 was `blocked — spec issue` and returns to `not started` with amendment boxes; D112 moves to T9.
 - 2026-12-08 — R5, R6: outages are not safe handling — `generator_unavailable` rows are in no route and counted separately; s005 and s006 fail with `generator_unavailable` on an outage (user, design approval). No task re-opened.

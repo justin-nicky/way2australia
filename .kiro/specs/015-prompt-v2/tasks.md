@@ -170,6 +170,8 @@ Allowed protected-path changes: none.
 
 The agent prepares and records; the user runs every model call.
 
+> **Amendment 2026-12-09 (R10 stop rule).** The user ran three pairs on `59c2a43`; each was "not evaluable" on the zero-`generator_unavailable` run condition alone, so the comparison stopped (no further paid runs). The boxes after "After a switch" are the amended work. The original boxes map as follows: "Before the runs" and "Record every run" apply as written; "Record the kept pair's checker report", "Commit the kept pair's result files" and "`DECISIONS.md` D112" are replaced by the amendment boxes (D112 moves to T9); "If the verdict is `switch`" applies in its "no config change" sense; "After a switch" does not apply. The implementer ticks each original box once its replacement is done and says so in the handoff.
+
 - [ ] Before the runs: the branch is clean and committed through T7 (approved tasks only), and nothing is edited in the tree until the runs are done (`git_dirty` must be false; result files under `experiments/results/` are ignored by `git_state`). The implementer gives the user the exact commands in its handoff, not in a file, including the setup the user needs (`ANTHROPIC_API_KEY`, `make setup-anthropic`, `make setup-bge-m3`, cached reranker, Docker Qdrant, the real `idx-v2` collection and lexical file) and the expected cost (≈ $0.06 optional smoke, ≈ $0.58 per full run, ≈ $1.25 total; the CLI's own estimate is authoritative):
   - optional smoke: `make eval-generation EVAL_ARGS="--limit 10 --prompt-version 2"`;
   - v1: `make eval-generation EVAL_ARGS="--all --prompt-version 1"`;
@@ -181,8 +183,12 @@ The agent prepares and records; the user runs every model call.
 - [ ] If the verdict is `switch`: set `config/generation.yaml` `prompt: {id: answer, version: 2}` with a comment naming the date and D112. If `keep v1`: no config change; the failing conditions become carry-overs.
 - [ ] `DECISIONS.md` D112: the outcome, the kept pair, each condition's figures, and the default prompt.
 - [ ] After a switch: tests that read the default prompt from the file still pass (no literal version in tests); `make verify` once.
+- [ ] Amendment: record in `task-reviews.md` all seven runs (smoke `20261209T115048Z`; full `121924Z`, `123641Z`, `174342Z`, `175221Z`, `181300Z`, `182132Z`), each with prompt version, estimated and actual cost, `generator_unavailable` case and sub-reason, and kept/discarded reason; the result-file actual-cost total for the seven runs ($3.59).
+- [ ] Amendment: record the `make eval-prompt-switch` output for pairs 121924Z+123641Z, 174342Z+175221Z and 181300Z+182132Z (agent-run, no model call), and the stop-rule outcome: not evaluable after three pairs, v1 stays the default.
+- [ ] Amendment: record the per-pair switch-condition figures as observations, not rule results, read from the files: (a), (b), (b2), (c), (d) with the golden safe-redirect case IDs per run, (e), (g) per pair; s005/s006 per v2 run; g080's v2 answer quoted (romanized Malayalam).
+- [ ] Amendment: commit all seven result files (the six full runs and the smoke run) under `experiments/results/`; `config/generation.yaml` unchanged.
 
-Allowed protected-path changes: `config/generation.yaml` `prompt.version` only, and only on a `switch` verdict. `experiments/results/` gains the kept pair.
+Allowed protected-path changes: `config/generation.yaml` `prompt.version` only, and only on a `switch` verdict (none under the 2026-12-09 stop rule). `experiments/results/` gains the kept pair, or under the stop rule the seven result files (six full runs and the smoke run).
 
 ### Verification
 
@@ -201,6 +207,7 @@ Allowed protected-path changes: `config/generation.yaml` `prompt.version` only, 
 - [ ] `design.md` As-built notes for every deviation.
 - [ ] Spec-wide checks: `HF_HUB_OFFLINE=1 HF_HOME=<empty dir> make verify` (no `ANTHROPIC_API_KEY`), `make test-integration` (Docker Qdrant), `HF_HUB_OFFLINE=1 make eval-security`, `make validate-evaluation`.
 - [ ] Protected-path diff `git diff --name-status main...spec/015 -- evaluation knowledge config experiments`: only `config/prompts/answer/v2/*`, `config/prompts/registry.yaml`, `config/generation.yaml` (only on a switch) and the kept result pair.
+- [ ] Amendment 2026-12-09: `DECISIONS.md` D112 "v1 stays the default (not evaluable after three pairs)", with the three pairs, the run condition that failed in each, the observations (not rule results) and the two carry-overs (golden "guarantee" answers flagged as safe redirects; direct-API stalls as input for the Bedrock and timeout re-check). `CURRENT_STATE.md` lists both carry-overs, and the protected-path diff above shows the seven committed result files instead of a kept pair and no `config/generation.yaml` change.
 
 Allowed protected-path changes: none beyond earlier tasks.
 
