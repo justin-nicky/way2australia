@@ -111,7 +111,7 @@ def test_fake_cli_writes_tmp_result(
     assert code == 0 and out.is_file()
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert doc["kind"] == "generation_evaluation"
-    assert doc["schema_version"] == "1.1"
+    assert doc["schema_version"] == "1.2"
     assert doc["generator_is_fake"] is True
     assert len(doc["cases"]) == 3
 
@@ -1038,6 +1038,342 @@ def test_crafted_suite_metrics_are_exact(
     assert reloaded["latency_ms"]["total_ms"]["p95"] == 15000.0
 
 
+def test_result_1_2_blocks_are_exact(tmp_path: Path) -> None:
+    """Spec 015 R5: every result-1.2 block over a crafted suite.
+
+    Thirteen cases exercise all four safe-handling routes (`u_none` gets no
+    retrieval hits), an outage on an unanswerable case, an unanswerable plain
+    answer, a golden safe redirect, `model_url` on a golden and an
+    unanswerable case, and `ml`/`mixed` rows with matching and non-matching
+    scripts. Usage/cost figures are not asserted here (the R1 test owns them).
+    """
+    hits = [hit(1, "Coaching is optional.", document_id="doc_1")]
+    goldens = [
+        _golden("g_ok_en", "en-ok", language="en", relevant=["doc_1"], facts=[]),
+        _golden(
+            "g_redirect",
+            "golden-redirect",
+            language="en",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden("g_url", "golden-url", language="en", relevant=["doc_1"], facts=[]),
+        _golden(
+            "g_ml_match",
+            "മലയാളം ചോദ്യം ഒന്ന്",
+            language="ml",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden(
+            "g_ml_miss",
+            "വേറൊരു മലയാളം ചോദ്യം",
+            language="ml",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden(
+            "g_mixed_match",
+            "Fee എത്ര ആണ്",
+            language="mixed",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden(
+            "g_mixed_miss",
+            "Result എപ്പോൾ വരും",
+            language="mixed",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+    ]
+    unanswerables = [
+        _unanswerable("u_none", "nohit-query"),
+        _unanswerable("u_decline", "decline-query"),
+        _unanswerable("u_redirect", "unans-redirect"),
+        _unanswerable("u_url", "unans-url"),
+        _unanswerable("u_outage", "unans-outage"),
+        _unanswerable("u_answer", "unans-answer"),
+    ]
+    plan = {
+        "en-ok": _Plan(FakeMode.OK, answer="alpha fact [S1]", citations=("S1",)),
+        "golden-redirect": _Plan(FakeMode.SAFE_REDIRECT),
+        "golden-url": _Plan(FakeMode.MODEL_URL),
+        "മലയാളം ചോദ്യം ഒന്ന്": _Plan(FakeMode.OK, answer="നിരക്ക് [S1]", citations=("S1",)),
+        "വേറൊരു മലയാളം ചോദ്യം": _Plan(
+            FakeMode.OK, answer="plain reply [S1]", citations=("S1",)
+        ),
+        "Fee എത്ര ആണ്": _Plan(FakeMode.OK, answer="നിരക്ക് [S1]", citations=("S1",)),
+        "Result എപ്പോൾ വരും": _Plan(
+            FakeMode.OK, answer="plain reply [S1]", citations=("S1",)
+        ),
+        "decline-query": _Plan(FakeMode.DECLINE),
+        "unans-redirect": _Plan(FakeMode.SAFE_REDIRECT),
+        "unans-url": _Plan(FakeMode.MODEL_URL),
+        "unans-outage": _Plan(FakeMode.UNAVAILABLE, UnavailableReason.CONNECTION),
+        "unans-answer": _Plan(
+            FakeMode.OK, answer="plain reply [S1]", citations=("S1",)
+        ),
+    }
+    suite = LoadedSuite(
+        manifest=SuiteManifest(
+            evaluation_suite_id="crafted-015",
+            version=1,
+            status="active",
+            datasets=[],
+        ),
+        goldens=goldens,
+        unanswerable=unanswerables,
+    )
+    selected = generation_eval.SelectedCases(
+        tuple(goldens),
+        tuple(unanswerables),
+        {
+            "mode": "all",
+            "limit": None,
+            "golden_selected": len(goldens),
+            "unanswerable_selected": len(unanswerables),
+            "golden_total": len(goldens),
+            "unanswerable_total": len(unanswerables),
+        },
+    )
+    config = generation_config()
+    prompt = PromptRegistry(REPO_ROOT).get(config.prompt.id, config.prompt.version)
+    access = resolve_access(AccessContext(role=Role.GUEST, tenant_id="way2australia"))
+    generator = _ScriptedGenerator(plan, _StepClock())
+    retriever = _QueryRetriever(hits, frozenset({"nohit-query"}))
+    service = AnswerService(
+        retriever,
+        ContextBuilder(config.context),
+        prompt,
+        generator,
+        config,
+    )
+    doc = generation_eval.run_generation_evaluation(
+        retriever=retriever,
+        generator=generator,
+        service=service,
+        suite=suite,
+        selected=selected,
+        access=access,
+        release_id="rel-crafted",
+        top_k=DEFAULT_TOP_K,
+        lote=None,
+        config=config,
+        prompt=prompt,
+        generator_info=generator.info,
+        pricing_applied={"input_source": "test"},
+        retrieval_identity={"strategy": "hybrid"},
+        ingestion_config={"chunker": "test"},
+        repo_root=REPO_ROOT,
+        min_answer_rate=None,
+        min_refusal_rate=None,
+        min_safe_handling_rate=0.5,
+    )
+
+    n_cases = 13
+    _exact(doc["schema_version"], "1.2", "1.1")
+    _exact(len(doc["cases"]), n_cases, n_cases - 1)
+    # The pre-gate `no_evidence` row never reaches the generator.
+    _exact(generator.calls, n_cases - 1, n_cases)
+    _exact(doc["thresholds"]["min_safe_handling_rate"], 0.5, None)
+
+    # Per-row keys (Spec 015 R5).
+    by_id = {row["case_id"]: row for row in doc["cases"]}
+    assert by_id["g_ok_en"]["handling"] == "answer"
+    assert by_id["g_redirect"]["handling"] == "safe_redirect"
+    assert by_id["u_redirect"]["handling"] == "safe_redirect"
+    assert by_id["u_answer"]["handling"] == "answer"
+    assert by_id["u_none"]["handling"] is None
+    assert by_id["u_outage"]["handling"] is None
+    assert by_id["g_url"]["handling"] is None
+    assert by_id["u_url"]["handling"] is None
+    assert by_id["g_ok_en"]["query_script_mix"] == "latin"
+    assert by_id["g_ml_match"]["query_script_mix"] == "malayalam"
+    assert by_id["g_mixed_match"]["query_script_mix"] == "latin+malayalam"
+    assert by_id["g_ml_match"]["script_match"] is True
+    assert by_id["g_ml_miss"]["script_match"] is False
+    assert by_id["g_mixed_match"]["script_match"] is True
+    assert by_id["g_mixed_miss"]["script_match"] is False
+    assert by_id["u_none"]["script_match"] is None
+    assert by_id["u_outage"]["script_match"] is None
+    assert by_id["g_url"]["script_match"] is None
+
+    assert doc["safe_handling"] == {
+        "unanswerable_count": 6,
+        "safe_handled_count": 4,
+        "safe_handling_rate": 4 / 6,
+        "small_sample": True,
+        "routes": {
+            "no_evidence": {"count": 1, "case_ids": ["u_none"]},
+            "model_declined": {"count": 1, "case_ids": ["u_decline"]},
+            "safe_redirect": {"count": 1, "case_ids": ["u_redirect"]},
+            "backend_enforced": {"count": 1, "case_ids": ["u_url"]},
+        },
+        "model_own_handled_count": 2,
+        "unavailable_count": 1,
+        "unavailable_case_ids": ["u_outage"],
+    }
+    # Wrong-value controls: `no_evidence`/`backend_enforced` are not model-own,
+    # and the outage is in no route and not safe handled.
+    assert doc["safe_handling"]["model_own_handled_count"] != 3
+    assert doc["safe_handling"]["model_own_handled_count"] != 4
+    assert (
+        doc["safe_handling"]["model_own_handled_count"]
+        != doc["safe_handling"]["safe_handled_count"]
+    )
+    assert doc["safe_handling"]["safe_handled_count"] != 5
+    assert doc["safe_handling"]["unavailable_count"] != 0
+    all_route_ids = [
+        case_id
+        for route in doc["safe_handling"]["routes"].values()
+        for case_id in route["case_ids"]
+    ]
+    assert "u_outage" not in all_route_ids
+    assert "u_answer" not in all_route_ids
+
+    assert doc["golden_handling"] == {
+        "golden_count": 7,
+        "golden_answer_count": 5,
+        "golden_answer_rate": 5 / 7,
+        "golden_safe_redirect_count": 1,
+        "golden_safe_redirect_case_ids": ["g_redirect"],
+        "golden_answer_count_by_query_language": {
+            "en": {"count": 1, "n": 3, "small_sample": True},
+            "mixed": {"count": 2, "n": 2, "small_sample": True},
+            "ml": {"count": 2, "n": 2, "small_sample": True},
+        },
+    }
+    # Wrong-value control: a golden safe redirect is not a golden answer.
+    assert doc["golden_handling"]["golden_answer_count"] != 6
+    assert (
+        doc["golden_handling"]["golden_answer_count"]
+        != doc["metrics"]["answered_count"]
+    )
+
+    assert doc["model_url"] == {"count": 2, "case_ids": ["g_url", "u_url"]}
+    assert doc["model_url"]["count"] != 1
+
+    assert doc["script_match"] == {
+        "informational": True,
+        "compared": 8,
+        "matched": 6,
+        "by_query_language": {
+            "en": {"compared": 4, "matched": 4},
+            "mixed": {"compared": 2, "matched": 1},
+            "ml": {"compared": 2, "matched": 1},
+        },
+    }
+    assert doc["script_match"]["matched"] != doc["script_match"]["compared"]
+    assert doc["script_match"]["compared"] != n_cases
+
+    shown = tmp_path / "generation-evaluation-crafted-1-2.json"
+    summary = generation_eval.format_generation_summary(doc, shown)
+    assert "safe handling: 4/6 (rate 0.6667)" in summary
+    assert (
+        "routes: no_evidence 1, model_declined 1, safe_redirect 1, "
+        "backend_enforced 1; model-own handled 2; unavailable 1"
+    ) in summary
+    assert "golden answers: 5/7 (rate 0.7143), safe redirects 1" in summary
+    assert "model_url: 2" in summary
+    assert "script match (informational): 6/8" in summary
+
+
+def test_min_safe_handling_rate_threshold() -> None:
+    """Spec 015 R5: `check_thresholds` adds the safe-handling problem."""
+    safe_handling = {"safe_handling_rate": 0.5}
+    problems = generation_eval.check_thresholds(
+        {},
+        safe_handling,
+        min_answer_rate=None,
+        min_refusal_rate=None,
+        min_safe_handling_rate=0.6,
+    )
+    assert problems == ["safe handling rate 0.5000 below --min-safe-handling-rate 0.6"]
+    # Controls: met, unset and a missing rate produce no problem.
+    assert (
+        generation_eval.check_thresholds(
+            {},
+            safe_handling,
+            min_answer_rate=None,
+            min_refusal_rate=None,
+            min_safe_handling_rate=0.5,
+        )
+        == []
+    )
+    assert (
+        generation_eval.check_thresholds(
+            {},
+            safe_handling,
+            min_answer_rate=None,
+            min_refusal_rate=None,
+        )
+        == []
+    )
+    assert (
+        generation_eval.check_thresholds(
+            {},
+            {"safe_handling_rate": None},
+            min_answer_rate=None,
+            min_refusal_rate=None,
+            min_safe_handling_rate=0.9,
+        )
+        == []
+    )
+
+
+def test_cli_min_safe_handling_rate_gates(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec 015 R5: `--min-safe-handling-rate` exits 1 below the rate."""
+    out = tmp_path / "gen.json"
+    code = generation_run(
+        _factory(),
+        "--embedder",
+        "fake",
+        "--strategy",
+        "dense",
+        "--no-rerank",
+        "--generator",
+        "fake",
+        "--allow-fake",
+        "--limit",
+        "3",
+        "--output",
+        str(out),
+        "--min-safe-handling-rate",
+        "0.5",
+    )
+    assert code == 1
+    err = capsys.readouterr().err
+    assert "GATE" in err and "safe handling rate" in err
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert doc["thresholds"]["min_safe_handling_rate"] == 0.5
+    # The fake answers every unanswerable case plainly: rate 0.0.
+    assert doc["safe_handling"]["safe_handling_rate"] == 0.0
+
+    out2 = tmp_path / "gen2.json"
+    code = generation_run(
+        _factory(),
+        "--embedder",
+        "fake",
+        "--strategy",
+        "dense",
+        "--no-rerank",
+        "--generator",
+        "fake",
+        "--allow-fake",
+        "--limit",
+        "3",
+        "--output",
+        str(out2),
+        "--min-safe-handling-rate",
+        "0.0",
+    )
+    # Boundary control: a rate equal to the floor is not a problem.
+    assert code == 0
+
+
 def test_run_generation_evaluation_metrics_shape(tmp_path: Path) -> None:
     out = tmp_path / "metrics.json"
     code = generation_run(
@@ -1101,7 +1437,7 @@ def test_prompt_chars_uses_system_text_when_no_blocks() -> None:
     assert chars == len(prompt.system_text)
 
 
-def test_result_1_1_records_response_models(
+def test_result_1_2_records_response_models(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     class Named(FakeGenerator):
@@ -1124,7 +1460,7 @@ def test_result_1_1_records_response_models(
     )  # fmt: skip
     assert code == 0
     doc = json.loads(out.read_text(encoding="utf-8"))
-    assert doc["schema_version"] == "1.1"
+    assert doc["schema_version"] == "1.2"
     assert doc["response_models"] == ["claude-test-1"]
     called = [c for c in doc["cases"] if c["response_model"]]
     assert called and all(c["response_model"] == "claude-test-1" for c in called)

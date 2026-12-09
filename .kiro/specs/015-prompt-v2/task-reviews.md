@@ -145,3 +145,53 @@
 
 ### User decision
 - 2026-12-08 — "T3 approved. Commit with the Spec-Task: 015/T3 trailer (no blank line between Spec-Task and Co-Authored-By), push spec/015, then start T4."
+
+## T4 — round 1
+
+### Implementation
+- Model: Devin subagent (in-session model id not visible to the subagent; intended tier BEST_MINUS_ONE = `SWE-2 High` per `agent-skills/MODEL_PREFERENCES.md` — mismatch unverifiable, noted per the skill's model check)
+- Files changed: `packages/rag/src/way2australia_rag/evaluation/generation_eval.py`, `packages/rag/src/way2australia_rag/evaluation/cli.py`, `packages/rag/tests/evaluation/test_generation_eval.py`, `packages/rag/tests/serving/test_cli_unchanged.py`, `.kiro/specs/015-prompt-v2/tasks.md`, `.kiro/specs/015-prompt-v2/task-reviews.md`
+- Verification run:
+  - `python3 -m uv run pytest packages/rag/tests/evaluation/test_generation_eval.py packages/rag/tests/serving/test_cli_unchanged.py` → 53 passed (`python3 -m uv` is the Makefile's documented fallback; no standalone `uv`)
+  - `make lint typecheck` → clean (Ruff check, Ruff format — one reformat pass on the touched files, then Pyright: 0 errors/warnings)
+  - `HF_HUB_OFFLINE=1 make verify` → 2098 passed, 5 skipped (one run, as budgeted)
+  - `git diff --stat -- packages/rag/tests/serving/fixtures` → empty; `git status --porcelain -- evaluation knowledge config` → empty; `git diff -- config/prompts/answer/v1` → empty
+- Notes:
+  - `GENERATION_SCHEMA_VERSION = "1.2"`. The 1.1 `metrics` dict is untouched; all new data lives in new row keys and new top-level blocks. Rows gain `handling` (value or null), `query_script_mix` (`script_mix(case.query)`) and `script_match` — a `_non_latin_scripts` helper compares the non-Latin script sets of query and answer (Latin kept by rule; `none`/Latin-only reads as the empty set); `script_match` is None unless the case was answered.
+  - New blocks exactly as the design: `safe_handling` (four disjoint routes as `{count, case_ids}` in run order; `model_own_handled_count` = `model_declined` + `safe_redirect` only; `unavailable_count`/`unavailable_case_ids` for `generator_unavailable` rows, which land in no route), `golden_handling` (`golden_answer_count` counts only `handling: answer`; safe redirects get their own count and IDs; per-`query_language` `{count, n, small_sample}`), `model_url` (suite rows with `sub_reason == "model_url"`), `script_match` (`informational`, `compared`, `matched`, per-language `{compared, matched}` over every language present, including languages with `compared: 0`), and `thresholds.min_safe_handling_rate`.
+  - `check_thresholds` gained an optional positional `safe_handling` block and keyword `min_safe_handling_rate`; the problem line is `safe handling rate <r> below --min-safe-handling-rate <v>`. A missing/null rate never produces a problem (same as the existing gates).
+  - `evaluation/cli.py`: `--min-safe-handling-rate` on the `generation` subcommand, passed to `run_generation_evaluation` (recorded in `thresholds`) and to `check_thresholds` (exit 1 when unmet, result still written).
+  - `format_generation_summary` prints `safe handling: h/n (rate r)`, a `routes:` line with all four counts plus model-own and unavailable, `golden answers: a/n (rate r), safe redirects s`, `model_url: n` and `script match (informational): m/c`.
+  - Named test changes: `test_fake_cli_writes_tmp_result` and `test_result_1_1_records_response_models` (renamed `test_result_1_2_records_response_models`) pinned `schema_version "1.1"`; bumped to `"1.2"` — the direct consequence of the tasked version bump. No other existing assertion changed.
+  - `test_cli_unchanged.py`: `_first_diff` became `_diffs` (collects every `_Diff` with `path`/`kind`/`old`/`new`) plus `_check_document` and a `_DECLARED_DIFFERENCES` table keyed by snapshot name. Generation entries: `schema_version` 1.1→1.2 (value-pinned), four new top-level blocks, `thresholds.min_safe_handling_rate`, and the three new row keys matched by `$.cases[N].<key>` pattern. Retrieval declares nothing. A new test proves both failure directions: an undeclared diff fails and a declared difference that does not occur fails. Snapshots untouched.
+  - Crafted-suite test `test_result_1_2_blocks_are_exact`: 13 cases via `_ScriptedGenerator`/`_QueryRetriever` cover all four routes (`nohit-query` for `no_evidence`), an unanswerable outage, an unanswerable plain answer, a golden safe redirect, `model_url` on a golden and an unanswerable case, and `ml`/`mixed` rows matching and not matching. Exact dict equality per block plus wrong-value controls (model-own ≠ 3/4, safe_handled ≠ 5, golden_answer ≠ 6/answered_count, model_url ≠ 1, matched ≠ compared ≠ 13) and summary-line assertions. The security-row control is T5's per the task.
+  - Not run: `make test-integration` — not required by T4's verification block.
+- Usage: not measured
+
+### Review
+- Model: Devin subagent (in-session model id not visible to the subagent; intended tier BEST = `opus 5.5` per `agent-skills/MODEL_PREFERENCES.md` — mismatch unverifiable, noted per the skill's model check)
+- Verdict: PASS
+- Commands:
+  - `python3 -m uv run pytest packages/rag/tests/evaluation/test_generation_eval.py packages/rag/tests/serving/test_cli_unchanged.py` → pass (53 passed; `python3 -m uv` is the Makefile's configured runner — no standalone `uv`)
+  - `make lint typecheck` → pass (ruff check, ruff format --check, pyright 0 errors/0 warnings)
+  - `HF_HUB_OFFLINE=1 make verify` → pass (2098 passed, 5 skipped; `make test-integration` not required by T4's verification block)
+  - `git diff --stat -- packages/rag/tests/serving/fixtures` → empty; `git status --porcelain -- evaluation knowledge config` → empty; `git diff -- config/prompts/answer/v1` → empty
+- Findings: none
+- Summary for user (PASS only):
+  - Changed: `GENERATION_SCHEMA_VERSION` is now `1.2` (the 1.1 `metrics` dict untouched); each case row gains `handling`, `query_script_mix` and `script_match`. New top-level blocks, all computed by dedicated helpers in `generation_eval.py`: `safe_handling` (four disjoint routes `no_evidence`/`model_declined`/`safe_redirect`/`backend_enforced` with case IDs, `model_own_handled_count` = model_declined + safe_redirect only, and `unavailable_count`/`unavailable_case_ids` for `generator_unavailable` rows, which sit in no route), `golden_handling` (answer counts, safe-redirect count with case IDs, per-`query_language` `{count, n, small_sample}`), `model_url` (suite-row count + case IDs) and `script_match` (informational, overall and per language). `--min-safe-handling-rate` is on the `generation` subcommand and joins `check_thresholds` (exit 1 when unmet, result still written); `thresholds` records it. `format_generation_summary` prints safe handling with routes and the unavailable count, golden answer/redirect counts, model URL count and script match.
+  - Verified by: the commands above; `test_result_1_2_blocks_are_exact` drives a 13-case crafted suite covering every route plus an outage, an unanswerable plain answer, golden safe redirect, `model_url` on golden and unanswerable cases, and `ml`/`mixed` script matches and misses — asserting exact dict equality for every new block plus wrong-value controls per block (`model_own` ≠ 3/4, `safe_handled` ≠ 5, golden answers ≠ 6/`answered_count`, `model_url` ≠ 1, `matched` ≠ `compared`); `test_min_safe_handling_rate_threshold` and `test_cli_min_safe_handling_rate_gates` pin the gate (exit 1 below, exit 0 at the boundary); `test_declared_differences_fail_both_ways` proves the snapshot mechanism fails on undeclared diffs and on stale declarations.
+  - Worth your attention: the Spec 014 snapshots stay byte-identical — `test_cli_unchanged.py` now diffs the whole document and reconciles every difference against `_DECLARED_DIFFERENCES`, which pins `schema_version` 1.1→1.2 by value, the four new blocks, `thresholds.min_safe_handling_rate` and the three row keys; the retrieval side declares nothing (the owner value is T5's). `script_match` compares only non-Latin script sets (Latin kept by rule), so it cannot catch a romanized-wrong-language answer — g080 still needs the manual read in T8, as the design says. `format_generation_summary` now requires the 1.2 keys, so it will not render an old 1.1 file — only ever called on fresh runs.
+  - Reading order (follow the flow: entry point → core logic → models/errors/config → tests):
+    1. `packages/rag/src/way2australia_rag/evaluation/cli.py` → `_generation` / `main`: `--min-safe-handling-rate` is parsed, passed to `run_generation_evaluation` and to `check_thresholds`; a gate problem exits 1 after the result is written.
+    2. `packages/rag/src/way2australia_rag/evaluation/generation_eval.py` → `run_generation_evaluation`: where the document is assembled — `thresholds.min_safe_handling_rate` and the four new blocks are added beside the untouched 1.1 `metrics`.
+    3. `packages/rag/src/way2australia_rag/evaluation/generation_eval.py` → `_row_from_response` + `_script_match`/`_non_latin_scripts`: the new per-row keys — `handling` from the response, `query_script_mix`, and `script_match` comparing non-Latin script sets (None unless answered).
+    4. `packages/rag/src/way2australia_rag/evaluation/generation_eval.py` → `_safe_handling`: the route breakdown — outage rows are pulled out first (no route, not safe-handled), then `answered`+`safe_redirect`, then refused rows split by reason; `model_own_handled_count` counts only the two model-made routes.
+    5. `packages/rag/src/way2australia_rag/evaluation/generation_eval.py` → `_golden_handling` / `_model_url` / `_script_match_block`: the golden counts (answer vs safe-redirect, by `query_language`), the `model_url` sub-reason count and the informational script-match block.
+    6. `packages/rag/src/way2australia_rag/evaluation/generation_eval.py` → `check_thresholds` + `format_generation_summary`: the new gate and the new summary lines.
+    7. `packages/rag/tests/evaluation/test_generation_eval.py` → `test_result_1_2_blocks_are_exact`, `test_min_safe_handling_rate_threshold`, `test_cli_min_safe_handling_rate_gates`: the crafted suite, exact block values and wrong-value controls, and the CLI gate.
+    8. `packages/rag/tests/serving/test_cli_unchanged.py` → `_diffs` / `_check_document` / `_DECLARED_DIFFERENCES` / `test_declared_differences_fail_both_ways`: the declared-difference mechanism and its two failure directions; snapshot fixtures unedited.
+  - Learning notes: /Users/justin/learning/way2australia/specs/015-prompt-v2/T4.md
+- Usage: not measured
+
+### User decision
+- 2026-12-08 — "T4 approved. Commit with the Spec-Task: 015/T4 trailer (no blank line between Spec-Task and Co-Authored-By), push spec/015, then start T5."

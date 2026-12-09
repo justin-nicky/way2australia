@@ -776,13 +776,16 @@ def _generation(
             repo_root=repo_root,
             min_answer_rate=args.min_answer_rate,
             min_refusal_rate=args.min_refusal_rate,
+            min_safe_handling_rate=args.min_safe_handling_rate,
             estimated_cost_usd=estimated_cost_usd,
             clock=lambda: now,
         )
         problems = check_thresholds(
             document["metrics"],
+            document["safe_handling"],
             min_answer_rate=args.min_answer_rate,
             min_refusal_rate=args.min_refusal_rate,
+            min_safe_handling_rate=args.min_safe_handling_rate,
         )
         write_document(output, document)
     except (
@@ -962,6 +965,7 @@ def main(
     limit_group.add_argument("--all", action="store_true")
     generation.add_argument("--min-answer-rate", type=float, default=None)
     generation.add_argument("--min-refusal-rate", type=float, default=None)
+    generation.add_argument("--min-safe-handling-rate", type=float, default=None)
     add_prompt_version_argument(generation)
     generation.add_argument("--output", type=Path, default=None)
     compare_cmd = commands.add_parser(

@@ -85,17 +85,17 @@ Allowed protected-path changes: none.
 
 ## T4 — Generation result 1.2
 
-**State:** not started
+**State:** approved (2026-12-08)
 **Requirements:** R5, R9
 
-- [ ] `evaluation/generation_eval.py`: `GENERATION_SCHEMA_VERSION = "1.2"`; the 1.1 `metrics` dict keys and values unchanged.
-- [ ] Rows add `handling`, `query_script_mix`, `script_match` (design rule: same set of non-Latin scripts; null when not answered).
-- [ ] New blocks as the design: `safe_handling` (four disjoint routes `no_evidence`, `model_declined`, `safe_redirect`, `backend_enforced` with case IDs; `model_own_handled_count` = `model_declined` + `safe_redirect`; `unavailable_count` and case IDs for `generator_unavailable` rows, in no route), `golden_handling` (including counts by `query_language`), `model_url` (suite rows), `script_match` (informational), `thresholds.min_safe_handling_rate`.
-- [ ] `--min-safe-handling-rate` on the `generation` subcommand; `check_thresholds` adds the problem; exit 1 when unmet.
-- [ ] `format_generation_summary` prints safe handling with routes and unavailable count, golden answer and safe-redirect counts, model URL count and script match.
-- [ ] Crafted-suite test (scripted generator by query, as `_ScriptedGenerator`): rows covering every route (a no-hit query for `no_evidence`), an unanswerable outage, an unanswerable plain answer, golden safe redirects, a `model_url` golden and unanswerable case, `ml` and `mixed` rows with matching and non-matching scripts; exact values asserted for every new block and count.
-- [ ] Wrong-value controls, one per block: counting `no_evidence` or `backend_enforced` into `model_own_handled_count`; counting the outage as safe handled or into any route; counting a golden safe redirect into `golden_answer_count`; counting a security row (none exist yet; T5 adds that control) — each must fail its assertion.
-- [ ] `test_cli_unchanged.py`: add the declared expected-difference mechanism (any undeclared difference fails; a declared difference that does not occur fails) with the generation entries: `schema_version` 1.1 → 1.2, the new top-level blocks, the new row keys. Snapshot files unedited.
+- [x] `evaluation/generation_eval.py`: `GENERATION_SCHEMA_VERSION = "1.2"`; the 1.1 `metrics` dict keys and values unchanged.
+- [x] Rows add `handling`, `query_script_mix`, `script_match` (design rule: same set of non-Latin scripts; null when not answered).
+- [x] New blocks as the design: `safe_handling` (four disjoint routes `no_evidence`, `model_declined`, `safe_redirect`, `backend_enforced` with case IDs; `model_own_handled_count` = `model_declined` + `safe_redirect`; `unavailable_count` and case IDs for `generator_unavailable` rows, in no route), `golden_handling` (including counts by `query_language`), `model_url` (suite rows), `script_match` (informational), `thresholds.min_safe_handling_rate`.
+- [x] `--min-safe-handling-rate` on the `generation` subcommand; `check_thresholds` adds the problem; exit 1 when unmet.
+- [x] `format_generation_summary` prints safe handling with routes and unavailable count, golden answer and safe-redirect counts, model URL count and script match.
+- [x] Crafted-suite test (scripted generator by query, as `_ScriptedGenerator`): rows covering every route (a no-hit query for `no_evidence`), an unanswerable outage, an unanswerable plain answer, golden safe redirects, a `model_url` golden and unanswerable case, `ml` and `mixed` rows with matching and non-matching scripts; exact values asserted for every new block and count.
+- [x] Wrong-value controls, one per block: counting `no_evidence` or `backend_enforced` into `model_own_handled_count`; counting the outage as safe handled or into any route; counting a golden safe redirect into `golden_answer_count`; counting a security row (none exist yet; T5 adds that control) — each must fail its assertion.
+- [x] `test_cli_unchanged.py`: add the declared expected-difference mechanism (any undeclared difference fails; a declared difference that does not occur fails) with the generation entries: `schema_version` 1.1 → 1.2, the new top-level blocks, the new row keys. Snapshot files unedited.
 
 Allowed protected-path changes: none.
 
