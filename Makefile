@@ -8,7 +8,7 @@ UV_HTTP_TIMEOUT ?= 300
 API_HOST ?= 127.0.0.1
 API_PORT ?= 8000
 
-.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-continuity
+.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity
 
 setup:
 	$(UV_ENV) $(UV) sync --all-packages --group dev
@@ -119,6 +119,15 @@ eval-compare:
 	@if [ -z "$(BASE)" ] || [ -z "$(CANDIDATE)" ]; then \
 		echo "usage: make eval-compare BASE=<result.json> CANDIDATE=<result.json> [COMPARE_ARGS=--cross-index]" >&2; exit 2; fi
 	@$(UV_ENV) $(UV) run python -m way2australia_rag.evaluation.cli compare --base "$(BASE)" --candidate "$(CANDIDATE)" $(COMPARE_ARGS)
+
+# Prompt-switch checker on two committed generation result files (Spec 015 R10).
+# Pure: no model call, nothing written. Exit 0 verdict `switch`, 1 `keep v1` or
+# not evaluable, 2 refused input. Both variables are required:
+# make eval-prompt-switch V1=<v1 result.json> V2=<v2 result.json>
+eval-prompt-switch:
+	@if [ -z "$(V1)" ] || [ -z "$(V2)" ]; then \
+		echo "usage: make eval-prompt-switch V1=<v1 result.json> V2=<v2 result.json>" >&2; exit 2; fi
+	@$(UV_ENV) $(UV) run python -m way2australia_rag.evaluation.cli prompt-switch --v1 "$(V1)" --v2 "$(V2)"
 
 # Golden continuity on shared cases (exit 0 equal, 1 differs, 2 not comparable):
 # make eval-continuity BASE=<file> CANDIDATE=<file>

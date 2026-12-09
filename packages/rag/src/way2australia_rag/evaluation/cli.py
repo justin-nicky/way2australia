@@ -16,6 +16,7 @@ Run as ``python -m way2australia_rag.evaluation.cli <subcommand>``.
 
 import argparse
 import asyncio
+import json
 import logging
 import sys
 import tempfile
@@ -49,6 +50,11 @@ from way2australia_rag.evaluation.generation_eval import (
     select_cases,
 )
 from way2australia_rag.evaluation.generation_security import security_problems
+from way2australia_rag.evaluation.prompt_switch import (
+    VERDICT_SWITCH,
+    evaluate,
+    format_switch_report,
+)
 from way2australia_rag.evaluation.results import (
     check_output_free,
     default_output_path,
@@ -822,6 +828,29 @@ def _generation(
     return EXIT_OK
 
 
+def _prompt_switch(args: argparse.Namespace) -> int:
+    """The R10 switch checker: pure, no model call, nothing written.
+
+    Exit 2 on refused input, 1 when the pair is not evaluable or the verdict
+    is `keep v1`, 0 on `switch`.
+    """
+    try:
+        v1 = json.loads(args.v1.read_text(encoding="utf-8"))
+        v2 = json.loads(args.v2.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        # File paths the caller passed are safe to echo; class name first.
+        print(f"ERROR {type(error).__name__}: {safe_text(error)}", file=sys.stderr)
+        return EXIT_ERROR
+    report = evaluate(v1, v2)
+    for line in format_switch_report(report):
+        print(line)
+    if report.refusals:
+        return EXIT_ERROR
+    if not report.evaluable or report.verdict != VERDICT_SWITCH:
+        return EXIT_PROBLEMS
+    return EXIT_OK
+
+
 def _compare(args: argparse.Namespace) -> int:
     try:
         base = read_result(args.base, "BASE")
@@ -999,6 +1028,12 @@ def main(
         help="allow rerank identity (enabled, model, revision, depth, max_length) "
         "to differ",
     )
+    prompt_switch = commands.add_parser(
+        "prompt-switch",
+        help="evaluate the v1->v2 prompt-switch rule on two result files (R10)",
+    )
+    prompt_switch.add_argument("--v1", type=Path, required=True)
+    prompt_switch.add_argument("--v2", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "compare":
         return _compare(args)
@@ -1008,6 +1043,8 @@ def main(
         return _security(args)
     if args.command == "generation":
         return _generation(args, client_factory, embedder_factory, reranker_factory)
+    if args.command == "prompt-switch":
+        return _prompt_switch(args)
     return _retrieval(args, client_factory, embedder_factory, reranker_factory)
 
 

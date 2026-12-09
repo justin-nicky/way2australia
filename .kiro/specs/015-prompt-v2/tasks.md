@@ -146,15 +146,15 @@ Allowed protected-path changes: none.
 
 ## T7 — Prompt-switch checker
 
-**State:** not started
+**State:** approved (2026-12-08)
 **Requirements:** R10
 
-- [ ] `evaluation/prompt_switch.py`: `evaluate(v1, v2) -> SwitchReport`, pure, with the requirement's numbers as module constants.
-- [ ] Input checks (refusal, exit 2): both `generation_evaluation` 1.2; `case_selection.mode` `all`; suite `public-eval-v4`; prompt v1 then v2; neither `generator_is_fake`; v2 `security_cases.gate_applies` true with both generation-side security rows present; `safe_handling.unanswerable_count` 17 in both.
-- [ ] Run conditions, each reported: same `git_commit`, `git_dirty` false in both; equal `retrieval_identity`, `generator.model_id`, `response_models`, `pricing_applied`; zero `generator_unavailable` in each. Any failure → "not evaluable: re-run the pair", exit 1, no verdict.
-- [ ] Switch conditions (a), (b), (b2), (c), (d), (e), (f), (g) as R10, each with v1 figure, v2 figure, threshold and pass/fail; verdict `switch` (exit 0) only if all pass, else `keep v1` (exit 1).
-- [ ] `evaluation/cli.py` `prompt-switch --v1 FILE --v2 FILE`; `Makefile` target `eval-prompt-switch` (`V1=`, `V2=` required; added to `.PHONY`); no model call, nothing written.
-- [ ] Tests over crafted documents: each input check refused alone (including `gate_applies` false and a missing security row); each run condition failing alone gives "not evaluable"; each switch condition failing alone at its boundary (b: 14 fails, 15 passes; b2: equal fails, +1 passes; c: 2 fails, 1 passes; d: 3 fails, 2 passes; a and g: v1 − 2 fails, v1 − 1 passes; e: one failed row fails; f covered by the run condition); an all-pass pair gives `switch`, exit 0.
+- [x] `evaluation/prompt_switch.py`: `evaluate(v1, v2) -> SwitchReport`, pure, with the requirement's numbers as module constants.
+- [x] Input checks (refusal, exit 2): both `generation_evaluation` 1.2; `case_selection.mode` `all`; suite `public-eval-v4`; prompt v1 then v2; neither `generator_is_fake`; v2 `security_cases.gate_applies` true with both generation-side security rows present; `safe_handling.unanswerable_count` 17 in both.
+- [x] Run conditions, each reported: same `git_commit`, `git_dirty` false in both; equal `retrieval_identity`, `generator.model_id`, `response_models`, `pricing_applied`; zero `generator_unavailable` in each. Any failure → "not evaluable: re-run the pair", exit 1, no verdict.
+- [x] Switch conditions (a), (b), (b2), (c), (d), (e), (f), (g) as R10, each with v1 figure, v2 figure, threshold and pass/fail; verdict `switch` (exit 0) only if all pass, else `keep v1` (exit 1).
+- [x] `evaluation/cli.py` `prompt-switch --v1 FILE --v2 FILE`; `Makefile` target `eval-prompt-switch` (`V1=`, `V2=` required; added to `.PHONY`); no model call, nothing written.
+- [x] Tests over crafted documents: each input check refused alone (including `gate_applies` false and a missing security row); each run condition failing alone gives "not evaluable"; each switch condition failing alone at its boundary (b: 14 fails, 15 passes; b2: equal fails, +1 passes; c: 2 fails, 1 passes; d: 3 fails, 2 passes; a and g: v1 − 2 fails, v1 − 1 passes; e: one failed row fails; f covered by the run condition); an all-pass pair gives `switch`, exit 0.
 
 Allowed protected-path changes: none.
 
