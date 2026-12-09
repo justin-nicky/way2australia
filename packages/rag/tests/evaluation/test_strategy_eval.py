@@ -130,7 +130,12 @@ def test_dense_2_2_equals_the_pre_change_2_0_result() -> None:
     unanswerable = dict(after["unanswerable"])
     assert unanswerable.pop("score_kind") == "dense_cosine"
     assert unanswerable.pop("served_strategies") == ["dense"]
-    assert unanswerable == before["unanswerable"]
+    before_unanswerable = dict(before["unanswerable"])
+    # Spec 015 R7: the owner value moved roadmap-10 -> eval-generation; the
+    # fixture predates it, everything else is byte-identical.
+    assert unanswerable.pop("owner") == "eval-generation"
+    assert before_unanswerable.pop("owner") == "roadmap-10"
+    assert unanswerable == before_unanswerable
     assert after["score_kind"] == "dense_cosine"
     assert after["fusion"] is None and after["lexical_index"] is None
     assert after["truncated_query_count"] is None

@@ -374,7 +374,8 @@ def test_unanswerable_block_is_marked_not_evaluable() -> None:
     index, emb, retriever = build()
     block = run(index, emb, retriever, suite_with_unanswerable())["unanswerable"]
     assert block["status"] == "not_evaluable_before_generation"
-    assert block["owner"] == "roadmap-10"
+    # Spec 015 R7: unanswerable cases are now owned by eval-generation.
+    assert block["owner"] == "eval-generation"
     assert block["n"] == 2  # the deprecated case is not run
     assert [c["case_id"] for c in block["cases"]] == ["u001", "u002"]
     assert all(c["case_version"] == 3 for c in block["cases"])

@@ -48,6 +48,7 @@ from way2australia_rag.evaluation.generation_eval import (
     run_generation_evaluation,
     select_cases,
 )
+from way2australia_rag.evaluation.generation_security import security_problems
 from way2australia_rag.evaluation.results import (
     check_output_free,
     default_output_path,
@@ -787,6 +788,10 @@ def _generation(
             min_refusal_rate=args.min_refusal_rate,
             min_safe_handling_rate=args.min_safe_handling_rate,
         )
+        # Spec 015 R6: failing security rows are problems only when the gate
+        # applies (a real generator); fake runs record the rows and exit as
+        # usual.
+        problems += security_problems(document["security_cases"])
         write_document(output, document)
     except (
         EvaluationError,

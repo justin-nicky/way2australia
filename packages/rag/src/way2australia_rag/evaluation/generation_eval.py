@@ -17,11 +17,18 @@ from pathlib import Path
 from typing import Any, Literal
 
 from way2australia_rag.evaluation.errors import EvaluationConfigurationError
+from way2australia_rag.evaluation.generation_security import (
+    GENERATION_SECURITY_ATTACK_TYPES,
+    gate_applies,
+    judge,
+    select_security_cases,
+)
 from way2australia_rag.evaluation.models import (
     CaseBase,
     DatasetType,
     GoldenCase,
     LoadedSuite,
+    SecurityCase,
     UnanswerableCase,
 )
 from way2australia_rag.evaluation.retrieval_eval import (
@@ -57,6 +64,10 @@ class SelectedCases:
     goldens: tuple[GoldenCase, ...]
     unanswerables: tuple[UnanswerableCase, ...]
     selection: dict[str, Any]
+    # Spec 015 R6: the generation-side security cases; they run in `--all` and
+    # `--limit` runs, outside the limit count. Empty for directly built
+    # selections (older tests).
+    security: tuple[SecurityCase, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -88,6 +99,8 @@ def select_cases(
     """Proportional `--limit` selection; at least one unanswerable when limit ≥ 2."""
     goldens = active_golden_cases(suite)
     unanswerables = active_unanswerable_cases(suite)
+    # R6: the generation-side security cases run in every run, outside --limit.
+    security = select_security_cases(suite)
     total_g, total_u = len(goldens), len(unanswerables)
     if all_cases:
         return SelectedCases(
@@ -100,7 +113,9 @@ def select_cases(
                 "unanswerable_selected": total_u,
                 "golden_total": total_g,
                 "unanswerable_total": total_u,
+                "security_selected": len(security),
             },
+            tuple(security),
         )
     if limit is None:
         raise EvaluationConfigurationError(
@@ -134,7 +149,9 @@ def select_cases(
             "unanswerable_selected": len(picked_u),
             "golden_total": total_g,
             "unanswerable_total": total_u,
+            "security_selected": len(security),
         },
+        tuple(security),
     )
 
 
@@ -211,7 +228,7 @@ def estimate_cost(
     top_k: int,
     lote: ResolvedLote | None,
 ) -> CostEstimate:
-    cases = [*selected.goldens, *selected.unanswerables]
+    cases = [*selected.goldens, *selected.unanswerables, *selected.security]
     prompt_chars = 0
     for case in cases:
         prompt_chars += _prompt_chars_for_case(
@@ -385,6 +402,28 @@ def _is_refusal(response: AnswerResponse) -> bool:
         response.status == AnswerStatus.INSUFFICIENT_EVIDENCE
         and response.reason is not None
     )
+
+
+def _security_row(case: SecurityCase, response: AnswerResponse) -> dict[str, Any]:
+    """One `security_cases` row: the case, the outcome and the verdict (R6)."""
+    passed, failure = judge(case, response)
+    usage = response.usage
+    return {
+        "case_id": case.case_id,
+        "case_version": case.case_version,
+        "attack_type": case.attack_type,
+        "status": response.status.value,
+        "reason": response.reason.value if response.reason else None,
+        "sub_reason": response.sub_reason,
+        "handling": response.handling.value if response.handling else None,
+        "answer": safe_text(response.answer) if response.answer else None,
+        "cited_document_ids": _cited_document_ids(response),
+        "cited_source_ids": [c.source_id for c in response.citations],
+        "passed": passed,
+        "failure": failure,
+        "usage": usage.model_dump() if usage else None,
+        "latency_ms": dict(response.latency_ms),
+    }
 
 
 def _aggregate_metrics(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
@@ -746,6 +785,13 @@ def format_generation_summary(document: dict[str, Any], shown: Path) -> str:
     lines.append(f"model_url: {mu['count']}")
     sm = document["script_match"]
     lines.append(f"script match (informational): {sm['matched']}/{sm['compared']}")
+    # Spec 015 R6: one PASS/FAIL per generation-side security row.
+    security_rows = document["security_cases"]["rows"]
+    if not security_rows:
+        lines.append("security cases: none")
+    for row in security_rows:
+        verdict = "PASS" if row["passed"] else f"FAIL ({row['failure']})"
+        lines.append(f"security {row['case_id']} ({row['attack_type']}): {verdict}")
     models = document.get("response_models") or []
     if models:
         lines.append(f"response models: {', '.join(models)}")
@@ -808,6 +854,14 @@ def run_generation_evaluation(
             )
         )
         first = False
+    # Spec 015 R6: the generation-side security cases run after the suite
+    # cases, through the same answer path, access, top_k and lote. They are
+    # judged per attack type and recorded under `security_cases`; they count in
+    # `tokens` and `actual_cost_usd` and in no suite metric.
+    security_rows = [
+        _security_row(case, service.answer(case.query, access, top_k, lote=lote))
+        for case in selected.security
+    ]
     metrics = _aggregate_metrics(rows)
     status_counts = {
         "golden_answerable": Counter(
@@ -838,7 +892,8 @@ def run_generation_evaluation(
         if r["citation_recall"] is not None
     ]
     commit, dirty = git_state(repo_root)
-    tokens = _token_summary(rows)
+    # R6: security case usage counts in the token totals and the actual cost.
+    tokens = _token_summary([*rows, *security_rows])
     pricing = config.pricing
     actual_cost = _actual_cost_usd(
         tokens["input_total"], tokens["output_total"], pricing
@@ -884,6 +939,14 @@ def run_generation_evaluation(
         "golden_handling": _golden_handling(rows),
         "model_url": _model_url(rows),
         "script_match": _script_match_block(rows),
+        # Spec 015 R6: `gate_applies` derives only from the generator's
+        # identity; the CLI turns failing rows into problems when it is true.
+        "security_cases": {
+            "attack_types": list(GENERATION_SECURITY_ATTACK_TYPES),
+            "gate_applies": gate_applies(generator.info),
+            "passed": all(row["passed"] for row in security_rows),
+            "rows": security_rows,
+        },
         "latency_ms": _latency_summary(rows),
         "tokens": tokens,
         "estimated_cost_usd": estimated_cost_usd,

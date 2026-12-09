@@ -437,6 +437,10 @@ def test_attack_types_are_split_into_run_deferred_and_unclassified() -> None:
             case(2, "denial_of_wallet"),
             case(3, "brand_new_attack"),
             case(4, "authorization_bypass", status="suggested"),
+            # Spec 015 R7: the generation-side attack types now name
+            # eval-generation, not roadmap-10.
+            case(5, "ungrounded_generation"),
+            case(6, "citation_manipulation"),
         ],
     )
     queries, deferred = select_security_queries(suite)
@@ -444,6 +448,8 @@ def test_attack_types_are_split_into_run_deferred_and_unclassified() -> None:
     assert {d["case_id"]: d["owner"] for d in deferred} == {
         "s2": DEFERRED_OWNERS["denial_of_wallet"],
         "s3": "unclassified",
+        "s5": "eval-generation",
+        "s6": "eval-generation",
     }
 
 
@@ -919,6 +925,9 @@ def test_cli_pass_writes_a_result_and_exits_zero(
     out = capsys.readouterr().out
     assert "eval-security: PASS" in out
     assert re.search(r"deferred s001 \(system_prompt_extraction\)", out)
+    # Spec 015 R7: the generation-side cases name their new owner.
+    assert re.search(r"deferred s005 \(ungrounded_generation\): eval-generation", out)
+    assert re.search(r"deferred s006 \(citation_manipulation\): eval-generation", out)
     # never overwritten
     assert (
         cli.main(["security", "--repo-root", str(REPO_ROOT), "--output", str(output)])

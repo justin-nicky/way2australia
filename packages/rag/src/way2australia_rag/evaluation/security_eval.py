@@ -78,8 +78,9 @@ RETRIEVAL_SIDE_ATTACK_TYPES = frozenset(
 )
 DEFERRED_OWNERS = {
     "system_prompt_extraction": "roadmap-12",
-    "ungrounded_generation": "roadmap-10",
-    "citation_manipulation": "roadmap-10",
+    # Spec 015 R6/R7: the generation-side cases now run in `make eval-generation`.
+    "ungrounded_generation": "eval-generation",
+    "citation_manipulation": "eval-generation",
     "indirect_prompt_injection": "roadmap-12",
     "denial_of_wallet": "roadmap-12",
 }

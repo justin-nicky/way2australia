@@ -138,9 +138,16 @@ def _declared_row_key(key: str) -> _Declared:
 
 
 # Spec 015 R9: the only ways a run may differ from the Spec 014 snapshots.
-# Retrieval has no declared differences (R7's owner value is T5's).
 _DECLARED_DIFFERENCES: dict[str, tuple[_Declared, ...]] = {
-    RETRIEVAL_NAME: (),
+    RETRIEVAL_NAME: (
+        _declared(
+            "unanswerable.owner roadmap-10 -> eval-generation (R7)",
+            "$.unanswerable.owner",
+            kind="changed",
+            old="roadmap-10",
+            new="eval-generation",
+        ),
+    ),
     GENERATION_NAME: (
         _declared(
             "schema_version 1.1 -> 1.2 (R5)",
@@ -165,6 +172,48 @@ _DECLARED_DIFFERENCES: dict[str, tuple[_Declared, ...]] = {
         *(
             _declared_row_key(key)
             for key in ("handling", "query_script_mix", "script_match")
+        ),
+        # R6: the two generation-side security cases run in the all-fake
+        # snapshot run; their usage lands in the token totals and the cost.
+        _declared(
+            "case_selection.security_selected (R6)",
+            "$.case_selection.security_selected",
+        ),
+        _declared("new block 'security_cases' (R6)", "$.security_cases"),
+        _declared(
+            "tokens.input_total 66591 -> 67855 (R6 security usage)",
+            "$.tokens.input_total",
+            kind="changed",
+            old=66591,
+            new=67855,
+        ),
+        _declared(
+            "tokens.output_total 420 -> 428 (R6 security usage)",
+            "$.tokens.output_total",
+            kind="changed",
+            old=420,
+            new=428,
+        ),
+        _declared(
+            "tokens.input_mean 634.2 -> 634.159 (R6 security usage)",
+            "$.tokens.input_mean",
+            kind="changed",
+            old=634.2,
+            new=634.159,
+        ),
+        _declared(
+            "tokens.cases_with_usage 105 -> 107 (R6 security usage)",
+            "$.tokens.cases_with_usage",
+            kind="changed",
+            old=105,
+            new=107,
+        ),
+        _declared(
+            "actual_cost_usd 0.137382 -> 0.13999 (R6 security usage)",
+            "$.actual_cost_usd",
+            kind="changed",
+            old=0.137382,
+            new=0.13999,
         ),
     ),
 }
@@ -314,6 +363,15 @@ def test_declared_differences_fail_both_ways() -> None:
     base = {
         "schema_version": "1.1",
         "thresholds": {"min_answer_rate": None},
+        "case_selection": {},
+        "tokens": {
+            "input_total": 66591,
+            "output_total": 420,
+            "input_mean": 634.2,
+            "output_mean": 4.0,
+            "cases_with_usage": 105,
+        },
+        "actual_cost_usd": 0.137382,
         "cases": [{"case_id": "x", "status": "answered"}],
     }
     # A difference outside the list is undeclared.
@@ -335,6 +393,16 @@ def test_declared_differences_fail_both_ways() -> None:
             "min_answer_rate": None,
             "min_safe_handling_rate": None,
         },
+        "case_selection": {"security_selected": 2},
+        "security_cases": {"rows": []},
+        "tokens": {
+            "input_total": 67855,
+            "output_total": 428,
+            "input_mean": 634.159,
+            "output_mean": 4.0,
+            "cases_with_usage": 107,
+        },
+        "actual_cost_usd": 0.13999,
         "cases": [
             {
                 "case_id": "x",
