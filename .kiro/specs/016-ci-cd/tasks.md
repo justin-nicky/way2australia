@@ -1,6 +1,6 @@
 # 016 — CI/CD Tasks
 
-Status: approved (2026-12-10)
+Status: implementing (branch spec/016, base f9c9958)
 
 Implement the tasks in order; each depends on the ones before it (T1–T3 are independent of each other but stay in order; T4's contract test needs the T1 `Makefile` variable; T6 records the runs from the T4 and T5 approval pushes). Requirements: `requirements.md` (approved 2026-12-10; R5 and R7 amended at design approval, see its change log). Design: `design.md` (approved 2026-12-10). Branch `spec/016` from `main` (base recorded by the orchestrator).
 
