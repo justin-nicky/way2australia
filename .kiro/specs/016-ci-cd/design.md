@@ -1,0 +1,307 @@
+# 016 — CI/CD Design
+
+Status: approved (2026-12-10)
+
+## Design summary
+
+One GitHub Actions workflow, `.github/workflows/ci.yml`, with two independent jobs on a pinned Ubuntu runner:
+
+```text
+push (main, spec/**, chore/**) / pull_request (main)
+        │  concurrency: ci-<head_ref or ref>, cancel-in-progress
+        ├── verify       make setup → no-model-extras check → make verify
+        │                → make validate-evaluation → make eval-security
+        │                (HF hub offline, empty HF_HOME, no secrets)
+        └── integration  service qdrant/qdrant:v1.19.2 (health-checked)
+                         make setup → make test-integration
+                         (W2A_REQUIRE_QDRANT=1, HF hub offline, no secrets)
+```
+
+Repository changes around it:
+
+- **Required-Qdrant mode** (R4): one test helper replaces the four duplicated `live_client` reachability checks; with `W2A_REQUIRE_QDRANT=1` an unreachable Qdrant fails the test, and `make test-integration` no longer turns "no tests collected" into success.
+- **`make verify` scope** (R8): `verify` depends on `test-unit` instead of `test`; the security CLI pass run is shared by two tests.
+- **v1 reference fixtures** (R6): the five `06b1af9` files are committed under `tests/fixtures/evaluation-v1-base-06b1af9/`, pinned by sha256; `test_suite_v2.py` reads them instead of running `git show`.
+- **Workflow contract test** (R7): `tests/test_ci_workflow.py` parses the workflow and checks the R1–R3 rules, each with a failing control.
+- **Skills and docs** (R9, R10).
+
+No production code under `apps/` or `packages/*/src/` changes.
+
+## Package / file placement
+
+| Path | Change |
+|---|---|
+| `.github/workflows/ci.yml` | new: the workflow (R1–R3, R5) |
+| `tools/ci/check_model_free_env.py` | new: exits 1 if `torch` or `sentence_transformers` is importable (R2) |
+| `tests/test_ci_workflow.py` | new: workflow contract test (R7) and the tests of `check_model_free_env.py` |
+| `packages/rag/tests/live_qdrant.py` | new: shared reachability helper (R4) |
+| `packages/rag/tests/test_live_qdrant.py` | new: required-mode tests, not `integration`-marked (R4 a–c) |
+| `packages/rag/tests/test_integration_exit_rule.py` | new: `make test-integration` exit rule under the flag (R4 d) |
+| `packages/rag/tests/{ingestion/test_store_integration,ingestion/test_recursive_integration,retrieval/test_retrieval_integration,evaluation/test_security_integration}.py` | use the helper; nothing else changes |
+| `Makefile` | `verify` uses `test-unit`; `test-integration` exit rule and an `INTEGRATION_ARGS` variable (R4, R8) |
+| `packages/rag/tests/evaluation/test_security_eval.py` | shared pass run (R8) |
+| `tests/fixtures/evaluation-v1-base-06b1af9/` | new: five snapshot files at their repository-relative paths (R6) |
+| `.gitattributes` | new or extended: `tests/fixtures/evaluation-v1-base-06b1af9/** -text` so bytes are never normalized |
+| `packages/rag/tests/evaluation/test_suite_v2.py` | reads the fixtures; sha256 pins; no `git` (R6) |
+| `agent-skills/{spec-implementer,task-reviewer,spec-reviewer}/SKILL.md` + mirrors | R9 |
+| `docs/project/{WORKFLOW,COMMANDS,DECISIONS,ROADMAP,CURRENT_STATE,HISTORY}.md` | R9, R10 |
+
+`tools/` is already in `PYTHON_TARGETS` (lint and format) but not in pyright's `include`; `tools/ci/check_model_free_env.py` is plain standard library and is covered by its tests. Root `tests/` already holds hook tests (`test_verify_budget_hook.py`), so the workflow test sits beside them.
+
+## Components / boundaries
+
+### Workflow (`.github/workflows/ci.yml`)
+
+Top level:
+
+```yaml
+name: ci
+on:
+  push:
+    branches: [main, "spec/**", "chore/**"]
+  pull_request:
+    branches: [main]
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+  UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/.uv-python
+  PYRIGHT_PYTHON_CACHE_DIR: ${{ github.workspace }}/.pyright-cache
+```
+
+`HF_HOME` is set per job to `${{ runner.temp }}/hf-empty`, created empty by the first step (`mkdir -p`), never cached.
+
+Shared steps of both jobs (duplicated in each job; no composite action, to keep the file self-contained and the contract test simple):
+
+1. `actions/checkout` (default depth 1, `persist-credentials: false`).
+2. `astral-sh/setup-uv` with a pinned `version: "0.13.0"` (the version used locally on 2026-12-10, inside the `uv_build>=0.9.0,<0.14.0` bound), `enable-cache: true`, `cache-dependency-glob: uv.lock`, and `cache-local-path: ${{ github.workspace }}/.uv-cache`. The uv cache location is explicit in two places that must agree (design approval clarification, 2026-12-10): the workflow-level `UV_CACHE_DIR` (which `make` keeps, because the `Makefile`'s `UV_CACHE_DIR ?= $(CURDIR)/.uv-cache` lets the environment win) and setup-uv's `cache-local-path` (the directory the action saves and restores). Both name `${{ github.workspace }}/.uv-cache`, the `Makefile` default for a checkout at the workspace root, so `make`, uv and the action's cache use one directory. Contract rule 11 checks this. The action's post step prunes the cache for CI.
+3. `actions/cache` for `.uv-python`, key `uv-python-${{ runner.os }}-${{ hashFiles('.python-version') }}`.
+4. `mkdir -p "$HF_HOME"`.
+5. `make setup`.
+
+Job `verify` (`runs-on: ubuntu-24.04`, `timeout-minutes: 25`):
+
+6. `actions/cache` for `.pyright-cache`, key `pyright-${{ runner.os }}-${{ hashFiles('uv.lock') }}` (the locked pyright version lives in `uv.lock`; a lock change re-keys it, which is harmless).
+7. `uv run python tools/ci/check_model_free_env.py` — step name "No model extras".
+8. `make verify`.
+9. `make validate-evaluation`.
+10. `make eval-security EVAL_ARGS="--output ${{ runner.temp }}/security.json"` (nothing written into the checkout).
+
+Job `integration` (`runs-on: ubuntu-24.04`, `timeout-minutes: 15`):
+
+```yaml
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.19.2
+    ports: ["6333:6333"]
+    options: >-
+      --health-cmd "bash -c ': > /dev/tcp/127.0.0.1/6333'"
+      --health-interval 5s --health-timeout 5s --health-retries 12
+```
+
+The health command is the one `docker-compose.yml` uses (the image has `bash`, not `curl`). GitHub waits for the service to be healthy before the steps run.
+
+6. `make test-integration` with step env `W2A_REQUIRE_QDRANT: "1"`.
+
+Action pins: the implementer resolves each action's current release tag to its commit SHA with `git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>` (dereferenced `^{}` for annotated tags) and writes `uses: owner/repo@<40-hex> # <tag>`. The resolved tags and SHAs are recorded in `task-reviews.md`.
+
+### Model-free check (`tools/ci/check_model_free_env.py`)
+
+```python
+HEAVY = ("torch", "sentence_transformers")
+def main() -> int: ...  # 1 and a message naming the importable modules, else 0
+```
+
+Uses `importlib.util.find_spec` only (never imports the module). Run with `uv run` so it sees the project environment.
+
+### Required-Qdrant helper (`packages/rag/tests/live_qdrant.py`)
+
+```python
+REQUIRE_VARIABLE = "W2A_REQUIRE_QDRANT"
+
+def qdrant_required() -> bool:
+    return os.environ.get(REQUIRE_VARIABLE) == "1"
+
+def ensure_live_qdrant(client: QdrantClient, url: str) -> QdrantClient:
+    """Probe with get_collections(); return the client, or close it and skip / fail."""
+```
+
+The helper takes an already-built client because the four files build theirs differently (three call `QdrantClient(url=..., timeout=5 or 30)`; `test_retrieval_integration.py` uses `retrieval_client_factory` with bounded `QdrantTimeouts`), and that construction stays as it is.
+
+- Reachable → returns the client (the caller's fixture yields and closes it, as today).
+- Unreachable, not required → `pytest.skip` with today's text: ``Qdrant is not reachable at {url} ({ErrorType}); run `docker compose up -d qdrant` ``.
+- Unreachable, required → closes the client and calls `pytest.fail(..., pytrace=False)` with ``Qdrant is not reachable at {url} ({ErrorType}) and W2A_REQUIRE_QDRANT=1 requires it``. A failure in a module-scoped fixture is reported as an error on every test that uses it, so pytest exits non-zero.
+
+Each of the four files keeps its own module-scoped `live_client` fixture and its own client construction; the `try / except / skip` block becomes `client = ensure_live_qdrant(client, QDRANT_URL)`. The helper is imported as `from live_qdrant import ensure_live_qdrant`, the same way tests already import `from conftest import REPO_ROOT`.
+
+### `Makefile`
+
+```make
+INTEGRATION_ARGS ?=
+
+test-integration:
+	$(UV_ENV) $(UV) run pytest -m integration $(INTEGRATION_ARGS); code=$$?; \
+	if [ $$code -eq 5 ] && [ "$$W2A_REQUIRE_QDRANT" != "1" ]; then exit 0; else exit $$code; fi
+
+verify: lint typecheck skills-check validate-knowledge validate-evaluation test-unit
+```
+
+`make test` is unchanged (every test). `INTEGRATION_ARGS` exists so a test can force "nothing collected" (`-k` on a name that matches nothing) without Qdrant.
+
+### Shared security CLI run (`test_security_eval.py`)
+
+`test_cli_pass_writes_a_result_and_exits_zero` and `test_cli_lexical_file_is_removed_after_a_pass` run the same CLI input (the spy in the second only records lexical paths; it does not change behaviour). They share one run:
+
+```python
+@dataclass(frozen=True)
+class PassRun:
+    code: int
+    output: Path
+    stdout: str
+    lexical_paths: list[Path]
+
+@pytest.fixture(scope="module")
+def pass_run(tmp_path_factory) -> PassRun: ...
+```
+
+- The fixture uses `pytest.MonkeyPatch.context()` (a module-scoped fixture cannot use the function-scoped `monkeypatch`) to apply the `clean_env` settings, `apply_hub_offline_empty_cache(mp)` from `conftest` (the autouse fixture is function-scoped and has not run yet when a module fixture is set up), and the lexical-path spy; it captures stdout with `contextlib.redirect_stdout` (not `capsys`, which is function-scoped).
+- Both tests keep every current assertion and read them from `PassRun`. The "never overwritten" second call (exit 2 on an existing output) stays in the pass test; it refuses before building anything.
+- `test_cli_clause_less_lexical_store_exits_one_naming_strategies` has a different input (the clause-dropping wrapper) and keeps its own run (R8 allows this). Saving: one full CLI gate run (≈19–20 s on the development machine).
+
+### v1 reference fixtures (R6)
+
+Directory `tests/fixtures/evaluation-v1-base-06b1af9/`, mirroring repository paths:
+
+```text
+evaluation/suites/public-eval-v1.json
+evaluation/candidates/006-candidates.jsonl
+evaluation/datasets/golden_public.jsonl
+evaluation/datasets/unanswerable_public.jsonl
+evaluation/datasets/security_public.jsonl
+```
+
+Each file is created with `git show 06b1af9:<path> > <fixture path>` (raw bytes; never re-serialized). `test_suite_v2.py`:
+
+- `BASE_FIXTURES = REPO_ROOT / "tests/fixtures/evaluation-v1-base-06b1af9"` and `BASE_SHA256: dict[str, str]` (five pins, full 64-hex digests).
+- `committed(path)` becomes `base_reference(path)`: reads the fixture as UTF-8 and returns its text; it raises (never skips) on a missing file.
+- A new parametrized test asserts `sha256(fixture bytes) == BASE_SHA256[path]` for each of the five.
+- The module no longer imports `subprocess` or `shutil` (if `shutil` is unused after the change) and its docstring no longer mentions a shallow-clone skip.
+- All other test functions keep their bodies, with `committed` renamed.
+
+One-time evidence (R6): for each path, the implementer runs `git show 06b1af9:<path> | shasum -a 256` and `shasum -a 256 tests/fixtures/evaluation-v1-base-06b1af9/<path>` and records both outputs in `task-reviews.md`; the two must equal each other and the pin.
+
+`.gitattributes` marks the directory `-text` so no checkout setting rewrites line endings. Nothing reads the directory except `test_suite_v2.py`: `validate-evaluation` reads `evaluation/`, ingestion reads the manifest's `knowledge/` roots, and `test_seed_corpus.py::test_no_fixture_file_sits_under_a_production_root` still passes (the directory is under `tests/`).
+
+### Workflow contract test (`tests/test_ci_workflow.py`)
+
+Pure functions over a parsed mapping plus the raw text, so each rule has a crafted failing control:
+
+```python
+def load_workflow(text: str) -> dict[str, Any]   # yaml.safe_load; maps the YAML 1.1 key True back to "on"
+def workflow_problems(text: str, compose_image: str) -> list[str]
+```
+
+Rules checked (each returns a named problem; the real file must give none):
+
+1. Triggers: `push.branches == ["main", "spec/**", "chore/**"]`, `pull_request.branches == ["main"]`, no other event.
+2. `concurrency.group` contains `github.head_ref || github.ref`; `cancel-in-progress` is `true`.
+3. Top-level `permissions == {"contents": "read"}`; no job has `permissions`.
+4. Jobs are exactly `verify` and `integration`; neither has `needs`; each `runs-on` is a named image (not ending `-latest`); each has `timeout-minutes`.
+5. Every `uses:` matches `owner/repo@<40 hex>`.
+6. The raw text has no `secrets.`, no `ANTHROPIC_API_KEY`, `AWS_`, `HF_TOKEN`, and no forbidden make target from R1 (`ask`, `eval-generation`, `eval-retrieval`, `ingest`, `index-lexical`, `api`, `setup-bge-m3`, `setup-anthropic`, `setup-bedrock`), matched as `make <target>` word-bounded.
+7. Hub offline: `HF_HUB_OFFLINE == "1"` and `TRANSFORMERS_OFFLINE == "1"` in effect for both jobs (workflow or job env), and each job sets `HF_HOME`.
+8. Verify job: its `run` steps contain, in this order, `make setup`, `check_model_free_env.py`, `make verify`, `make validate-evaluation`, `make eval-security`.
+9. Integration job: service image equals the `docker-compose.yml` `services.qdrant.image`; a health option is present; the `make test-integration` step has `W2A_REQUIRE_QDRANT: "1"` in its env (step or job).
+10. No HF cache: no `actions/cache` `path` mentions `huggingface` or `HF_HOME`.
+11. uv cache location: the workflow-level `env.UV_CACHE_DIR` equals `${{ github.workspace }}/.uv-cache`; in each job the setup-uv step has `enable-cache: true` and `cache-local-path` equal to that same string; and the `Makefile` still contains `UV_CACHE_DIR ?= $(CURDIR)/.uv-cache` (read from the file), so its default and the cached directory name the same `.uv-cache` under the checkout. Controls: a differing `cache-local-path`, a missing `UV_CACHE_DIR`, and a `Makefile` text with another default each fail.
+
+Controls: one test per rule mutates the real workflow's parsed form (or text) to break exactly that rule and asserts the problem is reported. The test reads `docker-compose.yml` for the image tag. No network, no Docker.
+
+The same module tests `check_model_free_env.main()` with `importlib.util.find_spec` monkeypatched (present → 1 and the module name in the message; absent → 0).
+
+### Required-mode tests
+
+`packages/rag/tests/test_live_qdrant.py` (unmarked; runs in `make verify`), against `http://127.0.0.1:<free port>` (a port obtained by binding and closing a socket), with a 1 s timeout:
+
+- (a) `W2A_REQUIRE_QDRANT=1` → `ensure_live_qdrant` (with a `QdrantClient` built for that URL) raises pytest's `Failed` (`pytest.fail.Exception`), message names the URL and the variable; not `Skipped`.
+- (b) variable unset → raises `Skipped` with the existing reason text.
+- (c) `W2A_REQUIRE_QDRANT=true` and `0` → `Skipped`.
+- An end-to-end check through pytest itself: `pytester` is not enabled in this repo, so the test runs `subprocess.run([sys.executable, "-m", "pytest", <tiny generated test file>, "-p", "no:cacheprovider"])` in `tmp_path` with the flag and an unreachable URL, and asserts exit code 1 and "1 error"/"failed" in the output, never "skipped". The generated file imports `ensure_live_qdrant` via `sys.path`.
+
+`packages/rag/tests/test_integration_exit_rule.py` (unmarked) runs `make test-integration INTEGRATION_ARGS="-k w2a_no_such_test"`:
+
+- with `W2A_REQUIRE_QDRANT=1` → non-zero exit;
+- without it → exit 0.
+
+pytest collects with `-m integration -k w2a_no_such_test` → exit 5 without touching Qdrant. Each run costs one collection (≈2–4 s).
+
+## Data flow
+
+CI is a consumer only: checkout → install → run make targets → exit codes. No artifact is uploaded, nothing is committed, and the only network access is GitHub, PyPI (packages), python-build-standalone (managed Python), the npm registry (pyright's runtime on a cache miss) and Docker Hub (Qdrant image). The Hugging Face hub is never contacted (offline variables plus no extras).
+
+## Interfaces / models
+
+- Environment variable `W2A_REQUIRE_QDRANT` (`"1"` enables; anything else does not) — read by the test helper and the `Makefile`.
+- `Makefile` variable `INTEGRATION_ARGS` (extra pytest arguments for `test-integration`).
+- `tools/ci/check_model_free_env.py`: exit 0 / 1.
+- No change to any public contract, result schema, config file or CLI.
+
+## Error and failure behavior
+
+| Situation | Outcome |
+|---|---|
+| Qdrant service unhealthy | GitHub fails the job before the steps (service health) |
+| Qdrant unreachable during tests, flag set | each test using `live_client` errors; job fails |
+| No integration test collected, flag set | `make test-integration` exits 5; job fails |
+| `torch`/`sentence_transformers` installed | "No model extras" step fails |
+| A test tries the HF hub | offline mode raises; the test fails (the conftest fixture already forces this locally) |
+| Cache miss / cache service down | slower run, same commands, same result |
+| Newer push on the same branch | the older run is cancelled |
+| Fixture bytes changed | the sha256 pin test fails |
+
+## Security / authorization
+
+- `permissions: contents: read`; `persist-credentials: false` on checkout; no `pull_request_target`, so fork PRs run without secrets and with a read-only token.
+- No secret is referenced; the contract test enforces it.
+- Actions pinned to commit SHAs (supply-chain).
+- Application authorization is unchanged; the authorization gate `make eval-security` runs on every push, and the route- and Qdrant-level authorization tests run in the integration job.
+
+## Observability
+
+GitHub's job logs and durations. `task-reviews.md` records the user-run CI run (URL, job durations, cold/warm cache) and the before/after local `make verify` wall time. No metrics or tracing (roadmap item 11).
+
+## Testing / evaluation strategy
+
+- Unit: the contract test and its controls; `check_model_free_env` tests; required-mode helper tests; the `make test-integration` exit-rule test; the fixture sha256 pins; the refactored `test_suite_v2.py` and `test_security_eval.py`.
+- Local integration: `W2A_REQUIRE_QDRANT=1 make test-integration` with Docker Qdrant (collected count recorded); and with Qdrant stopped, the same command must fail (observed once and recorded).
+- Depth-1 check (R6): `git clone --depth 1 file://$PWD <scratch>/w2a-shallow`, copy the working tree's changed and untracked non-ignored files over it (`git ls-files -mo --exclude-standard`), then in the clone `make setup` (sharing the main checkout's `UV_CACHE_DIR`) and `make verify` and `W2A_REQUIRE_QDRANT=1 make test-integration`; record skip counts (expected: the existing opt-in smoke-test skips only; no skip mentioning a commit).
+- Hub-offline evidence: `make eval-security` and `make validate-evaluation` with an empty `HF_HOME` and `HF_HUB_OFFLINE=1`.
+- User-run: the real GitHub Actions run on `spec/016` (R10). The R5 cold/warm record copies, for each job, the setup-uv step's cache log line (its "cache hit" / "No GitHub Actions cache found" line, or whatever the pinned version prints for restore) and the `actions/cache` restore lines for `.uv-python` and `.pyright-cache`, so a silent miss on a warm run is visible. A warm run that reports a miss for the uv cache is a finding to investigate before approval, not an observation.
+
+## Phase 2 compatibility / migration
+
+- A later deployment spec (item 14) adds its own workflow or jobs (image build, Terraform plan) with its own permissions and secrets; this workflow stays secret-free.
+- A later real-model CI job (retrieval regression on a real index) would be a separate, opt-in or scheduled workflow with an HF cache; it is deliberately not here.
+- Required status checks are a repository setting the user can turn on once the jobs are stable (documented in `COMMANDS.md`).
+
+## Alternatives / deferred decisions
+
+- **One job running everything with Qdrant:** simpler, but runs the integration tests twice and couples the fast gate to a service; rejected.
+- **A composite action for the shared setup steps:** less duplication, but a second file the contract test must follow; rejected for two jobs.
+- **`fetch-depth: 0` instead of fixtures:** keeps a git-history dependency; rejected by the user.
+- **HF model cache:** no gate needs it; rejected by the user.
+- **`ubuntu-latest`, floating action tags:** rejected for reproducibility and supply-chain safety.
+- **pytest-xdist / matrix builds:** out of scope (D074).
+- Deferred: required status checks (user setting), CI for the frontend, real-model and scheduled jobs, deployment.
+
+## Decisions to record (T5)
+
+- **D113** — CI shape: two secret-free jobs, model-free gates enforced (hub offline, no extras), triggers and concurrency, pinned actions and runner.
+- **D114** — `W2A_REQUIRE_QDRANT`: required-Qdrant mode for the helper and `make test-integration`.
+- **D115** — `make verify` runs `test-unit`; integration tests run through `make test-integration` (CI, and locally per the skills rule); shared security CLI run (closes the D080 follow-up chore).
+- **D116** — The v1 reference for `test_suite_v2.py` is committed fixtures pinned by sha256 (closes the Spec 007 shallow-clone carry-over).
