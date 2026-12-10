@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-12-10 (Spec 015 T9 in task review: D109–D112 and docs written, v1 stays the default under the R10 stop rule)
+Last updated: 2026-12-10 (Spec 015 all tasks approved: D109–D112 and docs written, v1 stays the default under the R10 stop rule)
 
 ## Current phase
 
