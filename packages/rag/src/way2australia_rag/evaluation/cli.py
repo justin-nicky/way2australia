@@ -16,6 +16,7 @@ Run as ``python -m way2australia_rag.evaluation.cli <subcommand>``.
 
 import argparse
 import asyncio
+import json
 import logging
 import sys
 import tempfile
@@ -47,6 +48,12 @@ from way2australia_rag.evaluation.generation_eval import (
     require_real_generator_pricing,
     run_generation_evaluation,
     select_cases,
+)
+from way2australia_rag.evaluation.generation_security import security_problems
+from way2australia_rag.evaluation.prompt_switch import (
+    VERDICT_SWITCH,
+    evaluate,
+    format_switch_report,
 )
 from way2australia_rag.evaluation.results import (
     check_output_free,
@@ -81,6 +88,7 @@ from way2australia_rag.evaluation.slices import active_registry_languages
 from way2australia_rag.evaluation.suite import declared_release_id, load_suite
 from way2australia_rag.evaluation.validate import validate_evaluation
 from way2australia_rag.generation.build import build_generator
+from way2australia_rag.generation.cli_args import add_prompt_version_argument
 from way2australia_rag.generation.config import (
     DEFAULT_GENERATION_CONFIG,
     load_generation_config,
@@ -663,6 +671,11 @@ def _generation(
         require_active_suite(suite)
         release_id = declared_release_id(repo_root, args.release)
         config = load_generation_config(gen_path, repo_root)
+        # R4: resolve the prompt before the generator is built or retrieval
+        # opens; an unknown pair is a PromptConfigurationError (exit 2).
+        prompt = PromptRegistry(repo_root).get(
+            config.prompt.id, args.prompt_version or config.prompt.version
+        )
         if args.generator is None and config.default_generator is None:
             raise GeneratorConfigurationError(
                 "no generator is configured; pass --generator fake, "
@@ -701,7 +714,6 @@ def _generation(
             raise EvaluationConfigurationError(
                 f"top_k must be an integer from {MIN_TOP_K} to {MAX_TOP_K}."
             )
-        prompt = PromptRegistry(repo_root).get(config.prompt.id, config.prompt.version)
         now = datetime.now(UTC)
         tmp = generator.info.is_fake
         output: Path = args.output or default_generation_output_path(
@@ -771,14 +783,21 @@ def _generation(
             repo_root=repo_root,
             min_answer_rate=args.min_answer_rate,
             min_refusal_rate=args.min_refusal_rate,
+            min_safe_handling_rate=args.min_safe_handling_rate,
             estimated_cost_usd=estimated_cost_usd,
             clock=lambda: now,
         )
         problems = check_thresholds(
             document["metrics"],
+            document["safe_handling"],
             min_answer_rate=args.min_answer_rate,
             min_refusal_rate=args.min_refusal_rate,
+            min_safe_handling_rate=args.min_safe_handling_rate,
         )
+        # Spec 015 R6: failing security rows are problems only when the gate
+        # applies (a real generator); fake runs record the rows and exit as
+        # usual.
+        problems += security_problems(document["security_cases"])
         write_document(output, document)
     except (
         EvaluationError,
@@ -805,6 +824,29 @@ def _generation(
     if problems:
         for problem in problems:
             print(f"GATE {problem}", file=sys.stderr)
+        return EXIT_PROBLEMS
+    return EXIT_OK
+
+
+def _prompt_switch(args: argparse.Namespace) -> int:
+    """The R10 switch checker: pure, no model call, nothing written.
+
+    Exit 2 on refused input, 1 when the pair is not evaluable or the verdict
+    is `keep v1`, 0 on `switch`.
+    """
+    try:
+        v1 = json.loads(args.v1.read_text(encoding="utf-8"))
+        v2 = json.loads(args.v2.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        # File paths the caller passed are safe to echo; class name first.
+        print(f"ERROR {type(error).__name__}: {safe_text(error)}", file=sys.stderr)
+        return EXIT_ERROR
+    report = evaluate(v1, v2)
+    for line in format_switch_report(report):
+        print(line)
+    if report.refusals:
+        return EXIT_ERROR
+    if not report.evaluable or report.verdict != VERDICT_SWITCH:
         return EXIT_PROBLEMS
     return EXIT_OK
 
@@ -957,6 +999,8 @@ def main(
     limit_group.add_argument("--all", action="store_true")
     generation.add_argument("--min-answer-rate", type=float, default=None)
     generation.add_argument("--min-refusal-rate", type=float, default=None)
+    generation.add_argument("--min-safe-handling-rate", type=float, default=None)
+    add_prompt_version_argument(generation)
     generation.add_argument("--output", type=Path, default=None)
     compare_cmd = commands.add_parser(
         "compare", help="compare two result files and apply the quality gate"
@@ -984,6 +1028,12 @@ def main(
         help="allow rerank identity (enabled, model, revision, depth, max_length) "
         "to differ",
     )
+    prompt_switch = commands.add_parser(
+        "prompt-switch",
+        help="evaluate the v1->v2 prompt-switch rule on two result files (R10)",
+    )
+    prompt_switch.add_argument("--v1", type=Path, required=True)
+    prompt_switch.add_argument("--v2", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "compare":
         return _compare(args)
@@ -993,6 +1043,8 @@ def main(
         return _security(args)
     if args.command == "generation":
         return _generation(args, client_factory, embedder_factory, reranker_factory)
+    if args.command == "prompt-switch":
+        return _prompt_switch(args)
     return _retrieval(args, client_factory, embedder_factory, reranker_factory)
 
 

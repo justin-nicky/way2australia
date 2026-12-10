@@ -36,6 +36,7 @@ from way2australia_rag.generation.language import (
     message_language,
 )
 from way2australia_rag.generation.models import (
+    AnswerHandling,
     AnswerIdentity,
     AnswerReason,
     AnswerResponse,
@@ -126,6 +127,7 @@ class AnswerService:
             sub_reason: str | None = None,
             answer: str | None = None,
             citations: list[Citation] | None = None,
+            handling: AnswerHandling | None = None,
             called: bool = False,
             usage: GeneratorUsage | None = None,
             response_model: str | None = None,
@@ -138,6 +140,7 @@ class AnswerService:
                 sub_reason,
                 answer,
                 citations or [],
+                handling,
                 blocks,
                 stats,
                 retrieval,
@@ -184,11 +187,14 @@ class AnswerService:
                 called=True,
                 generation_ms=_ms(gen_start, time.perf_counter()),
             )
-        except GeneratorDeclinedError:
+        except GeneratorDeclinedError as error:
+            # Spec 015 R1: the billed response's usage and model are recorded.
             return respond(
                 AnswerStatus.INSUFFICIENT_EVIDENCE,
                 AnswerReason.MODEL_DECLINED,
                 called=True,
+                usage=error.usage,
+                response_model=error.response_model,
                 generation_ms=_ms(gen_start, time.perf_counter()),
             )
         except GeneratorOutputError as error:
@@ -197,6 +203,8 @@ class AnswerService:
                 AnswerReason.OUTPUT_INVALID,
                 sub_reason=error.rule,
                 called=True,
+                usage=error.usage,
+                response_model=error.response_model,
                 generation_ms=_ms(gen_start, time.perf_counter()),
             )
         generation_ms = _ms(gen_start, time.perf_counter())
@@ -226,6 +234,12 @@ class AnswerService:
             None,
             answer=output.answer,
             citations=citations,
+            # Spec 015 R3: the model-set flag becomes the internal handling.
+            handling=(
+                AnswerHandling.SAFE_REDIRECT
+                if output.safe_redirect
+                else AnswerHandling.ANSWER
+            ),
             called=True,
             usage=output.usage,
             response_model=output.response_model,
@@ -253,6 +267,7 @@ class AnswerService:
         sub_reason: str | None,
         answer: str | None,
         citations: list[Citation],
+        handling: AnswerHandling | None,
         blocks: list[EvidenceBlock],
         stats: ContextStats,
         retrieval: dict[str, Any],
@@ -291,6 +306,7 @@ class AnswerService:
             status=status,
             reason=reason,
             sub_reason=sub_reason,
+            handling=handling,
             answer=answer,
             citations=citations,
             evidence=evidence,

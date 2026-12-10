@@ -1,6 +1,14 @@
-"""Generator error hierarchy (Spec 012 R4, D-B). Messages never carry credentials."""
+"""Generator error hierarchy (Spec 012 R4, D-B; Spec 015 R1).
+
+Messages never carry credentials, URLs or response text. The two output-side
+errors carry the billed response's `GeneratorUsage` and `response_model` when a
+response was received (Spec 015 R1); `GeneratorUnavailableError` never does (no
+billed response).
+"""
 
 from enum import StrEnum
+
+from way2australia_rag.generation.base import GeneratorUsage
 
 
 class UnavailableReason(StrEnum):
@@ -28,10 +36,30 @@ class GeneratorConfigurationError(Exception):
 class GeneratorDeclinedError(Exception):
     """The model refused (refusal stop reason)."""
 
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        usage: GeneratorUsage | None = None,
+        response_model: str | None = None,
+    ) -> None:
+        super().__init__(message or "generator declined")
+        self.usage = usage
+        self.response_model = response_model
+
 
 class GeneratorOutputError(Exception):
     """The model output cannot be used: `max_tokens`, `json` or `schema`."""
 
-    def __init__(self, rule: str, message: str | None = None) -> None:
+    def __init__(
+        self,
+        rule: str,
+        message: str | None = None,
+        *,
+        usage: GeneratorUsage | None = None,
+        response_model: str | None = None,
+    ) -> None:
         super().__init__(message or f"generator output invalid ({rule})")
         self.rule = rule
+        self.usage = usage
+        self.response_model = response_model

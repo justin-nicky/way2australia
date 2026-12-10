@@ -55,6 +55,7 @@ def build_log_record(
         "status": response.status.value,
         "reason": response.reason.value if response.reason else None,
         "sub_reason": response.sub_reason,
+        "handling": response.handling.value if response.handling else None,
         "served_strategy": retrieval.get("strategy"),
         "fallback_reason": retrieval.get("fallback_reason"),
         "stages": {

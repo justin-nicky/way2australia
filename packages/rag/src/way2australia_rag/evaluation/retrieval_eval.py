@@ -59,7 +59,8 @@ from way2australia_rag.script_mix import script_mix
 
 OVERLAP_CASES = ("g004", "u001")
 UNANSWERABLE_STATUS = "not_evaluable_before_generation"
-UNANSWERABLE_OWNER = "roadmap-10"
+# Spec 015 R7: unanswerable cases are evaluated by `make eval-generation`.
+UNANSWERABLE_OWNER = "eval-generation"
 METRIC_UNIT = "distinct_documents"
 DEPTH_ADVICE = (
     "lower top_k, raise candidate_depth in config/retrieval.yaml (at most 50), "

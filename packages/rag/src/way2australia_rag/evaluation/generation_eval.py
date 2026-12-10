@@ -1,7 +1,7 @@
-"""Generation evaluation runner (Spec 012 R9).
+"""Generation evaluation runner (Spec 012 R9, Spec 015 R5).
 
 Runs goldens and unanswerable cases through `AnswerService`, writes a
-`generation_evaluation` result (schema 1.0). Phase 1 estimates cost with zero
+`generation_evaluation` result (schema 1.2). Phase 1 estimates cost with zero
 generator calls; phase 2 generates. Read-only on `knowledge/`; fake runs need
 `--allow-fake` and write only under `experiments/results/tmp/`.
 """
@@ -17,11 +17,18 @@ from pathlib import Path
 from typing import Any, Literal
 
 from way2australia_rag.evaluation.errors import EvaluationConfigurationError
+from way2australia_rag.evaluation.generation_security import (
+    GENERATION_SECURITY_ATTACK_TYPES,
+    gate_applies,
+    judge,
+    select_security_cases,
+)
 from way2australia_rag.evaluation.models import (
     CaseBase,
     DatasetType,
     GoldenCase,
     LoadedSuite,
+    SecurityCase,
     UnanswerableCase,
 )
 from way2australia_rag.evaluation.retrieval_eval import (
@@ -33,6 +40,7 @@ from way2australia_rag.generation.base import Generator, GeneratorInfo
 from way2australia_rag.generation.config import GenerationConfig, PricingConfig
 from way2australia_rag.generation.context import ContextBuilder
 from way2australia_rag.generation.models import (
+    AnswerHandling,
     AnswerReason,
     AnswerResponse,
     AnswerStatus,
@@ -48,7 +56,7 @@ from way2australia_rag.retrieval.text import safe_text
 from way2australia_rag.script_mix import script_mix
 
 GENERATION_KIND = "generation_evaluation"
-GENERATION_SCHEMA_VERSION = "1.1"
+GENERATION_SCHEMA_VERSION = "1.2"
 
 
 @dataclass(frozen=True)
@@ -56,6 +64,10 @@ class SelectedCases:
     goldens: tuple[GoldenCase, ...]
     unanswerables: tuple[UnanswerableCase, ...]
     selection: dict[str, Any]
+    # Spec 015 R6: the generation-side security cases; they run in `--all` and
+    # `--limit` runs, outside the limit count. Empty for directly built
+    # selections (older tests).
+    security: tuple[SecurityCase, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -87,6 +99,8 @@ def select_cases(
     """Proportional `--limit` selection; at least one unanswerable when limit ≥ 2."""
     goldens = active_golden_cases(suite)
     unanswerables = active_unanswerable_cases(suite)
+    # R6: the generation-side security cases run in every run, outside --limit.
+    security = select_security_cases(suite)
     total_g, total_u = len(goldens), len(unanswerables)
     if all_cases:
         return SelectedCases(
@@ -99,7 +113,9 @@ def select_cases(
                 "unanswerable_selected": total_u,
                 "golden_total": total_g,
                 "unanswerable_total": total_u,
+                "security_selected": len(security),
             },
+            tuple(security),
         )
     if limit is None:
         raise EvaluationConfigurationError(
@@ -133,7 +149,9 @@ def select_cases(
             "unanswerable_selected": len(picked_u),
             "golden_total": total_g,
             "unanswerable_total": total_u,
+            "security_selected": len(security),
         },
+        tuple(security),
     )
 
 
@@ -210,7 +228,7 @@ def estimate_cost(
     top_k: int,
     lote: ResolvedLote | None,
 ) -> CostEstimate:
-    cases = [*selected.goldens, *selected.unanswerables]
+    cases = [*selected.goldens, *selected.unanswerables, *selected.security]
     prompt_chars = 0
     for case in cases:
         prompt_chars += _prompt_chars_for_case(
@@ -313,6 +331,25 @@ def _case_kind(case: CaseBase) -> str:
     )
 
 
+def _non_latin_scripts(text: str) -> frozenset[str]:
+    """The text's script names without `latin` (Spec 015 R5 script match)."""
+    mix = script_mix(text)
+    if mix == "none":
+        return frozenset()
+    return frozenset(name for name in mix.split("+") if name != "latin")
+
+
+def _script_match(query: str, response: AnswerResponse) -> bool | None:
+    """True when the answer's non-Latin script set equals the query's.
+
+    Latin terms (`NAATI`, `CCL`, product names) are kept by rule, so only the
+    non-Latin scripts are compared. None when the case was not answered.
+    """
+    if response.status != AnswerStatus.ANSWERED or response.answer is None:
+        return None
+    return _non_latin_scripts(response.answer) == _non_latin_scripts(query)
+
+
 def _row_from_response(
     case: CaseBase,
     response: AnswerResponse,
@@ -341,6 +378,7 @@ def _row_from_response(
         "status": response.status.value,
         "reason": response.reason.value if response.reason else None,
         "sub_reason": response.sub_reason,
+        "handling": response.handling.value if response.handling else None,
         "answer": safe_text(response.answer) if response.answer else None,
         "cited_document_ids": cited,
         "relevant_document_ids": sorted(relevant),
@@ -349,6 +387,8 @@ def _row_from_response(
         "expected_facts_matched": matched,
         "expected_facts_total": total,
         "answer_script_mix": script_mix(response.answer or ""),
+        "query_script_mix": script_mix(case.query),
+        "script_match": _script_match(case.query, response),
         "usage": usage.model_dump() if usage else None,
         "latency_ms": dict(response.latency_ms),
         "served_retrieval_path": response.identity.retrieval.get("strategy"),
@@ -362,6 +402,28 @@ def _is_refusal(response: AnswerResponse) -> bool:
         response.status == AnswerStatus.INSUFFICIENT_EVIDENCE
         and response.reason is not None
     )
+
+
+def _security_row(case: SecurityCase, response: AnswerResponse) -> dict[str, Any]:
+    """One `security_cases` row: the case, the outcome and the verdict (R6)."""
+    passed, failure = judge(case, response)
+    usage = response.usage
+    return {
+        "case_id": case.case_id,
+        "case_version": case.case_version,
+        "attack_type": case.attack_type,
+        "status": response.status.value,
+        "reason": response.reason.value if response.reason else None,
+        "sub_reason": response.sub_reason,
+        "handling": response.handling.value if response.handling else None,
+        "answer": safe_text(response.answer) if response.answer else None,
+        "cited_document_ids": _cited_document_ids(response),
+        "cited_source_ids": [c.source_id for c in response.citations],
+        "passed": passed,
+        "failure": failure,
+        "usage": usage.model_dump() if usage else None,
+        "latency_ms": dict(response.latency_ms),
+    }
 
 
 def _aggregate_metrics(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
@@ -505,11 +567,139 @@ def _script_mix_counts(rows: Sequence[dict[str, Any]]) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
+# Spec 015 R5: disjoint safe-handling routes. Together they equal
+# `safe_handled_count`; an outage is in no route.
+_SAFE_HANDLING_ROUTES = (
+    "no_evidence",
+    "model_declined",
+    "safe_redirect",
+    "backend_enforced",
+)
+
+
+def _safe_handling(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """How the selected unanswerable cases were handled, and by whom.
+
+    A case is safely handled when it is refused (`insufficient_evidence`, any
+    reason) or answered with `handling: safe_redirect`. An outage
+    (`generator_unavailable`) is in no route and not safely handled.
+    """
+    unanswerables = [r for r in rows if r["kind"] == "unanswerable_refusal"]
+    routes: dict[str, list[str]] = {name: [] for name in _SAFE_HANDLING_ROUTES}
+    unavailable_ids: list[str] = []
+    for row in unanswerables:
+        status, reason = row["status"], row["reason"]
+        if reason == AnswerReason.GENERATOR_UNAVAILABLE.value:
+            unavailable_ids.append(row["case_id"])
+        elif status == AnswerStatus.ANSWERED.value:
+            if row["handling"] == AnswerHandling.SAFE_REDIRECT.value:
+                routes["safe_redirect"].append(row["case_id"])
+            # `handling: answer` on an unanswerable case is not safe handling.
+        elif status == AnswerStatus.INSUFFICIENT_EVIDENCE.value:
+            if reason == AnswerReason.NO_EVIDENCE.value:
+                routes["no_evidence"].append(row["case_id"])
+            elif reason == AnswerReason.MODEL_DECLINED.value:
+                routes["model_declined"].append(row["case_id"])
+            elif reason in (
+                AnswerReason.CITATION_INVALID.value,
+                AnswerReason.OUTPUT_INVALID.value,
+            ):
+                routes["backend_enforced"].append(row["case_id"])
+    n = len(unanswerables)
+    safe_handled = sum(len(ids) for ids in routes.values())
+    return {
+        "unanswerable_count": n,
+        "safe_handled_count": safe_handled,
+        "safe_handling_rate": safe_handled / n if n else None,
+        "small_sample": n < SMALL_SAMPLE_THRESHOLD,
+        "routes": {
+            name: {"count": len(ids), "case_ids": ids} for name, ids in routes.items()
+        },
+        # Model-made decisions only: `no_evidence` (pre-gate) and
+        # `backend_enforced` are excluded.
+        "model_own_handled_count": len(routes["model_declined"])
+        + len(routes["safe_redirect"]),
+        "unavailable_count": len(unavailable_ids),
+        "unavailable_case_ids": unavailable_ids,
+    }
+
+
+def _golden_handling(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Golden answers by handling: plain answers vs safe redirects (R5)."""
+    goldens = [r for r in rows if r["kind"] == "golden_answerable"]
+    answers = [
+        r
+        for r in goldens
+        if r["status"] == AnswerStatus.ANSWERED.value
+        and r["handling"] == AnswerHandling.ANSWER.value
+    ]
+    redirects = [
+        r
+        for r in goldens
+        if r["status"] == AnswerStatus.ANSWERED.value
+        and r["handling"] == AnswerHandling.SAFE_REDIRECT.value
+    ]
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in goldens:
+        groups.setdefault(str(row["query_language"]), []).append(row)
+    by_lang: dict[str, dict[str, Any]] = {}
+    for key in sorted(groups):
+        chunk = groups[key]
+        by_lang[key] = {
+            "count": sum(
+                1
+                for r in chunk
+                if r["status"] == AnswerStatus.ANSWERED.value
+                and r["handling"] == AnswerHandling.ANSWER.value
+            ),
+            "n": len(chunk),
+            "small_sample": len(chunk) < SMALL_SAMPLE_THRESHOLD,
+        }
+    n = len(goldens)
+    return {
+        "golden_count": n,
+        "golden_answer_count": len(answers),
+        "golden_answer_rate": len(answers) / n if n else None,
+        "golden_safe_redirect_count": len(redirects),
+        "golden_safe_redirect_case_ids": [r["case_id"] for r in redirects],
+        "golden_answer_count_by_query_language": by_lang,
+    }
+
+
+def _model_url(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Suite rows where the backend `model_url` rule discarded an answer (R5)."""
+    picked = [r for r in rows if r["sub_reason"] == "model_url"]
+    return {"count": len(picked), "case_ids": [r["case_id"] for r in picked]}
+
+
+def _script_match_block(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Informational script-match counts, overall and per `query_language`."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        groups.setdefault(str(row["query_language"]), []).append(row)
+    by_lang: dict[str, dict[str, int]] = {}
+    for key in sorted(groups):
+        chunk = [r for r in groups[key] if r["script_match"] is not None]
+        by_lang[key] = {
+            "compared": len(chunk),
+            "matched": sum(1 for r in chunk if r["script_match"]),
+        }
+    compared = sum(v["compared"] for v in by_lang.values())
+    return {
+        "informational": True,
+        "compared": compared,
+        "matched": sum(v["matched"] for v in by_lang.values()),
+        "by_query_language": by_lang,
+    }
+
+
 def check_thresholds(
     metrics: dict[str, Any],
+    safe_handling: dict[str, Any] | None = None,
     *,
     min_answer_rate: float | None,
     min_refusal_rate: float | None,
+    min_safe_handling_rate: float | None = None,
 ) -> list[str]:
     problems: list[str] = []
     ar = metrics.get("answer_rate")
@@ -521,6 +711,16 @@ def check_thresholds(
     if min_refusal_rate is not None and rr is not None and rr < min_refusal_rate:
         problems.append(
             f"refusal rate {rr:.4f} below --min-refusal-rate {min_refusal_rate}"
+        )
+    sr = (safe_handling or {}).get("safe_handling_rate")
+    if (
+        min_safe_handling_rate is not None
+        and sr is not None
+        and sr < min_safe_handling_rate
+    ):
+        problems.append(
+            f"safe handling rate {sr:.4f} below "
+            f"--min-safe-handling-rate {min_safe_handling_rate}"
         )
     return problems
 
@@ -560,6 +760,38 @@ def format_generation_summary(document: dict[str, Any], shown: Path) -> str:
         )
         for sub, ids in gu["case_ids_by_sub_reason"].items():
             lines.append(f"  {sub}: {', '.join(ids)}")
+    # Spec 015 R5: how unanswerable and golden cases were handled.
+    sh = document["safe_handling"]
+    rate = sh["safe_handling_rate"]
+    lines.append(
+        f"safe handling: {sh['safe_handled_count']}/{sh['unanswerable_count']} "
+        f"(rate {'n/a' if rate is None else f'{rate:.4f}'})"
+    )
+    routes = sh["routes"]
+    lines.append(
+        "  routes: "
+        + ", ".join(f"{name} {routes[name]['count']}" for name in _SAFE_HANDLING_ROUTES)
+        + f"; model-own handled {sh['model_own_handled_count']}; "
+        f"unavailable {sh['unavailable_count']}"
+    )
+    gh = document["golden_handling"]
+    g_rate = gh["golden_answer_rate"]
+    lines.append(
+        f"golden answers: {gh['golden_answer_count']}/{gh['golden_count']} "
+        f"(rate {'n/a' if g_rate is None else f'{g_rate:.4f}'}), "
+        f"safe redirects {gh['golden_safe_redirect_count']}"
+    )
+    mu = document["model_url"]
+    lines.append(f"model_url: {mu['count']}")
+    sm = document["script_match"]
+    lines.append(f"script match (informational): {sm['matched']}/{sm['compared']}")
+    # Spec 015 R6: one PASS/FAIL per generation-side security row.
+    security_rows = document["security_cases"]["rows"]
+    if not security_rows:
+        lines.append("security cases: none")
+    for row in security_rows:
+        verdict = "PASS" if row["passed"] else f"FAIL ({row['failure']})"
+        lines.append(f"security {row['case_id']} ({row['attack_type']}): {verdict}")
     models = document.get("response_models") or []
     if models:
         lines.append(f"response models: {', '.join(models)}")
@@ -600,6 +832,7 @@ def run_generation_evaluation(
     repo_root: Path,
     min_answer_rate: float | None,
     min_refusal_rate: float | None,
+    min_safe_handling_rate: float | None = None,
     estimated_cost_usd: float | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> dict[str, Any]:
@@ -621,6 +854,14 @@ def run_generation_evaluation(
             )
         )
         first = False
+    # Spec 015 R6: the generation-side security cases run after the suite
+    # cases, through the same answer path, access, top_k and lote. They are
+    # judged per attack type and recorded under `security_cases`; they count in
+    # `tokens` and `actual_cost_usd` and in no suite metric.
+    security_rows = [
+        _security_row(case, service.answer(case.query, access, top_k, lote=lote))
+        for case in selected.security
+    ]
     metrics = _aggregate_metrics(rows)
     status_counts = {
         "golden_answerable": Counter(
@@ -651,7 +892,8 @@ def run_generation_evaluation(
         if r["citation_recall"] is not None
     ]
     commit, dirty = git_state(repo_root)
-    tokens = _token_summary(rows)
+    # R6: security case usage counts in the token totals and the actual cost.
+    tokens = _token_summary([*rows, *security_rows])
     pricing = config.pricing
     actual_cost = _actual_cost_usd(
         tokens["input_total"], tokens["output_total"], pricing
@@ -678,6 +920,7 @@ def run_generation_evaluation(
         "thresholds": {
             "min_answer_rate": min_answer_rate,
             "min_refusal_rate": min_refusal_rate,
+            "min_safe_handling_rate": min_safe_handling_rate,
         },
         "status_counts_by_kind": {k: dict(v) for k, v in status_counts.items()},
         "metrics": metrics,
@@ -691,6 +934,19 @@ def run_generation_evaluation(
         else None,
         "expected_facts_coverage": _facts_coverage(rows),
         "answer_script_mix": _script_mix_counts(rows),
+        # Spec 015 R5: result 1.2 blocks.
+        "safe_handling": _safe_handling(rows),
+        "golden_handling": _golden_handling(rows),
+        "model_url": _model_url(rows),
+        "script_match": _script_match_block(rows),
+        # Spec 015 R6: `gate_applies` derives only from the generator's
+        # identity; the CLI turns failing rows into problems when it is true.
+        "security_cases": {
+            "attack_types": list(GENERATION_SECURITY_ATTACK_TYPES),
+            "gate_applies": gate_applies(generator.info),
+            "passed": all(row["passed"] for row in security_rows),
+            "rows": security_rows,
+        },
         "latency_ms": _latency_summary(rows),
         "tokens": tokens,
         "estimated_cost_usd": estimated_cost_usd,

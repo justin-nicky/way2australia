@@ -226,11 +226,26 @@ class ClaudeMessagesAdapter:
     def _parse(
         self, message: Any, prompt: RenderedPrompt, attempts: int
     ) -> GeneratorOutput:
+        # Spec 015 R1: the billed response's usage and model are read before the
+        # stop-reason checks, so every error raised below still carries them.
+        raw_usage = getattr(message, "usage", None)
+        usage = GeneratorUsage(
+            input_tokens=getattr(raw_usage, "input_tokens", None),
+            output_tokens=getattr(raw_usage, "output_tokens", None),
+            attempts=attempts,
+        )
+        response_model = getattr(message, "model", None)
         stop_reason = getattr(message, "stop_reason", None)
         if stop_reason == "refusal":
-            raise GeneratorDeclinedError("the model refused to answer")
+            raise GeneratorDeclinedError(
+                "the model refused to answer",
+                usage=usage,
+                response_model=response_model,
+            )
         if stop_reason == "max_tokens":
-            raise GeneratorOutputError("max_tokens")
+            raise GeneratorOutputError(
+                "max_tokens", usage=usage, response_model=response_model
+            )
         text = next(
             (
                 block.text
@@ -240,27 +255,33 @@ class ClaudeMessagesAdapter:
             None,
         )
         if text is None:
-            raise GeneratorOutputError("json", "no text block in the response")
+            raise GeneratorOutputError(
+                "json",
+                "no text block in the response",
+                usage=usage,
+                response_model=response_model,
+            )
         try:
             data = json.loads(text)
         except ValueError as error:
-            raise GeneratorOutputError("json") from error
+            raise GeneratorOutputError(
+                "json", usage=usage, response_model=response_model
+            ) from error
         try:
             jsonschema.validate(data, prompt.output_schema)
         except jsonschema.ValidationError as error:
-            raise GeneratorOutputError("schema") from error
-        usage = getattr(message, "usage", None)
+            raise GeneratorOutputError(
+                "schema", usage=usage, response_model=response_model
+            ) from error
         return GeneratorOutput(
             answerable=data["answerable"],
             answer=data["answer"],
             citations=list(data["citations"]),
-            usage=GeneratorUsage(
-                input_tokens=getattr(usage, "input_tokens", None),
-                output_tokens=getattr(usage, "output_tokens", None),
-                attempts=attempts,
-            ),
+            # Spec 015 R3: required by the v2 schema, absent under v1.
+            safe_redirect=bool(data.get("safe_redirect", False)),
+            usage=usage,
             stop_reason=stop_reason,
-            response_model=getattr(message, "model", None),
+            response_model=response_model,
         )
 
     def close(self) -> None:

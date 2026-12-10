@@ -16,13 +16,14 @@ from pathlib import Path
 
 from way2australia_rag.generation.base import Generator
 from way2australia_rag.generation.build import build_generator
+from way2australia_rag.generation.cli_args import add_prompt_version_argument
 from way2australia_rag.generation.config import (
     DEFAULT_GENERATION_CONFIG,
     load_generation_config,
 )
 from way2australia_rag.generation.context import ContextBuilder
 from way2australia_rag.generation.errors import GeneratorConfigurationError
-from way2australia_rag.generation.models import AnswerResponse
+from way2australia_rag.generation.models import AnswerHandling, AnswerResponse
 from way2australia_rag.generation.prompts import (
     PromptConfigurationError,
     PromptRegistry,
@@ -73,6 +74,7 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help=f"generation config (default: <repo-root>/{DEFAULT_GENERATION_CONFIG})",
     )
+    add_prompt_version_argument(parser)
     return parser
 
 
@@ -113,6 +115,9 @@ def format_response(response: AnswerResponse, generator: Generator) -> str:
     if response.answer is not None:
         lines.append("answer:")
         lines.extend(f"  {safe_text(line)}" for line in response.answer.splitlines())
+    # Spec 015 R3: only a safe redirect is labelled; a plain answer prints nothing.
+    if response.handling == AnswerHandling.SAFE_REDIRECT:
+        lines.append(f"handling: {response.handling.value}")
     for citation in response.citations:
         lines.append(
             _citation_line(
@@ -191,7 +196,7 @@ def main(
             repo_root,
         )
         prompt_version = PromptRegistry(repo_root).get(
-            config.prompt.id, config.prompt.version
+            config.prompt.id, args.prompt_version or config.prompt.version
         )
         # Built before retrieval opens: a configuration error never touches Qdrant.
         generator = build_generator(config, args.generator, args.model_id)

@@ -31,6 +31,7 @@ class FakeMode(StrEnum):
     EMPTY_CITATIONS = "empty_citations"  # answerable true, no citations
     MODEL_URL = "model_url"  # the text carries a URL
     DECLINE = "decline"  # answerable false
+    SAFE_REDIRECT = "safe_redirect"  # cited answer with the flag set (Spec 015 R3)
     REFUSAL = "refusal"  # raises GeneratorDeclinedError
     MALFORMED_JSON = "malformed_json"  # raises GeneratorOutputError("json")
     SCHEMA_MISMATCH = "schema_mismatch"  # raises GeneratorOutputError("schema")
@@ -67,12 +68,16 @@ class FakeGenerator:
         mode: FakeMode = FakeMode.OK,
         *,
         citations: list[str] | None = None,
+        answer_text: str | None = None,
         unavailable: UnavailableReason = UnavailableReason.CONNECTION,
         record: bool = False,
         info: GeneratorInfo | None = None,
     ) -> None:
         self.mode = mode
         self.chosen_citations = citations
+        # Replaces the default answer sentence on cited outputs (markers stay
+        # appended), so tests can craft answer text (Spec 015 R3).
+        self.answer_text = answer_text
         self.unavailable = unavailable
         self.record = record
         self.info = info or default_fake_info()
@@ -94,14 +99,16 @@ class FakeGenerator:
         ids = issued_ids(prompt)
         first = ids[0] if ids else None
         mode = self.mode
+        # Spec 015 R1: raised billed outcomes carry the same usage `_output`
+        # computes; UNAVAILABLE is an outage and attaches none.
         if mode == FakeMode.REFUSAL:
-            raise GeneratorDeclinedError("fake refusal")
+            raise GeneratorDeclinedError("fake refusal", usage=self._usage(prompt))
         if mode == FakeMode.MALFORMED_JSON:
-            raise GeneratorOutputError("json")
+            raise GeneratorOutputError("json", usage=self._usage(prompt))
         if mode == FakeMode.SCHEMA_MISMATCH:
-            raise GeneratorOutputError("schema")
+            raise GeneratorOutputError("schema", usage=self._usage(prompt))
         if mode == FakeMode.MAX_TOKENS:
-            raise GeneratorOutputError("max_tokens")
+            raise GeneratorOutputError("max_tokens", usage=self._usage(prompt))
         if mode == FakeMode.UNAVAILABLE:
             raise GeneratorUnavailableError(self.unavailable)
         if mode == FakeMode.NON_ELIGIBLE:
@@ -138,8 +145,28 @@ class FakeGenerator:
         if not cited:
             return self._output(False, "", [], "end_turn", prompt)
         markers = "".join(f"[{c}]" for c in cited)
+        if mode == FakeMode.SAFE_REDIRECT:
+            return self._output(
+                True,
+                f"{self.answer_text or 'Safe redirect.'} {markers}",
+                list(cited),
+                "end_turn",
+                prompt,
+                safe_redirect=True,
+            )
         return self._output(
-            True, f"Fake answer. {markers}", list(cited), "end_turn", prompt
+            True,
+            f"{self.answer_text or 'Fake answer.'} {markers}",
+            list(cited),
+            "end_turn",
+            prompt,
+        )
+
+    def _usage(self, prompt: RenderedPrompt, answer: str = "") -> GeneratorUsage:
+        return GeneratorUsage(
+            input_tokens=(len(prompt.system) + len(prompt.user)) // 4,
+            output_tokens=len(answer) // 4,
+            attempts=1,
         )
 
     def _output(
@@ -149,16 +176,15 @@ class FakeGenerator:
         citations: list[str],
         stop_reason: str,
         prompt: RenderedPrompt,
+        *,
+        safe_redirect: bool = False,
     ) -> GeneratorOutput:
         return GeneratorOutput(
             answerable=answerable,
             answer=answer,
             citations=citations,
-            usage=GeneratorUsage(
-                input_tokens=(len(prompt.system) + len(prompt.user)) // 4,
-                output_tokens=len(answer) // 4,
-                attempts=1,
-            ),
+            safe_redirect=safe_redirect,
+            usage=self._usage(prompt, answer),
             stop_reason=stop_reason,
         )
 

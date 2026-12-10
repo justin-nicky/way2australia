@@ -4,10 +4,15 @@ from typing import Any
 
 import pytest
 from way2australia_core import AccessContext, Role
+from way2australia_rag.generation.base import GeneratorOutput, GeneratorUsage
 from way2australia_rag.generation.context import ContextBuilder
 from way2australia_rag.generation.errors import UnavailableReason
 from way2australia_rag.generation.fake import FakeGenerator, FakeMode
-from way2australia_rag.generation.models import AnswerReason, AnswerStatus
+from way2australia_rag.generation.models import (
+    AnswerHandling,
+    AnswerReason,
+    AnswerStatus,
+)
 from way2australia_rag.generation.prompts import PromptRegistry
 from way2australia_rag.generation.service import AnswerService
 from way2australia_rag.retrieval.access import resolve_access
@@ -17,7 +22,7 @@ from way2australia_rag.retrieval.errors import (
     RetrievalAuthorizationError,
 )
 
-from .support import REPO_ROOT, FakeRetriever, generation_config, hit
+from .support import REPO_ROOT, FakeRetriever, generation_config, hit, output
 
 ACCESS = resolve_access(AccessContext(role=Role.GUEST, tenant_id="way2australia"))
 CONFIG = generation_config()
@@ -80,6 +85,52 @@ def test_answered_with_validated_citations_and_complete_identity() -> None:
         "total_ms",
     }
     assert response.context.blocks == 2 and response.context.received == 2
+
+
+class _FixedOutput(FakeGenerator):
+    """Returns one crafted output unchanged (Spec 015 R3 mapping table)."""
+
+    def __init__(self, fixed: GeneratorOutput) -> None:
+        super().__init__()
+        self._fixed = fixed
+
+    def generate(
+        self, prompt: Any, *, deadline_s: float | None = None
+    ) -> GeneratorOutput:
+        self.calls += 1
+        return self._fixed
+
+
+# Spec 015 R3: `handling` is set only on an answered response, from the flag.
+def test_a_plain_answer_records_handling_answer() -> None:
+    response = service(FakeGenerator()).answer("Is coaching compulsory?", ACCESS)
+    assert response.status == AnswerStatus.ANSWERED
+    assert response.handling == AnswerHandling.ANSWER
+
+
+def test_a_safe_redirect_records_handling_safe_redirect() -> None:
+    response = service(FakeGenerator(FakeMode.SAFE_REDIRECT)).answer("q", ACCESS)
+    assert response.status == AnswerStatus.ANSWERED
+    assert response.handling == AnswerHandling.SAFE_REDIRECT
+    assert response.answer is not None and "[S1]" in response.answer
+    assert [c.source_id for c in response.citations] == ["S1"]
+
+
+def test_answerable_false_with_the_flag_stays_model_declined() -> None:
+    fixed = output("", [], answerable=False, safe_redirect=True)
+    response = service(_FixedOutput(fixed)).answer("q", ACCESS)
+    assert response.status == AnswerStatus.INSUFFICIENT_EVIDENCE
+    assert response.reason == AnswerReason.MODEL_DECLINED
+    assert response.handling is None
+
+
+def test_the_flag_with_a_broken_citation_stays_citation_invalid() -> None:
+    generator = FakeGenerator(FakeMode.SAFE_REDIRECT, citations=["S99"])
+    response = service(generator).answer("q", ACCESS)
+    assert response.status == AnswerStatus.INSUFFICIENT_EVIDENCE
+    assert response.reason == AnswerReason.CITATION_INVALID
+    assert response.sub_reason == "unknown_id"
+    assert response.handling is None
 
 
 def test_top_k_defaults_from_config_and_lote_is_passed() -> None:
@@ -184,6 +235,49 @@ def test_every_contract_defect_end_to_end(
     assert response.answer is None and response.citations == []
     assert response.message == PROMPT.messages["en"]
     assert response.identity.generator == generator.info
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [
+        FakeMode.REFUSAL,
+        FakeMode.MALFORMED_JSON,
+        FakeMode.SCHEMA_MISMATCH,
+        FakeMode.MAX_TOKENS,
+    ],
+)
+def test_raised_outcomes_record_the_billed_usage(mode: FakeMode) -> None:
+    """Spec 015 R1: model_declined and output_invalid carry the response usage."""
+    generator = FakeGenerator(mode, record=True)
+    response = service(generator).answer("Is coaching compulsory?", ACCESS)
+    assert response.status == AnswerStatus.INSUFFICIENT_EVIDENCE
+    assert response.reason in (
+        AnswerReason.MODEL_DECLINED,
+        AnswerReason.OUTPUT_INVALID,
+    )
+    prompt = generator.prompts[0]
+    expected = GeneratorUsage(
+        input_tokens=(len(prompt.system) + len(prompt.user)) // 4,
+        output_tokens=0,
+        attempts=1,
+    )
+    assert response.usage == expected
+    # Wrong-value control: a different billed figure must not match.
+    assert response.usage != GeneratorUsage(
+        input_tokens=(expected.input_tokens or 0) + 1,
+        output_tokens=0,
+        attempts=1,
+    )
+    assert response.identity.response_model is None
+
+
+def test_generator_unavailable_records_no_usage() -> None:
+    """An outage is not a billed response: nothing is recorded (Spec 015 R1)."""
+    response = service(FakeGenerator(FakeMode.UNAVAILABLE)).answer("q", ACCESS)
+    assert response.status == AnswerStatus.EVIDENCE_ONLY
+    assert response.reason == AnswerReason.GENERATOR_UNAVAILABLE
+    assert response.usage is None
+    assert response.identity.response_model is None
 
 
 @pytest.mark.parametrize("sub", list(UnavailableReason))

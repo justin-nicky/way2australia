@@ -34,8 +34,10 @@ def evidence_block(source_id: str = "S1", text: str = "chunk text") -> EvidenceB
     )
 
 
-def rendered_prompt(source_ids: tuple[str, ...] = ("S1", "S2")) -> RenderedPrompt:
-    version = PromptRegistry(REPO_ROOT).get("answer", 1)
+def rendered_prompt(
+    source_ids: tuple[str, ...] = ("S1", "S2"), *, prompt_version: int = 1
+) -> RenderedPrompt:
+    version = PromptRegistry(REPO_ROOT).get("answer", prompt_version)
     blocks = [evidence_block(sid, f"text of {sid}") for sid in source_ids]
     return render_prompt(version, blocks, "What is the fee?")
 
@@ -52,11 +54,13 @@ def output(
     citations: list[str],
     *,
     answerable: bool = True,
+    safe_redirect: bool = False,
 ) -> GeneratorOutput:
     return GeneratorOutput(
         answerable=answerable,
         answer=answer,
         citations=citations,
+        safe_redirect=safe_redirect,
         usage=GeneratorUsage(input_tokens=1, output_tokens=1, attempts=1),
         stop_reason="end_turn",
     )

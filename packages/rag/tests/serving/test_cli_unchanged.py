@@ -14,6 +14,11 @@ removed at any depth. No document field holds an absolute output or temporary
 path (`ingestion_config.path` is the repo-relative `config/ingestion.yaml`),
 so nothing else is dropped.
 
+Every remaining difference must match `_DECLARED_DIFFERENCES` (Spec 015 R9):
+a declared, reviewed expected-difference list per snapshot. An undeclared
+difference fails the test, and so does a declared difference that does not
+occur, so the list cannot go stale.
+
 The factory-spy tests show the `make retrieve`, `eval-retrieval`,
 `eval-security`, `ask` and `eval-generation` open paths never construct a
 `ModelGuard`: the cap exists only in the serving stack, so no CLI result can
@@ -22,7 +27,9 @@ carry an `inference_*` reason.
 
 import json
 import os
+import re
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -74,33 +81,202 @@ def _stripped(value: Any) -> Any:
     return value
 
 
-def _first_diff(snapshot: Any, actual: Any, path: str = "$") -> str | None:
-    """The first differing path, or `None` when the values are equal."""
+_MISSING = object()
+
+
+@dataclass(frozen=True)
+class _Diff:
+    """One differing path between the stripped snapshot and the stripped run."""
+
+    path: str
+    kind: str  # "changed" | "added" (actual only) | "removed" (snapshot only)
+    old: Any = _MISSING  # snapshot value
+    new: Any = _MISSING  # actual value
+
+    def describe(self) -> str:
+        if self.kind == "added":
+            return f"{self.path}: {self.new!r}, not in the snapshot"
+        if self.kind == "removed":
+            return f"{self.path}: missing, snapshot has {self.old!r}"
+        return f"{self.path}: {self.new!r} != snapshot {self.old!r}"
+
+
+@dataclass(frozen=True)
+class _Declared:
+    """A reviewed expected difference (Spec 015 R9).
+
+    Every diff the run produces must match one declared entry, and every
+    declared entry must match at least one diff, so the list cannot go stale
+    in either direction.
+    """
+
+    description: str
+    pattern: re.Pattern[str]
+    kind: str = "added"
+    old: Any = _MISSING
+    new: Any = _MISSING
+
+    def matches(self, diff: _Diff) -> bool:
+        if diff.kind != self.kind or not self.pattern.fullmatch(diff.path):
+            return False
+        if self.old is not _MISSING and diff.old != self.old:
+            return False
+        if self.new is not _MISSING and diff.new != self.new:
+            return False
+        return True
+
+
+def _declared(description: str, path: str, **kwargs: Any) -> _Declared:
+    return _Declared(description, re.compile(re.escape(path)), **kwargs)
+
+
+def _declared_row_key(key: str) -> _Declared:
+    return _Declared(
+        f"new row key {key!r} (result 1.2)",
+        re.compile(rf"\$\.cases\[\d+\]\.{re.escape(key)}"),
+    )
+
+
+# Spec 015 R9: the only ways a run may differ from the Spec 014 snapshots.
+_DECLARED_DIFFERENCES: dict[str, tuple[_Declared, ...]] = {
+    RETRIEVAL_NAME: (
+        _declared(
+            "unanswerable.owner roadmap-10 -> eval-generation (R7)",
+            "$.unanswerable.owner",
+            kind="changed",
+            old="roadmap-10",
+            new="eval-generation",
+        ),
+    ),
+    GENERATION_NAME: (
+        _declared(
+            "schema_version 1.1 -> 1.2 (R5)",
+            "$.schema_version",
+            kind="changed",
+            old="1.1",
+            new="1.2",
+        ),
+        *(
+            _declared(f"new block {name!r} (R5)", f"$.{name}")
+            for name in (
+                "safe_handling",
+                "golden_handling",
+                "model_url",
+                "script_match",
+            )
+        ),
+        _declared(
+            "new threshold 'min_safe_handling_rate' (R5)",
+            "$.thresholds.min_safe_handling_rate",
+        ),
+        *(
+            _declared_row_key(key)
+            for key in ("handling", "query_script_mix", "script_match")
+        ),
+        # R6: the two generation-side security cases run in the all-fake
+        # snapshot run; their usage lands in the token totals and the cost.
+        _declared(
+            "case_selection.security_selected (R6)",
+            "$.case_selection.security_selected",
+        ),
+        _declared("new block 'security_cases' (R6)", "$.security_cases"),
+        _declared(
+            "tokens.input_total 66591 -> 67855 (R6 security usage)",
+            "$.tokens.input_total",
+            kind="changed",
+            old=66591,
+            new=67855,
+        ),
+        _declared(
+            "tokens.output_total 420 -> 428 (R6 security usage)",
+            "$.tokens.output_total",
+            kind="changed",
+            old=420,
+            new=428,
+        ),
+        _declared(
+            "tokens.input_mean 634.2 -> 634.159 (R6 security usage)",
+            "$.tokens.input_mean",
+            kind="changed",
+            old=634.2,
+            new=634.159,
+        ),
+        _declared(
+            "tokens.cases_with_usage 105 -> 107 (R6 security usage)",
+            "$.tokens.cases_with_usage",
+            kind="changed",
+            old=105,
+            new=107,
+        ),
+        _declared(
+            "actual_cost_usd 0.137382 -> 0.13999 (R6 security usage)",
+            "$.actual_cost_usd",
+            kind="changed",
+            old=0.137382,
+            new=0.13999,
+        ),
+    ),
+}
+
+
+def _diffs(snapshot: Any, actual: Any, path: str = "$") -> list[_Diff]:
+    """Every differing path between the snapshot and the actual value."""
     if type(snapshot) is not type(actual):
-        return (
-            f"{path}: {actual!r} ({type(actual).__name__}) "
-            f"!= snapshot {snapshot!r} ({type(snapshot).__name__})"
-        )
+        return [
+            _Diff(
+                path,
+                "changed",
+                f"{snapshot!r} ({type(snapshot).__name__})",
+                f"{actual!r} ({type(actual).__name__})",
+            )
+        ]
     if isinstance(snapshot, dict):
+        found: list[_Diff] = []
         for key in snapshot.keys() | actual.keys():
             if key not in actual:
-                return f"{path}.{key}: missing, snapshot has {snapshot[key]!r}"
-            if key not in snapshot:
-                return f"{path}.{key}: {actual[key]!r}, not in the snapshot"
-            diff = _first_diff(snapshot[key], actual[key], f"{path}.{key}")
-            if diff is not None:
-                return diff
-        return None
+                found.append(_Diff(f"{path}.{key}", "removed", old=snapshot[key]))
+            elif key not in snapshot:
+                found.append(_Diff(f"{path}.{key}", "added", new=actual[key]))
+            else:
+                found.extend(_diffs(snapshot[key], actual[key], f"{path}.{key}"))
+        return found
     if isinstance(snapshot, list):
         if len(snapshot) != len(actual):
-            return f"{path}: {len(actual)} items != snapshot {len(snapshot)}"
+            return [
+                _Diff(path, "changed", f"{len(snapshot)} items", f"{len(actual)} items")
+            ]
+        found = []
         for index, pair in enumerate(zip(snapshot, actual, strict=True)):
-            diff = _first_diff(pair[0], pair[1], f"{path}[{index}]")
-            if diff is not None:
-                return diff
-        return None
+            found.extend(_diffs(pair[0], pair[1], f"{path}[{index}]"))
+        return found
     if snapshot != actual:
-        return f"{path}: {actual!r} != snapshot {snapshot!r}"
+        return [_Diff(path, "changed", snapshot, actual)]
+    return []
+
+
+def _check_document(
+    kind: str, expected: Any, actual: Any, declared: tuple[_Declared, ...]
+) -> str | None:
+    """None when every diff is declared and every declaration occurs."""
+    diffs = _diffs(expected, actual)
+    undeclared = [
+        diff for diff in diffs if not any(entry.matches(diff) for entry in declared)
+    ]
+    stale = [
+        entry.description
+        for entry in declared
+        if not any(entry.matches(diff) for diff in diffs)
+    ]
+    problems: list[str] = []
+    if undeclared:
+        problems.append(
+            "undeclared differences: "
+            + "; ".join(diff.describe() for diff in undeclared[:5])
+        )
+    if stale:
+        problems.append("declared differences that did not occur: " + "; ".join(stale))
+    if problems:
+        return f"{kind} result differs from the base snapshot: " + " | ".join(problems)
     return None
 
 
@@ -169,8 +345,8 @@ def _run_or_compare(
     )
     expected = _stripped(json.loads(snapshot.read_text(encoding="utf-8")))
     actual = _stripped(json.loads(output.read_text(encoding="utf-8")))
-    diff = _first_diff(expected, actual)
-    assert diff is None, f"{kind} result differs from the base snapshot: {diff}"
+    problem = _check_document(kind, expected, actual, _DECLARED_DIFFERENCES[name])
+    assert problem is None, problem
 
 
 def test_eval_retrieval_result_matches_the_base_snapshot(tmp_path: Path) -> None:
@@ -179,6 +355,65 @@ def test_eval_retrieval_result_matches_the_base_snapshot(tmp_path: Path) -> None
 
 def test_eval_generation_result_matches_the_base_snapshot(tmp_path: Path) -> None:
     _run_or_compare("eval-generation", _generation_eval, GENERATION_NAME, tmp_path)
+
+
+def test_declared_differences_fail_both_ways() -> None:
+    """An undeclared diff fails, and so does a declaration that does not occur."""
+    declared = _DECLARED_DIFFERENCES[GENERATION_NAME]
+    base = {
+        "schema_version": "1.1",
+        "thresholds": {"min_answer_rate": None},
+        "case_selection": {},
+        "tokens": {
+            "input_total": 66591,
+            "output_total": 420,
+            "input_mean": 634.2,
+            "output_mean": 4.0,
+            "cases_with_usage": 105,
+        },
+        "actual_cost_usd": 0.137382,
+        "cases": [{"case_id": "x", "status": "answered"}],
+    }
+    # A difference outside the list is undeclared.
+    undeclared = _check_document(
+        "eval-generation", base, {**base, "schema_version": "9.9"}, declared
+    )
+    assert undeclared is not None and "undeclared" in undeclared
+    # An unchanged run leaves every declaration stale.
+    stale = _check_document("eval-generation", base, base, declared)
+    assert stale is not None and "did not occur" in stale
+    # Exactly the declared differences pass.
+    actual = {
+        "schema_version": "1.2",
+        "safe_handling": {"unanswerable_count": 0},
+        "golden_handling": {},
+        "model_url": {},
+        "script_match": {},
+        "thresholds": {
+            "min_answer_rate": None,
+            "min_safe_handling_rate": None,
+        },
+        "case_selection": {"security_selected": 2},
+        "security_cases": {"rows": []},
+        "tokens": {
+            "input_total": 67855,
+            "output_total": 428,
+            "input_mean": 634.159,
+            "output_mean": 4.0,
+            "cases_with_usage": 107,
+        },
+        "actual_cost_usd": 0.13999,
+        "cases": [
+            {
+                "case_id": "x",
+                "status": "answered",
+                "handling": "answer",
+                "query_script_mix": "latin",
+                "script_match": True,
+            }
+        ],
+    }
+    assert _check_document("eval-generation", base, actual, declared) is None
 
 
 # --- R7: no CLI open path constructs a ModelGuard -----------------------------

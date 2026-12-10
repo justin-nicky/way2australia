@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from way2australia_rag.generation.anthropic_api import AnthropicGenerator
+from way2australia_rag.generation.base import GeneratorUsage
 from way2australia_rag.generation.bedrock import BedrockGenerator
 from way2australia_rag.generation.config import AnthropicConfig, BedrockConfig
 from way2australia_rag.generation.errors import (
@@ -22,12 +23,14 @@ from way2australia_rag.ingestion.errors import OptionalDependencyError
 
 from .support import REPO_ROOT, rendered_prompt
 from .test_bedrock import (
+    _RAISED_OUTCOMES,
     APIConnectionError,
     APIStatusError,
     APITimeoutError,
     Clock,
     StubClient,
     _message,
+    _RaisedError,
 )
 
 KEY = "sk-test-DO-NOT-LEAK-123"
@@ -213,6 +216,39 @@ def test_refusal_is_declined() -> None:
     generator, _, _ = _generator([_reply(stop_reason="refusal")])
     with pytest.raises(GeneratorDeclinedError):
         generator.generate(rendered_prompt())
+
+
+@pytest.mark.parametrize(("kwargs", "error_type", "rule"), _RAISED_OUTCOMES)
+def test_raised_outcomes_carry_the_response_usage_and_model(
+    kwargs: dict[str, Any], error_type: _RaisedError, rule: str | None
+) -> None:
+    """Spec 015 R1 through the direct-API generator (the same adapter paths)."""
+    generator, _, _ = _generator([_reply(**kwargs)])
+    with pytest.raises(error_type) as caught:
+        generator.generate(rendered_prompt())
+    error = caught.value
+    assert getattr(error, "rule", None) == rule
+    assert error.usage == GeneratorUsage(input_tokens=11, output_tokens=7, attempts=1)
+    assert error.response_model == MODEL
+
+
+@pytest.mark.parametrize(("kwargs", "error_type", "rule"), _RAISED_OUTCOMES)
+def test_raised_outcome_usage_comes_from_the_stubbed_message(
+    kwargs: dict[str, Any], error_type: _RaisedError, rule: str | None
+) -> None:
+    """Wrong-value control: a stub with different counts gives different usage."""
+    del rule
+    message = _reply(**kwargs)
+    message.usage = SimpleNamespace(input_tokens=113, output_tokens=41)
+    generator, _, _ = _generator([message])
+    with pytest.raises(error_type) as caught:
+        generator.generate(rendered_prompt())
+    assert caught.value.usage == GeneratorUsage(
+        input_tokens=113, output_tokens=41, attempts=1
+    )
+    assert caught.value.usage != GeneratorUsage(
+        input_tokens=11, output_tokens=7, attempts=1
+    )
 
 
 @pytest.mark.parametrize(

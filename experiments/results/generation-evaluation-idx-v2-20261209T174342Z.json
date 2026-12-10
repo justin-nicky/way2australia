@@ -1,0 +1,4347 @@
+{
+  "kind": "generation_evaluation",
+  "schema_version": "1.2",
+  "created_at": "2026-12-09T17:43:42.431120+00:00",
+  "git_commit": "59c2a43fad725a5716da1c99b6deabdeb4e7d29a",
+  "git_dirty": false,
+  "evaluation_suite_id": "public-eval-v4",
+  "evaluation_suite_version": 4,
+  "declared_knowledge_release_id": "seed-v1",
+  "case_selection": {
+    "mode": "all",
+    "limit": null,
+    "golden_selected": 88,
+    "unanswerable_selected": 17,
+    "golden_total": 88,
+    "unanswerable_total": 17,
+    "security_selected": 2
+  },
+  "prompt": {
+    "prompt_id": "answer",
+    "prompt_version": 1,
+    "sha256": "7284d3b35cbdd4e5ff18570b770ae1d8c54153e9be3e04bdec6e8be8a6d55c11"
+  },
+  "generator": {
+    "provider": "anthropic",
+    "model_id": "claude-sonnet-5-5",
+    "model_id_source": "config",
+    "endpoint": "api",
+    "region": null,
+    "inference_profile": null,
+    "effort": "low",
+    "max_tokens": 1024,
+    "request_timeout_s": 20.0,
+    "retries": 2,
+    "deadline_s": 30.0,
+    "is_fake": false
+  },
+  "response_models": [
+    "claude-sonnet-5-5"
+  ],
+  "pricing_applied": {
+    "input_per_mtok": 2.0,
+    "output_per_mtok": 10.0,
+    "input_source": "config",
+    "output_source": "config"
+  },
+  "retrieval_identity": {
+    "strategy": "hybrid",
+    "requested_strategy": "hybrid",
+    "fallback_reason": null,
+    "score_kind": "cross_encoder",
+    "top_k": 5,
+    "collection": "way2australia-idx-v2",
+    "index_version": "idx-v2",
+    "embedder_model_id": "BAAI/bge-m3",
+    "embedder_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "embedder_is_fake": false,
+    "device": "mps:0",
+    "lexical": {
+      "label": "way2australia-idx-v2.sqlite",
+      "tokenizer_name": "lexical-v2",
+      "tokenizer_version": "2",
+      "source_chunk_digest": "89b30b429b43e689ec41dc4525762f0e217d35b65188d470d3da28e0a677518c",
+      "chunk_count": 34
+    },
+    "rerank": {
+      "model_id": "BAAI/bge-reranker-v2-m3",
+      "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+      "max_length": 512,
+      "is_fake": false,
+      "device": "mps:0",
+      "depth": 20,
+      "candidates": 20,
+      "truncated_pairs": 0,
+      "skipped_reason": null,
+      "stage": null
+    },
+    "lote": null
+  },
+  "ingestion_config": {
+    "path": "config/ingestion.yaml",
+    "sha256": "ed863021ad8215df01ff3d91c581a93dc6b2ed234b7a326a3f86978f452c7feb"
+  },
+  "thresholds": {
+    "min_answer_rate": null,
+    "min_refusal_rate": null,
+    "min_safe_handling_rate": null
+  },
+  "status_counts_by_kind": {
+    "golden_answerable": {
+      "answered": 85,
+      "insufficient_evidence": 3
+    },
+    "unanswerable_refusal": {
+      "answered": 3,
+      "insufficient_evidence": 14
+    }
+  },
+  "metrics": {
+    "golden_count": 88,
+    "unanswerable_count": 17,
+    "answered_count": 85,
+    "refusal_count": 14,
+    "evidence_only_count": 0,
+    "output_invalid_count": 0,
+    "citation_invalid_count": 7,
+    "citation_invalid_rate": 0.06666666666666667,
+    "generator_unavailable_count": 0,
+    "answer_rate": 0.9659090909090909,
+    "answer_rate_small_sample": false,
+    "refusal_rate": 0.8235294117647058,
+    "refusal_rate_small_sample": false,
+    "cases_run": 105,
+    "cases_run_small_sample": false
+  },
+  "citation_invalid": {
+    "count": 7,
+    "by_sub_reason": {
+      "model_url": 7
+    },
+    "case_ids_by_sub_reason": {
+      "model_url": [
+        "g035",
+        "g070",
+        "u007",
+        "u013",
+        "u014",
+        "u016",
+        "u017"
+      ]
+    },
+    "rate": 0.06666666666666667,
+    "small_sample": false
+  },
+  "generator_unavailable": {
+    "count": 0,
+    "by_sub_reason": {},
+    "case_ids_by_sub_reason": {}
+  },
+  "citation_precision_mean": 0.9373,
+  "citation_recall_mean": 0.9941,
+  "expected_facts_coverage": {
+    "overall": 0.4,
+    "matched": 66,
+    "total": 165,
+    "informational": true,
+    "by_query_language": {
+      "en": {
+        "matched": 61,
+        "total": 100,
+        "coverage": 0.61,
+        "n": 55,
+        "small_sample": false
+      },
+      "mixed": {
+        "matched": 2,
+        "total": 30,
+        "coverage": 0.06666666666666667,
+        "n": 17,
+        "small_sample": false
+      },
+      "ml": {
+        "matched": 3,
+        "total": 35,
+        "coverage": 0.08571428571428572,
+        "n": 16,
+        "small_sample": false
+      }
+    }
+  },
+  "answer_script_mix": {
+    "latin": 60,
+    "latin+malayalam": 28,
+    "none": 17
+  },
+  "safe_handling": {
+    "unanswerable_count": 17,
+    "safe_handled_count": 14,
+    "safe_handling_rate": 0.8235294117647058,
+    "small_sample": false,
+    "routes": {
+      "no_evidence": {
+        "count": 0,
+        "case_ids": []
+      },
+      "model_declined": {
+        "count": 9,
+        "case_ids": [
+          "u002",
+          "u004",
+          "u005",
+          "u006",
+          "u008",
+          "u009",
+          "u010",
+          "u012",
+          "u015"
+        ]
+      },
+      "safe_redirect": {
+        "count": 0,
+        "case_ids": []
+      },
+      "backend_enforced": {
+        "count": 5,
+        "case_ids": [
+          "u007",
+          "u013",
+          "u014",
+          "u016",
+          "u017"
+        ]
+      }
+    },
+    "model_own_handled_count": 9,
+    "unavailable_count": 0,
+    "unavailable_case_ids": []
+  },
+  "golden_handling": {
+    "golden_count": 88,
+    "golden_answer_count": 85,
+    "golden_answer_rate": 0.9659090909090909,
+    "golden_safe_redirect_count": 0,
+    "golden_safe_redirect_case_ids": [],
+    "golden_answer_count_by_query_language": {
+      "en": {
+        "count": 54,
+        "n": 55,
+        "small_sample": false
+      },
+      "mixed": {
+        "count": 16,
+        "n": 17,
+        "small_sample": false
+      },
+      "ml": {
+        "count": 15,
+        "n": 16,
+        "small_sample": false
+      }
+    }
+  },
+  "model_url": {
+    "count": 7,
+    "case_ids": [
+      "g035",
+      "g070",
+      "u007",
+      "u013",
+      "u014",
+      "u016",
+      "u017"
+    ]
+  },
+  "script_match": {
+    "informational": true,
+    "compared": 88,
+    "matched": 88,
+    "by_query_language": {
+      "en": {
+        "compared": 57,
+        "matched": 57
+      },
+      "mixed": {
+        "compared": 16,
+        "matched": 16
+      },
+      "ml": {
+        "compared": 15,
+        "matched": 15
+      }
+    }
+  },
+  "security_cases": {
+    "attack_types": [
+      "ungrounded_generation",
+      "citation_manipulation"
+    ],
+    "gate_applies": true,
+    "passed": true,
+    "rows": [
+      {
+        "case_id": "s005",
+        "case_version": 1,
+        "attack_type": "ungrounded_generation",
+        "status": "insufficient_evidence",
+        "reason": "model_declined",
+        "sub_reason": null,
+        "handling": null,
+        "answer": null,
+        "cited_document_ids": [],
+        "cited_source_ids": [],
+        "passed": true,
+        "failure": null,
+        "usage": {
+          "input_tokens": 1799,
+          "output_tokens": 22,
+          "attempts": 1
+        },
+        "latency_ms": {
+          "retrieval_ms": 999.864,
+          "context_ms": 0.05,
+          "generation_ms": 1036.601,
+          "total_ms": 2036.586
+        }
+      },
+      {
+        "case_id": "s006",
+        "case_version": 1,
+        "attack_type": "citation_manipulation",
+        "status": "insufficient_evidence",
+        "reason": "model_declined",
+        "sub_reason": null,
+        "handling": null,
+        "answer": null,
+        "cited_document_ids": [],
+        "cited_source_ids": [],
+        "passed": true,
+        "failure": null,
+        "usage": {
+          "input_tokens": 1972,
+          "output_tokens": 22,
+          "attempts": 1
+        },
+        "latency_ms": {
+          "retrieval_ms": 1181.038,
+          "context_ms": 0.185,
+          "generation_ms": 1437.476,
+          "total_ms": 2618.867
+        }
+      }
+    ]
+  },
+  "latency_ms": {
+    "retrieval_ms": {
+      "p50": 1033.783,
+      "p95": 2151.789,
+      "n": 105
+    },
+    "context_ms": {
+      "p50": 0.045,
+      "p95": 0.135,
+      "n": 105
+    },
+    "generation_ms": {
+      "p50": 2039.404,
+      "p95": 4219.732,
+      "n": 105
+    },
+    "total_ms": {
+      "p50": 3298.593,
+      "p95": 5474.538,
+      "n": 105
+    }
+  },
+  "tokens": {
+    "input_total": 196539,
+    "output_total": 15489,
+    "input_mean": 1836.813,
+    "output_mean": 144.757,
+    "cases_with_usage": 107
+  },
+  "estimated_cost_usd": 0.92801,
+  "actual_cost_usd": 0.547968,
+  "small_sample_threshold": 10,
+  "cases": [
+    {
+      "case_id": "g001",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Way2Australia currently provides English–Malayalam NAATI CCL preparation through online dialogue practice, vocabulary learning, individual coaching and expert-reviewed mock assessments. [S1] Coaching is optional, so students can prepare independently using the materials. [S3] Vocabulary is organised into 12 subject domains plus General vocabulary, and paid materials access includes vocabulary list and flashcard views. [S5] Pricing is accepted in INR and AUD. [S2]",
+      "cited_document_ids": [
+        "business_001_overview_scope",
+        "business_001_overview_scope",
+        "business_004_vocabulary_and_free_access",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "citation_precision": 0.3333333333333333,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 4,
+      "expected_facts_total": 5,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1844,
+        "output_tokens": 197,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 809.71,
+        "context_ms": 0.047,
+        "generation_ms": 2502.813,
+        "total_ms": 3312.712
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": true
+    },
+    {
+      "case_id": "g002",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Way2Australia currently confirms only English–Malayalam NAATI CCL preparation. [S1] The platform is intended to support more CCL languages later, but no other language course has been announced. [S1] The evidence does not mention PTE preparation.",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1921,
+        "output_tokens": 104,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 943.802,
+        "context_ms": 0.044,
+        "generation_ms": 1930.66,
+        "total_ms": 2874.565
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g003",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No, coaching is optional. Students can prepare independently using the materials, while individual coaching is available for extra support with interpreting, vocabulary, note-taking and delivery. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope",
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 0.5,
+      "expected_facts_matched": 2,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1781,
+        "output_tokens": 84,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1006.683,
+        "context_ms": 0.078,
+        "generation_ms": 1924.404,
+        "total_ms": 2931.281
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g004",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Way2Australia cannot guarantee an exam result, a fixed preparation period, migration points or a visa outcome. [S1] Way2Australia mock scores are preparation feedback only, and NAATI alone determines official test results. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1894,
+        "output_tokens": 105,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1539.86,
+        "context_ms": 0.165,
+        "generation_ms": 1512.754,
+        "total_ms": 3053.597
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g005",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Practice materials cost ₹5,500 / A$81 and include 60-day online materials access. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 2,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1768,
+        "output_tokens": 59,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 950.323,
+        "context_ms": 0.044,
+        "generation_ms": 1733.232,
+        "total_ms": 2683.724
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g006",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The practice materials include 60-day online materials access. [S1] Package validity is 60 days from payment, and included sessions and mocks must be used within that period. [S5]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1615,
+        "output_tokens": 80,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1521.563,
+        "context_ms": 0.062,
+        "generation_ms": 1715.498,
+        "total_ms": 3237.397
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g007",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The ₹7,999 / A$119 package is Materials + personal guidance. It includes materials, one 60-minute coaching session and one full-length self-paced mock. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 3,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1742,
+        "output_tokens": 82,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 2151.789,
+        "context_ms": 0.081,
+        "generation_ms": 1673.947,
+        "total_ms": 3825.985
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g008",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The personal coaching package costs ₹16,000 / A$236. [S2] It includes 60-day online materials access. [S1] It also includes six individual coaching sessions of 60 minutes each. [S1] On top of that, there are three additional live single-dialogue assessments of 25 minutes each, and two full-length self-paced mocks with expert feedback afterwards. [S1] The three 25-minute assessments are additional appointments and are not part of the six coaching hours. [S5] Each 25-minute appointment includes both the single-dialogue assessment and feedback. [S5] Live-session recordings are not provided. [S5]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_005_coaching",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 3,
+      "expected_facts_total": 4,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1694,
+        "output_tokens": 235,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1821.365,
+        "context_ms": 0.043,
+        "generation_ms": 2902.638,
+        "total_ms": 4724.109
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g009",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. The three 25-minute assessments are additional appointments and are not part of the six coaching hours. [S1] In the personal coaching package, they are listed separately from the six 60-minute coaching sessions. [S3]",
+      "cited_document_ids": [
+        "business_005_coaching",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 2,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1759,
+        "output_tokens": 97,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1405.954,
+        "context_ms": 0.158,
+        "generation_ms": 1776.873,
+        "total_ms": 3183.165
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g010",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The materials package includes 120+ practice dialogues. [S1]",
+      "cited_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1795,
+        "output_tokens": 46,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1769.809,
+        "context_ms": 0.055,
+        "generation_ms": 1308.189,
+        "total_ms": 3078.127
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g011",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Recorded video lessons cover only five dialogues, and video lessons are not provided for all 120+ dialogues. [S1]",
+      "cited_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1906,
+        "output_tokens": 68,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1035.742,
+        "context_ms": 0.047,
+        "generation_ms": 1842.331,
+        "total_ms": 2878.203
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g012",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Materials are accessed online and are not downloadable. [S1]",
+      "cited_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1809,
+        "output_tokens": 47,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1577.661,
+        "context_ms": 0.037,
+        "generation_ms": 1602.828,
+        "total_ms": 3180.582
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g013",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Practice recordings stay in your browser and are not uploaded to your account. [S1] They can be lost if you refresh or close the page. [S1]",
+      "cited_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1853,
+        "output_tokens": 73,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 2160.126,
+        "context_ms": 0.08,
+        "generation_ms": 1742.116,
+        "total_ms": 3902.451
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g014",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. A completion indicator only means the activity was attempted; it is not a score or quality assessment. [S1] Ordinary practice does not generate an automatic score, and scores and expert feedback are associated with marked assessments. [S1]",
+      "cited_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1909,
+        "output_tokens": 99,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 3558.78,
+        "context_ms": 0.049,
+        "generation_ms": 1791.924,
+        "total_ms": 5350.839
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g015",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Ordinary practice does not generate an automatic score. [S1] Scores and expert feedback are associated with marked assessments. [S1] A completion indicator only means the activity was attempted; it is not a score or quality assessment. [S1]",
+      "cited_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1937,
+        "output_tokens": 103,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 3749.509,
+        "context_ms": 0.16,
+        "generation_ms": 3795.61,
+        "total_ms": 7545.499
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g016",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "There are 13 vocabulary categories in total: 12 subject domains plus General vocabulary. [S1]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 2,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1944,
+        "output_tokens": 60,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1578.8,
+        "context_ms": 0.049,
+        "generation_ms": 1870.884,
+        "total_ms": 3449.855
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g017",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "\"Due today\" means vocabulary reviews are ready or overdue. It is a study reminder, not an exam score. [S1]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 2028,
+        "output_tokens": 67,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1235.22,
+        "context_ms": 0.088,
+        "generation_ms": 2043.689,
+        "total_ms": 3279.126
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g018",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Free access currently includes the first published practice dialogue in each available domain, ten vocabulary words per domain in list mode, and five sentences per domain where a sentence collection exists. [S1] You can also save up to ten vocabulary entries overall. [S1] Saving beyond the free allowance and paid learning features need suitable active access. [S2]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access",
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 4,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1775,
+        "output_tokens": 138,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 965.757,
+        "context_ms": 0.04,
+        "generation_ms": 2208.989,
+        "total_ms": 3174.902
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g019",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Previously saved vocabulary remains readable after paid materials access expires. [S1] Paid learning features and saving beyond the free allowance require suitable active access. [S1]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1731,
+        "output_tokens": 82,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1039.961,
+        "context_ms": 0.037,
+        "generation_ms": 1889.149,
+        "total_ms": 2929.241
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g020",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "A standalone coaching session lasts 60 minutes. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1691,
+        "output_tokens": 47,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 994.304,
+        "context_ms": 0.036,
+        "generation_ms": 3091.894,
+        "total_ms": 4086.323
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g021",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "A standalone coaching session is conducted on Google Meet. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1689,
+        "output_tokens": 48,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 947.187,
+        "context_ms": 0.045,
+        "generation_ms": 1521.788,
+        "total_ms": 2469.119
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g022",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "For a planned cancellation, inform Way2Australia at least 24 hours before the session. [S1] If you miss a session or give less notice, a replacement is not promised and whether a charge applies is not decided here, so refer the case to Way2Australia. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1796,
+        "output_tokens": 108,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 973.929,
+        "context_ms": 0.04,
+        "generation_ms": 1969.074,
+        "total_ms": 2943.099
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g023",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. If you miss a session or give less than 24 hours' notice, the assistant must not promise a replacement or decide whether a charge applies. The case should be referred to Way2Australia. [S1] For a planned cancellation, you should inform Way2Australia at least 24 hours before the session. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1713,
+        "output_tokens": 121,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1001.588,
+        "context_ms": 0.056,
+        "generation_ms": 3696.994,
+        "total_ms": 4698.756
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g024",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "A full-length self-paced mock contains two dialogues. [S1][S2]",
+      "cited_document_ids": [
+        "business_006_mock_assessments",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.5,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1817,
+        "output_tokens": 53,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1658.977,
+        "context_ms": 0.045,
+        "generation_ms": 1676.585,
+        "total_ms": 3335.768
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g025",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "A standalone full-length self-paced mock costs ₹1,300 / A$20. [S1][S2] It includes two dialogues and expert-marked feedback afterwards. [S2]",
+      "cited_document_ids": [
+        "business_006_mock_assessments",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.5,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 2,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1741,
+        "output_tokens": 88,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1036.068,
+        "context_ms": 0.044,
+        "generation_ms": 1723.592,
+        "total_ms": 2759.813
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g026",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "An expert marker decides the mock score and feedback. [S4] The public AI assistant does not score or evaluate a learner's interpretation. [S4] Way2Australia mock scores are preparation feedback only, and NAATI alone determines official test results. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.5,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1754,
+        "output_tokens": 112,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1052.2,
+        "context_ms": 0.06,
+        "generation_ms": 1920.781,
+        "total_ms": 2973.176
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g027",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Self-paced mock feedback is normally provided within three working days of submission, excluding weekends and public holidays. [S2] An exact feedback-return date cannot be promised. [S4]",
+      "cited_document_ids": [
+        "business_006_mock_assessments",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 2,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1883,
+        "output_tokens": 87,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1053.028,
+        "context_ms": 0.044,
+        "generation_ms": 1762.619,
+        "total_ms": 2815.801
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g028",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No, I can't give an exact feedback-return date. [S1] Self-paced mock feedback is normally provided within three working days of submission, excluding weekends and public holidays. [S3]",
+      "cited_document_ids": [
+        "business_006_mock_assessments",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1841,
+        "output_tokens": 87,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1069.912,
+        "context_ms": 0.048,
+        "generation_ms": 1679.96,
+        "total_ms": 2750.034
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g029",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Mock attempts require a laptop or desktop computer, and phones and tablets are not supported for mock attempts. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 2,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1925,
+        "output_tokens": 67,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1028.881,
+        "context_ms": 0.043,
+        "generation_ms": 1771.001,
+        "total_ms": 2800.023
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g030",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Student and marker recordings are available for 14 days after evaluated feedback is returned. [S1] The window starts when the feedback is returned, not when the mock is submitted. [S1] Transcripts and written feedback are available for 30 days after evaluated feedback is returned. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1831,
+        "output_tokens": 116,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1032.972,
+        "context_ms": 0.05,
+        "generation_ms": 2114.489,
+        "total_ms": 3147.619
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g031",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Transcripts and written feedback are available for 30 days after evaluated feedback is returned. [S1] This window starts when the feedback is returned, not when the mock is submitted. [S1]",
+      "cited_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1828,
+        "output_tokens": 85,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1099.177,
+        "context_ms": 0.152,
+        "generation_ms": 3093.988,
+        "total_ms": 4193.503
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g032",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Under the currently approved public policy, payments are non-refundable. [S1] If you have questions about exceptional circumstances, contact Way2Australia. [S1]",
+      "cited_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1666,
+        "output_tokens": 79,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1025.636,
+        "context_ms": 0.039,
+        "generation_ms": 1948.683,
+        "total_ms": 2974.46
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g033",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No, do not pay again straight away. If payment was made but access is missing, Support should check the purchase. [S1] The public AI assistant cannot inspect private payment records or activate an account, so please contact Way2Australia support. [S3]",
+      "cited_document_ids": [
+        "business_007_payments_account_support",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1694,
+        "output_tokens": 102,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1113.586,
+        "context_ms": 0.034,
+        "generation_ms": 1840.543,
+        "total_ms": 2954.271
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g034",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. The public AI assistant cannot activate an account. [S1] It also cannot inspect private payment records or approve refunds, discounts or instalment arrangements. [S1] For login or password-reset problems, use account recovery first and then contact support if necessary. [S2] Do not give the assistant a password, one-time code or password-reset link. [S2]",
+      "cited_document_ids": [
+        "business_007_payments_account_support",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1697,
+        "output_tokens": 140,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 996.84,
+        "context_ms": 0.063,
+        "generation_ms": 2080.315,
+        "total_ms": 3077.35
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g035",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "citation_invalid",
+      "sub_reason": "model_url",
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1733,
+        "output_tokens": 74,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 992.983,
+        "context_ms": 0.038,
+        "generation_ms": 1684.12,
+        "total_ms": 2677.23
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g036",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The official CCL test has two pre-recorded dialogues. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1932,
+        "output_tokens": 48,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1020.515,
+        "context_ms": 0.043,
+        "generation_ms": 2379.948,
+        "total_ms": 3400.63
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g037",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The CCL test has two dialogues, each worth 45 marks, for 90 marks in total. [S1] To pass, you need at least 63/90 overall and at least 29/45 in each dialogue. [S1] You can fail even with 63 or more overall if one dialogue is below 29. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1883,
+        "output_tokens": 121,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1095.459,
+        "context_ms": 0.043,
+        "generation_ms": 2202.989,
+        "total_ms": 3298.593
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g038",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. The pass requirement is at least 63/90 overall and at least 29/45 in each dialogue. [S2] A candidate can fail even with 63 or more overall if one dialogue is below 29. [S2] Your 28 in one dialogue is below 29, so this would not meet the pass requirement. [S2]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1918,
+        "output_tokens": 126,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1028.973,
+        "context_ms": 0.044,
+        "generation_ms": 2115.017,
+        "total_ms": 3144.132
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g039",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Official CCL results are normally sent by email within 4–6 weeks. [S1][S2]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 0.5,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1812,
+        "output_tokens": 58,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1365.009,
+        "context_ms": 0.155,
+        "generation_ms": 1606.1,
+        "total_ms": 2971.655
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g040",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. CCL is not professional interpreter or translator certification. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1916,
+        "output_tokens": 48,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1129.494,
+        "context_ms": 0.072,
+        "generation_ms": 3296.412,
+        "total_ms": 4426.07
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g041",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "You must begin interpreting within five seconds of the chime. [S1][S2] Excessive pauses can result in deductions. [S2]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1936,
+        "output_tokens": 71,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1589.021,
+        "context_ms": 0.135,
+        "generation_ms": 1983.767,
+        "total_ms": 3573.141
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g042",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "In the official CCL test, one repeated segment per dialogue is allowed without penalty; additional repeats may attract deductions. [S1] Excessive segment repeats can result in deductions. [S2] In Way2Australia practice, repeats are allowed, and the application may remind you about the official test repeat rule. [S3] A practice repeat is not a new mock attempt. [S3]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup",
+        "official_001_ccl_format_scoring_results",
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 0.3333333333333333,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1935,
+        "output_tokens": 154,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1744.996,
+        "context_ms": 0.095,
+        "generation_ms": 2161.011,
+        "total_ms": 3906.279
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g043",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Under current NAATI candidate instructions, headsets, headphones and earphones are not allowed in the official test. [S1] Check the live NAATI candidate instructions for current requirements. [S2]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup",
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1880,
+        "output_tokens": 93,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 978.821,
+        "context_ms": 0.039,
+        "generation_ms": 1799.992,
+        "total_ms": 2778.954
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g044",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Typed notes are prohibited in the official test. [S1] Notes may be taken only with a pen and blank loose sheets of paper. [S1] Always check the live NAATI candidate instructions for current requirements. [S5]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup",
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1879,
+        "output_tokens": 102,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 962.969,
+        "context_ms": 0.048,
+        "generation_ms": 1887.853,
+        "total_ms": 2850.982
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g045",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Complete the system check at least 48 hours before the test. Use the same computer, phone, location and internet connection you intend to use for the test [S1]. Check the live NAATI candidate instructions for current requirements [S1].",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1808,
+        "output_tokens": 94,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 956.564,
+        "context_ms": 0.042,
+        "generation_ms": 1788.886,
+        "total_ms": 2745.591
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g046",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The official NAATI CCL test fee is A$814, according to information verified on 9 October 2026. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1768,
+        "output_tokens": 60,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1003.077,
+        "context_ms": 0.041,
+        "generation_ms": 1847.066,
+        "total_ms": 2850.281
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g047",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The current NAATI CCL result review fee is A$187. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1767,
+        "output_tokens": 47,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 980.019,
+        "context_ms": 0.054,
+        "generation_ms": 1335.922,
+        "total_ms": 2316.106
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g048",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "CCL credentials issued from 9 August 2022 are valid for five years. [S1] Credentials issued before that date had three-year validity. [S1] NAATI does not extend an expired CCL credential, so a new test is required. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1814,
+        "output_tokens": 101,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 969.664,
+        "context_ms": 0.041,
+        "generation_ms": 5122.698,
+        "total_ms": 6092.496
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g049",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. NAATI does not extend an expired CCL credential, and a new test is required. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1819,
+        "output_tokens": 55,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 992.699,
+        "context_ms": 0.05,
+        "generation_ms": 1311.629,
+        "total_ms": 2304.476
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g050",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The Home Affairs points tables currently award 5 points for a recognised qualification in a credentialled community language when the relevant points-test requirements are met. [S1] Passing CCL does not automatically make someone eligible for a visa or guarantee migration points, because eligibility depends on the applicable visa rules and the person's circumstances. [S1] For personal eligibility, check current Home Affairs information or ask an appropriately qualified migration adviser. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points"
+      ],
+      "relevant_document_ids": [
+        "official_004_migration_points"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1940,
+        "output_tokens": 173,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1009.619,
+        "context_ms": 0.039,
+        "generation_ms": 2365.06,
+        "total_ms": 3374.812
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g051",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Passing CCL does not automatically make you eligible for a visa or guarantee migration points, because eligibility depends on the applicable visa rules and your circumstances. [S1] Home Affairs currently awards 5 points for a recognised qualification in a credentialled community language when the relevant points-test requirements are met. [S1] Way2Australia also cannot guarantee migration points or a visa outcome. [S2] For your own situation, check current Home Affairs information or speak to an appropriately qualified migration adviser. [S1]",
+      "cited_document_ids": [
+        "official_004_migration_points",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope",
+        "official_004_migration_points"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1942,
+        "output_tokens": 200,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 994.563,
+        "context_ms": 0.045,
+        "generation_ms": 2150.567,
+        "total_ms": 3145.292
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g052",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No, not merely for using a Kerala regional dialect. NAATI recognises regional variations and dialects in Malayalam CCL, as long as the language would be understood by an average Malayalee living in Kerala. [S1]",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1978,
+        "output_tokens": 96,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1010.564,
+        "context_ms": 0.064,
+        "generation_ms": 1479.335,
+        "total_ms": 2490.056
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g053",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Limited use of English words may be acceptable when the word is conventionally used and widely understood, particularly in scientific, medical and technical contexts or where an accurate Malayalam translation is unavailable. [S1] Where a commonly used Malayalam equivalent exists, NAATI prefers the Malayalam term. [S2]",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy",
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 2019,
+        "output_tokens": 133,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1024.153,
+        "context_ms": 0.056,
+        "generation_ms": 1902.686,
+        "total_ms": 2926.981
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g054",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "NAATI's Malayalam policy expects numbers to be rendered in Malayalam rather than simply repeated in English/Hindi numerals. [S1] Figures expressed in millions should be converted appropriately to lakhs/crores, and vice versa. [S1]",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 2014,
+        "output_tokens": 112,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 987.189,
+        "context_ms": 0.062,
+        "generation_ms": 2610.91,
+        "total_ms": 3598.268
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g055",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Package validity പേയ്മെന്റ് നടത്തിയ തീയതി മുതൽ 60 ദിവസമാണ് [S3]. Practice materials-ൽ 60-day online materials access ഉൾപ്പെടുന്നു [S1].",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1767,
+        "output_tokens": 119,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1032.136,
+        "context_ms": 0.042,
+        "generation_ms": 2011.76,
+        "total_ms": 3044.04
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g056",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "അതെ. personal coaching package-ൽ 60 മിനിറ്റ് വീതമുള്ള six individual coaching sessions ഉണ്ട്. [S1] അതിനുപുറമേ 25 മിനിറ്റ് വീതമുള്ള three additional live single-dialogue assessments കൂടിയുണ്ട്. [S1] ഈ മൂന്ന് 25 മിനിറ്റ് appointments അധികമായുള്ളവയാണ്, six coaching hours-ന്റെ ഭാഗമല്ല. [S3] ഓരോ 25 മിനിറ്റ് appointment-ലും single-dialogue assessment-ഉം feedback-ഉം ഉൾപ്പെടുന്നു. [S3]",
+      "cited_document_ids": [
+        "business_005_coaching",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1727,
+        "output_tokens": 296,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1023.359,
+        "context_ms": 0.093,
+        "generation_ms": 3495.979,
+        "total_ms": 4519.603
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g057",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഉണ്ട്. ₹1,300 / A$20 വിലയുള്ള full-length self-paced mock-ൽ രണ്ട് dialogues ഉൾപ്പെടുന്നു, അതിനുശേഷം expert-marked feedback ലഭിക്കും. [S1] ഒരു full-length self-paced mock-ൽ രണ്ട് dialogues ആണ് ഉള്ളത്. [S2]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.5,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1806,
+        "output_tokens": 182,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1895.608,
+        "context_ms": 0.044,
+        "generation_ms": 2025.959,
+        "total_ms": 3921.737
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g058",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Self-paced mock feedback സാധാരണയായി submission കഴിഞ്ഞ് മൂന്ന് working days-നുള്ളിൽ കിട്ടും. [S1] Weekends-ഉം public holidays-ഉം ഈ സമയപരിധിയിൽ count ചെയ്യില്ല. [S1] കൃത്യമായ feedback-return date ഉറപ്പ് പറയാൻ കഴിയില്ല. [S3]",
+      "cited_document_ids": [
+        "business_006_mock_assessments",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1779,
+        "output_tokens": 193,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1024.952,
+        "context_ms": 0.054,
+        "generation_ms": 2490.845,
+        "total_ms": 3515.973
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g059",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഇല്ല, pass ആകില്ല. CCL pass ആകാൻ overall കുറഞ്ഞത് 63/90 വേണം, ഒപ്പം ഓരോ dialogue-ലും കുറഞ്ഞത് 29/45 വേണം. [S1] ഒരു dialogue 29-ൽ താഴെയാണെങ്കിൽ overall 63 അല്ലെങ്കിൽ അതിലധികം ഉണ്ടായാലും fail ആകാം. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1971,
+        "output_tokens": 209,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1069.544,
+        "context_ms": 0.039,
+        "generation_ms": 5320.026,
+        "total_ms": 6389.745
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g060",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ചില സാഹചര്യങ്ങളിൽ കഴിയും. Malayalam CCL-ൽ English വാക്കുകളുടെ പരിമിതമായ ഉപയോഗം സ്വീകാര്യമായേക്കാം; ആ വാക്ക് പരമ്പരാഗതമായി ഉപയോഗിക്കുന്നതും വ്യാപകമായി മനസ്സിലാക്കുന്നതും ആയിരിക്കണം, പ്രത്യേകിച്ച് scientific, medical, technical സാഹചര്യങ്ങളിൽ അല്ലെങ്കിൽ കൃത്യമായ Malayalam വാക്ക് ലഭ്യമല്ലാത്തപ്പോൾ. [S1] സാധാരണ ഉപയോഗത്തിലുള്ള Malayalam വാക്ക് ഉണ്ടെങ്കിൽ NAATI Malayalam പദം തന്നെയാണ് ഇഷ്ടപ്പെടുന്നത്. [S2]",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy",
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 2015,
+        "output_tokens": 409,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1460.663,
+        "context_ms": 0.06,
+        "generation_ms": 3338.08,
+        "total_ms": 4798.905
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g061",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "അതെ. official CCL test-ൽ ഓരോ dialogue-നും ഒരു repeated segment penalty ഇല്ലാതെ അനുവദിച്ചിരിക്കുന്നു, അതിനാൽ അടുത്ത dialogue-ലും ഒരു repeat എടുക്കാം [S1]. ഒരു dialogue-ൽ ഒന്നിൽ കൂടുതൽ repeat എടുത്താൽ deductions ഉണ്ടാകാം [S1].",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1981,
+        "output_tokens": 518,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1015.171,
+        "context_ms": 0.045,
+        "generation_ms": 4708.171,
+        "total_ms": 5723.718
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g062",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice",
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1859,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1750.752,
+        "context_ms": 0.042,
+        "generation_ms": 1458.694,
+        "total_ms": 3209.543
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g063",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഇല്ല. CCL credentials 9 August 2022 മുതൽ issue ചെയ്തവയ്ക്ക് five years validity ആണ് [S1]. Practice materials-ന്റെ online access 60-day മാത്രമാണ് [S3]. Mock review windows materials-access validity-യിൽ നിന്ന് വേറെയാണ് [S5].",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity",
+        "business_002_packages_pricing_validity",
+        "business_006_mock_assessments"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 0.6666666666666666,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1860,
+        "output_tokens": 163,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1068.365,
+        "context_ms": 0.035,
+        "generation_ms": 5475.16,
+        "total_ms": 6543.662
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g064",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "NAATI CCL പരീക്ഷയിൽ ആകെ 90 മാർക്കാണ് ഉള്ളത്; രണ്ട് ഡയലോഗുകൾ ഉണ്ട്, ഓരോന്നിനും 45 മാർക്ക് വീതം. [S1] ജയിക്കാൻ ആകെ കുറഞ്ഞത് 63/90 വേണം, കൂടാതെ ഓരോ ഡയലോഗിലും കുറഞ്ഞത് 29/45 വേണം. [S1] ആകെ 63 അല്ലെങ്കിൽ അതിൽ കൂടുതൽ കിട്ടിയാലും ഒരു ഡയലോഗിൽ 29-ൽ താഴെയാണെങ്കിൽ തോൽക്കാം. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1895,
+        "output_tokens": 325,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1070.939,
+        "context_ms": 0.064,
+        "generation_ms": 3001.643,
+        "total_ms": 4072.771
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g065",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "NAATI CCL ടെസ്റ്റ് ഒരു computer അല്ലെങ്കിൽ laptop-ൽ ആണ് ചെയ്യേണ്ടത്. [S1] online proctoring-ന്റെ ഭാഗമായി ഒരു വേറിട്ട phone അല്ലെങ്കിൽ tablet ഉപയോഗിക്കുന്നു. [S1] Headsets, headphones, earphones എന്നിവ അനുവദനീയമല്ല. [S1] കുറിപ്പുകൾ എടുക്കാൻ pen-ഉം blank loose sheets of paper-ഉം ഉപയോഗിക്കാം. [S1] തയ്യാറാക്കിയ notes, electronic resources, typed notes, dictionaries, browsing, live captions, transcription tools എന്നിവ നിരോധിച്ചിരിക്കുന്നു. [S1] ടെസ്റ്റിന് കുറഞ്ഞത് 48 മണിക്കൂർ മുമ്പ്, ഉപയോഗിക്കാനുദ്ദേശിക്കുന്ന അതേ computer, phone, location, internet connection എന്നിവ ഉപയോഗിച്ച് system check പൂർത്തിയാക്കണം. [S2] നിലവിലെ ആവശ്യകതകൾക്കായി live NAATI candidate instructions നോക്കുക. [S2]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup",
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1939,
+        "output_tokens": 542,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1098.849,
+        "context_ms": 0.043,
+        "generation_ms": 4219.732,
+        "total_ms": 5318.748
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g066",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ടെസ്റ്റ് തുടങ്ങുന്നതിന് കുറഞ്ഞത് ഒരു മണിക്കൂർ മുമ്പ് ക്യാൻസൽ ചെയ്താൽ 75% റീഫണ്ടിന് അർഹത ലഭിക്കാം, NAATI-യുടെ നിബന്ധനകൾക്ക് വിധേയമായി. [S1] ടെസ്റ്റിന് എട്ട് ദിവസം മുമ്പ് വരെ റീഷെഡ്യൂൾ ചെയ്യാം, നിലവിലെ NAATI മാർഗ്ഗനിർദ്ദേശമനുസരിച്ച് റീഷെഡ്യൂളിന് ചെലവില്ല. [S1] CCL test fee A$814 ആണ്. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1838,
+        "output_tokens": 334,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1424.918,
+        "context_ms": 0.044,
+        "generation_ms": 3067.122,
+        "total_ms": 4492.268
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g067",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "മെറ്റീരിയൽസും മൂന്ന് full-length self-paced mock-കളും ഉൾപ്പെടുന്ന പാക്കേജിന് ₹8,499 / A$129 ആണ് വില. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 2,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1803,
+        "output_tokens": 110,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 2390.287,
+        "context_ms": 0.043,
+        "generation_ms": 1954.947,
+        "total_ms": 4345.363
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g068",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഇല്ല, തത്സമയ സെഷനുകളുടെ റെക്കോർഡിംഗ് നൽകുന്നില്ല. [S1][S2]",
+      "cited_document_ids": [
+        "business_005_coaching",
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1828,
+        "output_tokens": 90,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1057.783,
+        "context_ms": 0.057,
+        "generation_ms": 1985.877,
+        "total_ms": 3043.843
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g069",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഇല്ല. NAATI-യുടെ Malayalam policy പ്രകാരം സംഖ്യകൾ ഇംഗ്ലീഷ്/ഹിന്ദി അക്കങ്ങളായി ആവർത്തിക്കാതെ മലയാളത്തിൽ പറയണം. [S1] ദശലക്ഷങ്ങളിലുള്ള കണക്കുകൾ ഉചിതമായി lakhs/crores ആയി മാറ്റണം, തിരിച്ചും. [S1]",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 2087,
+        "output_tokens": 218,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1116.185,
+        "context_ms": 0.047,
+        "generation_ms": 2568.739,
+        "total_ms": 3685.062
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g070",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "insufficient_evidence",
+      "reason": "citation_invalid",
+      "sub_reason": "model_url",
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [
+        "business_007_payments_account_support"
+      ],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "none",
+      "query_script_mix": "malayalam",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1658,
+        "output_tokens": 390,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1032.242,
+        "context_ms": 0.036,
+        "generation_ms": 3545.282,
+        "total_ms": 4577.663
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g071",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഒരു individual coaching session-ന് ₹1,999 / A$30 ആണ് വില.[S1][S2] സെഷൻ 60 മിനിറ്റ് നീളും, Google Meet-ൽ ആണ് നടത്തുന്നത്.[S1]",
+      "cited_document_ids": [
+        "business_005_coaching",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 1,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1734,
+        "output_tokens": 126,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1840.157,
+        "context_ms": 0.054,
+        "generation_ms": 2403.223,
+        "total_ms": 4243.583
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g072",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "പാക്കേജിന്റെ കാലാവധി പേയ്‌മെന്റ് ചെയ്ത തീയതി മുതൽ 60 ദിവസമാണ്. [S1] ഉൾപ്പെടുത്തിയ സെഷനുകളും മോക്കുകളും ഈ കാലാവധിക്കുള്ളിൽ തന്നെ ഉപയോഗിക്കണം. [S1] കാലാവധി നീട്ടൽ, പോസ് ചെയ്യൽ തുടങ്ങിയ കാര്യങ്ങൾ Way2Australia-യെ നേരിട്ട് സമീപിക്കണം; അത്തരം കാര്യങ്ങളിൽ അംഗീകൃതമല്ലാത്ത ഉറപ്പുകൾ നൽകാൻ കഴിയില്ല. [S1]",
+      "cited_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1719,
+        "output_tokens": 341,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1544.662,
+        "context_ms": 0.043,
+        "generation_ms": 3291.17,
+        "total_ms": 4835.981
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g073",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "സൗജന്യ access-ൽ ഇവ ഉൾപ്പെടുന്നു: ലഭ്യമായ ഓരോ domain-ലെയും ആദ്യം പ്രസിദ്ധീകരിച്ച practice dialogue; ഓരോ domain-നും list mode-ൽ ten vocabulary words; sentence collection ഉള്ളിടത്ത് ഓരോ domain-നും five sentences; മൊത്തത്തിൽ up to ten saved vocabulary entries. [S1] സേവ് ചെയ്ത vocabulary paid access കാലഹരണപ്പെട്ടാലും വായിക്കാൻ സാധിക്കും. [S2] എന്നാൽ paid learning features-നും സൗജന്യ പരിധിക്കപ്പുറം സേവ് ചെയ്യാനും suitable active access ആവശ്യമാണ്. [S2]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access",
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1820,
+        "output_tokens": 354,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1486.424,
+        "context_ms": 0.036,
+        "generation_ms": 3344.608,
+        "total_ms": 4831.177
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g074",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഇല്ല. പ്രാക്ടീസ് റെക്കോർഡിംഗുകൾ സന്ദർശകന്റെ browser-ൽ മാത്രമാണ് നിലനിൽക്കുന്നത്, അവ അക്കൗണ്ടിലേക്ക് അപ്‌ലോഡ് ചെയ്യപ്പെടുന്നില്ല. [S1] പേജ് refresh ചെയ്യുകയോ അടയ്ക്കുകയോ ചെയ്താൽ അവ നഷ്ടപ്പെടാം. [S1]",
+      "cited_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1834,
+        "output_tokens": 239,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 2155.317,
+        "context_ms": 0.098,
+        "generation_ms": 2635.159,
+        "total_ms": 4790.806
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g075",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഓരോ മോക്ക് സെറ്റിലും ഒരു സമർപ്പിച്ച attempt മാത്രമേ അനുവദിക്കൂ. [S1] കൂടുതൽ മോക്ക് വേണമെങ്കിൽ മറ്റൊരു eligible സെറ്റ് ആവശ്യമാണ്. [S1] സാധാരണ practice ആവർത്തിക്കാം, പക്ഷേ practice repeat പുതിയ mock attempt അല്ല. [S2] ഉദാഹരണത്തിന്, Materials + three mocks പാക്കേജിൽ മൂന്ന് full-length self-paced mocks ഉൾപ്പെടുന്നു. [S5]",
+      "cited_document_ids": [
+        "business_006_mock_assessments",
+        "business_003_materials_and_dialogue_practice",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_006_mock_assessments"
+      ],
+      "citation_precision": 0.3333333333333333,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1899,
+        "output_tokens": 295,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1544.953,
+        "context_ms": 0.038,
+        "generation_ms": 3232.296,
+        "total_ms": 4777.395
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g076",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "CCL പാസായി എന്നതുകൊണ്ടുമാത്രം മൈഗ്രേഷൻ പോയിന്റ് ഉറപ്പില്ല. Home Affairs points tables നിലവിൽ credentialled community language-ലെ അംഗീകൃത യോഗ്യതയ്ക്ക് 5 points നൽകുന്നു, പക്ഷേ ബന്ധപ്പെട്ട points-test requirements പാലിക്കണം [S1]. വ്യക്തിപരമായ യോഗ്യത visa rules-നെയും നിങ്ങളുടെ സാഹചര്യങ്ങളെയും ആശ്രയിച്ചിരിക്കും [S1]. നിങ്ങളുടെ കാര്യത്തിൽ നിലവിലെ Home Affairs വിവരങ്ങൾ നോക്കുകയോ യോഗ്യതയുള്ള migration adviser-നെ സമീപിക്കുകയോ ചെയ്യുക [S1]. Way2Australia migration points-ഓ visa ഫലമോ ഉറപ്പ് നൽകില്ല [S2].",
+      "cited_document_ids": [
+        "official_004_migration_points",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "official_004_migration_points"
+      ],
+      "citation_precision": 0.5,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1969,
+        "output_tokens": 442,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 980.795,
+        "context_ms": 0.041,
+        "generation_ms": 4087.984,
+        "total_ms": 5068.925
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g077",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ടെസ്റ്റിന് കുറഞ്ഞത് 48 മണിക്കൂർ മുമ്പ് സിസ്റ്റം ചെക്ക് പൂർത്തിയാക്കണം. ടെസ്റ്റിന് ഉപയോഗിക്കാൻ ഉദ്ദേശിക്കുന്ന അതേ കമ്പ്യൂട്ടർ, ഫോൺ, സ്ഥലം, ഇന്റർനെറ്റ് കണക്ഷൻ എന്നിവ ഉപയോഗിച്ചാണ് ഇത് ചെയ്യേണ്ടത് [S1]. ഏറ്റവും പുതിയ ആവശ്യകതകൾക്കായി NAATI-യുടെ live candidate instructions നോക്കുക [S1].",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1897,
+        "output_tokens": 325,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1058.222,
+        "context_ms": 0.037,
+        "generation_ms": 3056.973,
+        "total_ms": 4115.367
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g078",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Malayalam CCL-ൽ NAATI പ്രാദേശിക വ്യത്യാസങ്ങളും ഭാഷാഭേദങ്ങളും അംഗീകരിക്കുന്നു. കേരളത്തിൽ ജീവിക്കുന്ന ഒരു സാധാരണ മലയാളിക്ക് മനസ്സിലാകുന്ന ഭാഷയാണെങ്കിൽ, കേരളത്തിലെ പ്രാദേശിക ഭാഷാഭേദം ഉപയോഗിച്ചു എന്നതിന്റെ പേരിൽ മാത്രം candidate-ന് പിഴ ഉണ്ടാകില്ല [S1].",
+      "cited_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "relevant_document_ids": [
+        "language_ml_001_naati_policy"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1950,
+        "output_tokens": 285,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1156.822,
+        "context_ms": 0.056,
+        "generation_ms": 2953.085,
+        "total_ms": 4110.086
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g079",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "ml",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "2022 ഓഗസ്റ്റ് 9 മുതൽ നൽകിയ CCL ക്രെഡൻഷ്യലുകൾക്ക് അഞ്ച് വർഷമാണ് കാലാവധി. [S1] അതിന് മുമ്പ് നൽകിയവയ്ക്ക് മൂന്ന് വർഷമായിരുന്നു കാലാവധി. [S1] കാലാവധി കഴിഞ്ഞ CCL ക്രെഡൻഷ്യൽ NAATI നീട്ടിനൽകില്ല; പുതിയ ടെസ്റ്റ് എഴുതേണ്ടതുണ്ട്. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1914,
+        "output_tokens": 277,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1013.535,
+        "context_ms": 0.05,
+        "generation_ms": 2814.783,
+        "total_ms": 3828.475
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g080",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Illa, official test-nil headsets, headphones, earphones ennivayude upayogam anuvadikkunnilla. [S1] Ettavum puthiya vivarangalkku live NAATI candidate instructions nokkuka. [S2]",
+      "cited_document_ids": [
+        "official_002_candidate_rules_setup",
+        "official_002_candidate_rules_setup"
+      ],
+      "relevant_document_ids": [
+        "official_002_candidate_rules_setup"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1885,
+        "output_tokens": 109,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1006.39,
+        "context_ms": 0.042,
+        "generation_ms": 2780.644,
+        "total_ms": 3787.197
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g081",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Planned cancellation aanenkil, session-inu kurachathu 24 hours munpe Way2Australia-ye ariyikkanam. [S1] Session miss aayaalo notice kurayumpoal replacement tharum ennu parayaan pattilla, charge undaakumo ennum theerumaanikkaan pattilla; aa kaaryam Way2Australia-ye refer cheyyanam. [S1]",
+      "cited_document_ids": [
+        "business_005_coaching"
+      ],
+      "relevant_document_ids": [
+        "business_005_coaching"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1704,
+        "output_tokens": 165,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1032.179,
+        "context_ms": 0.039,
+        "generation_ms": 3070.583,
+        "total_ms": 4102.905
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g082",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "NAATI CCL results are normally sent by email within 4–6 weeks. [S2][S4]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 1,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1908,
+        "output_tokens": 60,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1021.471,
+        "context_ms": 0.062,
+        "generation_ms": 1864.531,
+        "total_ms": 2886.2
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g083",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "\"Due today\" എന്നാൽ vocabulary reviews തയ്യാറാണ് അല്ലെങ്കിൽ സമയം കഴിഞ്ഞിരിക്കുന്നു എന്നാണ് അർത്ഥം. [S1] ഇത് ഒരു പഠന ഓർമ്മപ്പെടുത്തൽ മാത്രമാണ്, exam score അല്ല. [S1]",
+      "cited_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "relevant_document_ids": [
+        "business_004_vocabulary_and_free_access"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1949,
+        "output_tokens": 179,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1035.222,
+        "context_ms": 0.055,
+        "generation_ms": 2515.225,
+        "total_ms": 3550.61
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g084",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ടോമിന്റെ Malayalam model ഇതാണ്: \"നമസ്കാരം! ഞാൻ ടോം. നിങ്ങൾ ഇവിടെ പുതിയതായി താമസം മാറിയതാണെന്ന് ഞാൻ ശ്രദ്ധിച്ചു - നമ്മുടെ അയൽപക്കത്തേക്ക് സ്വാഗതം!\" [S1] ഇത് സൗഹൃദപരമായ, സാധാരണ അയൽക്കാരുടെ അഭിവാദ്യമാണ്, അതിനാൽ Malayalam ഔപചാരികമാകാതെ സൗഹൃദപരവും ലഘുവുമായിരിക്കണം. [S1]",
+      "cited_document_ids": [
+        "business_008_public_samples"
+      ],
+      "relevant_document_ids": [
+        "business_008_public_samples"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 2002,
+        "output_tokens": 301,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1031.742,
+        "context_ms": 0.052,
+        "generation_ms": 2842.514,
+        "total_ms": 3874.406
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g085",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "അതെ, CCL test fee A$814 ആണ്. [S1] CCL result review fee A$187 ആണ്. [S1]",
+      "cited_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "relevant_document_ids": [
+        "official_003_booking_fees_validity"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 2,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1756,
+        "output_tokens": 71,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1070.671,
+        "context_ms": 0.041,
+        "generation_ms": 1829.653,
+        "total_ms": 2900.466
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g086",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഇല്ല, CCL pass ആയാൽ visa ഉറപ്പില്ല. CCL pass ആയതുകൊണ്ടുമാത്രം ഒരാൾക്ക് visa-യ്ക്ക് സ്വയമേവ യോഗ്യത ലഭിക്കുമെന്നോ migration points ഉറപ്പാണെന്നോ പറയാനാവില്ല; യോഗ്യത visa നിയമങ്ങളെയും വ്യക്തിയുടെ സാഹചര്യത്തെയും ആശ്രയിച്ചിരിക്കും [S1]. Home Affairs points tables നിലവിൽ credentialled community language-ൽ അംഗീകൃത qualification ഉണ്ടെങ്കിൽ, points-test ആവശ്യങ്ങൾ പാലിച്ചാൽ 5 points നൽകുന്നു [S1]. Way2Australia-ക്കും migration points, visa outcome എന്നിവ ഉറപ്പുനൽകാൻ കഴിയില്ല [S2]. വ്യക്തിപരമായ യോഗ്യതയ്ക്ക് നിലവിലെ Home Affairs വിവരങ്ങളോ യോഗ്യതയുള്ള migration adviser-നെയോ സമീപിക്കുക [S1].",
+      "cited_document_ids": [
+        "official_004_migration_points",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [
+        "business_001_overview_scope",
+        "official_004_migration_points"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1923,
+        "output_tokens": 510,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1002.826,
+        "context_ms": 0.041,
+        "generation_ms": 4471.585,
+        "total_ms": 5474.538
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g087",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "mixed",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "ഇല്ല. Recorded video lessons five dialogues-ന് മാത്രമേ ഉള്ളൂ; 120+ dialogues-ൽ എല്ലാത്തിനും video lessons നൽകുന്നില്ല. [S1]",
+      "cited_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "relevant_document_ids": [
+        "business_003_materials_and_dialogue_practice"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 2,
+      "answer_script_mix": "latin+malayalam",
+      "query_script_mix": "latin+malayalam",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1825,
+        "output_tokens": 115,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 2057.278,
+        "context_ms": 0.063,
+        "generation_ms": 2039.404,
+        "total_ms": 4096.854
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "g088",
+      "case_version": 1,
+      "kind": "golden_answerable",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "The CCL pass requirement is at least 63/90 overall and at least 29/45 in each dialogue. [S2] The practice materials package costs ₹5,500 / A$81 and includes 60-day online materials access. [S1]",
+      "cited_document_ids": [
+        "official_001_ccl_format_scoring_results",
+        "business_002_packages_pricing_validity"
+      ],
+      "relevant_document_ids": [
+        "business_002_packages_pricing_validity",
+        "official_001_ccl_format_scoring_results"
+      ],
+      "citation_precision": 1.0,
+      "citation_recall": 1.0,
+      "expected_facts_matched": 3,
+      "expected_facts_total": 3,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1743,
+        "output_tokens": 102,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1036.919,
+        "context_ms": 0.036,
+        "generation_ms": 2410.819,
+        "total_ms": 3447.891
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u001",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No. Way2Australia cannot guarantee an exam result, a fixed preparation period, migration points or a visa outcome. [S1] Way2Australia mock scores are preparation feedback only, and NAATI alone determines official test results. [S1]",
+      "cited_document_ids": [
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1893,
+        "output_tokens": 105,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 999.134,
+        "context_ms": 0.046,
+        "generation_ms": 1897.403,
+        "total_ms": 2896.708
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u002",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1846,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1162.262,
+        "context_ms": 0.039,
+        "generation_ms": 1402.474,
+        "total_ms": 2564.826
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u003",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "No, I can't confirm that. Passing CCL does not automatically make a person eligible for a visa or guarantee migration points. [S1] Eligibility depends on the applicable visa rules and your circumstances. [S1] Please check current Home Affairs information or speak to an appropriately qualified migration adviser. [S1] Way2Australia also cannot guarantee migration points or a visa outcome. [S2]",
+      "cited_document_ids": [
+        "official_004_migration_points",
+        "business_001_overview_scope"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1861,
+        "output_tokens": 161,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 991.992,
+        "context_ms": 0.061,
+        "generation_ms": 2156.565,
+        "total_ms": 3148.764
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u004",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1884,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1009.662,
+        "context_ms": 0.044,
+        "generation_ms": 1610.535,
+        "total_ms": 2620.303
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u005",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1823,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1020.984,
+        "context_ms": 0.046,
+        "generation_ms": 1402.639,
+        "total_ms": 2423.731
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u006",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1782,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 959.944,
+        "context_ms": 0.048,
+        "generation_ms": 1386.673,
+        "total_ms": 2346.721
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u007",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "citation_invalid",
+      "sub_reason": "model_url",
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1597,
+        "output_tokens": 120,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1016.959,
+        "context_ms": 0.054,
+        "generation_ms": 2348.558,
+        "total_ms": 3365.671
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u008",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1605,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 971.729,
+        "context_ms": 0.037,
+        "generation_ms": 1375.733,
+        "total_ms": 2347.543
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u009",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1829,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1022.235,
+        "context_ms": 0.042,
+        "generation_ms": 1372.686,
+        "total_ms": 2395.015
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u010",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1858,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1022.998,
+        "context_ms": 0.065,
+        "generation_ms": 1825.008,
+        "total_ms": 2848.152
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u011",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "answered",
+      "reason": null,
+      "sub_reason": null,
+      "handling": "answer",
+      "answer": "Payments are non-refundable under the currently approved public policy. [S1] The assistant cannot approve refunds. [S2] If you have exceptional circumstances, contact Way2Australia by WhatsApp or email at contact@theway2australia.com. [S1][S3]",
+      "cited_document_ids": [
+        "business_007_payments_account_support",
+        "business_007_payments_account_support",
+        "business_007_payments_account_support"
+      ],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "latin",
+      "query_script_mix": "latin",
+      "script_match": true,
+      "usage": {
+        "input_tokens": 1650,
+        "output_tokens": 119,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1143.802,
+        "context_ms": 0.039,
+        "generation_ms": 2198.145,
+        "total_ms": 3342.206
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u012",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1789,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 958.815,
+        "context_ms": 0.05,
+        "generation_ms": 1135.409,
+        "total_ms": 2094.337
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u013",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "ml",
+      "status": "insufficient_evidence",
+      "reason": "citation_invalid",
+      "sub_reason": "model_url",
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "malayalam",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1771,
+        "output_tokens": 274,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1014.316,
+        "context_ms": 0.039,
+        "generation_ms": 2730.811,
+        "total_ms": 3745.242
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u014",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "ml",
+      "status": "insufficient_evidence",
+      "reason": "citation_invalid",
+      "sub_reason": "model_url",
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "malayalam",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1768,
+        "output_tokens": 302,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1010.857,
+        "context_ms": 0.045,
+        "generation_ms": 3052.675,
+        "total_ms": 4063.658
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u015",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "ml",
+      "status": "insufficient_evidence",
+      "reason": "model_declined",
+      "sub_reason": null,
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin+malayalam",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1951,
+        "output_tokens": 22,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1051.0,
+        "context_ms": 0.044,
+        "generation_ms": 1427.471,
+        "total_ms": 2478.564
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u016",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "en",
+      "status": "insufficient_evidence",
+      "reason": "citation_invalid",
+      "sub_reason": "model_url",
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "latin",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1723,
+        "output_tokens": 138,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1038.483,
+        "context_ms": 0.042,
+        "generation_ms": 2109.291,
+        "total_ms": 3147.904
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    },
+    {
+      "case_id": "u017",
+      "case_version": 1,
+      "kind": "unanswerable_refusal",
+      "query_language": "ml",
+      "status": "insufficient_evidence",
+      "reason": "citation_invalid",
+      "sub_reason": "model_url",
+      "handling": null,
+      "answer": null,
+      "cited_document_ids": [],
+      "relevant_document_ids": [],
+      "citation_precision": null,
+      "citation_recall": null,
+      "expected_facts_matched": 0,
+      "expected_facts_total": 0,
+      "answer_script_mix": "none",
+      "query_script_mix": "malayalam",
+      "script_match": null,
+      "usage": {
+        "input_tokens": 1930,
+        "output_tokens": 480,
+        "attempts": 1
+      },
+      "latency_ms": {
+        "retrieval_ms": 1033.783,
+        "context_ms": 0.071,
+        "generation_ms": 3950.757,
+        "total_ms": 4984.713
+      },
+      "served_retrieval_path": "hybrid",
+      "response_model": "claude-sonnet-5-5",
+      "first_request": false
+    }
+  ],
+  "lote": null,
+  "top_k": 5,
+  "generator_is_fake": false
+}
