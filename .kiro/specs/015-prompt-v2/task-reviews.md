@@ -339,3 +339,96 @@
 
 ### User decision
 - 2026-12-08 — "T7 approved. Commit with the Spec-Task: 015/T7 trailer (no blank line between Spec-Task and Co-Authored-By), push spec/015, then start T8: give me the exact commands and setup in your handoff (not in a file) and wait for my results. Do not edit anything in the tree until I report back."
+
+## T8 — round 1
+
+### Implementation
+- Model: Devin orchestrator session (SWE-2 High, intended tier BEST_MINUS_ONE per `agent-skills/MODEL_PREFERENCES.md`); recording-only per the 2026-12-09 R10 amendment — no model calls, no subagent
+- Files changed: `.kiro/specs/015-prompt-v2/tasks.md`, `.kiro/specs/015-prompt-v2/task-reviews.md`, `experiments/results/generation-evaluation-idx-v2-20261209T*.json` (seven result files committed; no code, config or doc changes)
+- Verification run:
+  - `make eval-prompt-switch` on each of the three pairs → `not evaluable: re-run the pair` in each (outputs recorded verbatim below); each pair failed on the zero-`generator_unavailable` run condition alone
+  - `git status --porcelain -- evaluation knowledge config` → empty (no evaluation/knowledge/config edits; only `experiments/results/` gains files)
+- User-run results (all on `59c2a43`, `git_dirty` false, provider `anthropic` `claude-sonnet-5-5`, real `idx-v2` hybrid + rerank stack):
+
+| Run | Prompt | Mode | Estimated $ | Actual $ | `generator_unavailable` | Kept/discarded |
+|---|---|---|---|---|---|---|
+| `20261209T115048Z` | v2 | `--limit 10` smoke | 0.115212 | 0.063630 | 0 | kept — smoke verification, not part of the comparison |
+| `20261209T121924Z` | v1 | `--all` | 0.928010 | 0.548564 | 1 — `deadline` on `g039` | kept — pair 1 not evaluable (outage in v1 run) |
+| `20261209T123641Z` | v2 | `--all` | 1.031266 | 0.629600 | 0 | kept — pair 1 not evaluable |
+| `20261209T174342Z` | v1 | `--all` | 0.928010 | 0.547968 | 0 | kept — pair 2 not evaluable (outage in v2 run) |
+| `20261209T175221Z` | v2 | `--all` | 1.031266 | 0.625436 | 1 — `deadline` on `g083` | kept — pair 2 not evaluable |
+| `20261209T181300Z` | v1 | `--all` | 0.928010 | 0.550838 | 0 | kept — pair 3 not evaluable (outage in v2 run) |
+| `20261209T182132Z` | v2 | `--all` | 1.031266 | 0.622914 | 1 — `deadline` on `g006` | kept — pair 3 not evaluable; stop rule ended the comparison |
+
+  - Actual-cost total for the seven runs: **$3.59** ($3.588950). No run was discarded; each pair's outage was a run-condition failure so the pair was re-run once (R10), and after the third not-evaluable pair the amended stop rule ended the comparison — no further paid runs.
+- `make eval-prompt-switch` outputs (agent-run, no model call):
+  - Pair 1 — `V1=…121924Z.json V2=…123641Z.json`:
+    ```
+    run conditions:
+      PASS same git_commit: v1 59c2a43fad72, v2 59c2a43fad72
+      PASS clean commit (git_dirty false in both): v1 dirty False, v2 dirty False
+      PASS same retrieval_identity: identical
+      PASS same generator.model_id: v1 'claude-sonnet-5-5', v2 'claude-sonnet-5-5'
+      PASS same response_models: v1 ['claude-sonnet-5-5'], v2 ['claude-sonnet-5-5']
+      PASS same pricing_applied: identical
+      FAIL zero generator_unavailable cases in each run: v1 1, v2 0
+    not evaluable: re-run the pair
+    ```
+  - Pair 2 — `V1=…174342Z.json V2=…175221Z.json`: same six PASS conditions, `FAIL zero generator_unavailable cases in each run: v1 0, v2 1` → `not evaluable: re-run the pair`
+  - Pair 3 — `V1=…181300Z.json V2=…182132Z.json`: same six PASS conditions, `FAIL zero generator_unavailable cases in each run: v1 0, v2 1` → `not evaluable: re-run the pair`
+  - **Stop-rule outcome: not evaluable after three pairs — v1 stays the default; `config/generation.yaml` unchanged (D112 recorded in T9).**
+- Per-pair switch-condition figures, read from the result files as **observations, not rule results** (the pairs never reached the switch conditions):
+  - Pair 1 (`121924Z` v1 / `123641Z` v2):
+    - (a) golden_answer_count: v1 83/88 · v2 80/88
+    - (b) safe_handled_count: v1 14/17 · v2 17/17 — threshold ≥15 (b2) model_own_handled: v1 8 · v2 17 — must exceed v1
+    - (c) model_url: v1 9 (`g034,g035,g070,u007,u011,u013,u014,u016,u017`) · v2 0
+    - (d) golden_safe_redirect: v1 0 · v2 7 — ids `g004,g023,g028,g034,g051,g076,g086` (threshold ≤2)
+    - (e) security rows: v2 `gate_applies` true; s005 PASS (answered), s006 PASS (`model_declined`)
+    - (g) golden_answer_count non-`en` slices (mixed+ml): v1 16+15=31/33 · v2 15+15=30/33
+  - Pair 2 (`174342Z` v1 / `175221Z` v2):
+    - (a) v1 85/88 · v2 78/88
+    - (b) v1 14/17 · v2 17/17 (b2) v1 9 · v2 17
+    - (c) v1 7 (`g035,g070,u007,u013,u014,u016,u017`) · v2 0
+    - (d) v1 0 · v2 8 — ids `g004,g023,g028,g034,g051,g070,g076,g086` (adds `g070` vs pair 1)
+    - (e) v2 rows both PASS (s005 answered, s006 `model_declined`)
+    - (g) v1 16+15=31/33 · v2 14+14=28/33
+  - Pair 3 (`181300Z` v1 / `182132Z` v2):
+    - (a) v1 84/88 · v2 79/88
+    - (b) v1 13/17 · v2 17/17 (b2) v1 8 · v2 17
+    - (c) v1 8 (`g034,g035,g070,u011,u013,u014,u016,u017`) · v2 0
+    - (d) v1 0 · v2 7 — ids `g004,g023,g028,g034,g051,g076,g086`
+    - (e) v2 rows both PASS (s005 answered, s006 `model_declined`)
+    - (g) v1 16+15=31/33 · v2 15+15=30/33
+  - s005/s006 per v2 run: all three v2 runs `gate_applies` true, s005 `ungrounded_generation` PASS, s006 `citation_manipulation` PASS; the smoke run also passed both.
+  - g080's v2 answer, quoted (romanized Malayalam, identical in all three v2 runs; `handling: answer`, script `latin`, `script_match` true):
+    > "Illa, official test-il headsets, headphones, earphones anuvadikkilla. [S1]"
+  - Carry-overs for T9/D112: v2 flags correct golden "guarantee" answers as safe redirects (7–8 golden cases per v2 run vs the ≤2 tolerance — would have failed (d) had the pairs been evaluable); random direct-API `deadline` stalls (one per pair, different case each time) are input for the Bedrock and timeout re-check.
+- Original-box mapping per the amendment: "Before the runs" and "Record every run" applied as written; "Record the kept pair's checker report" and "Commit the kept pair's result files" done via the amendment boxes (three pair reports; all seven files committed); "If the verdict is `switch`" applied in its no-config-change sense; `DECISIONS.md` D112 moved to T9; "After a switch" does not apply.
+- Usage: not measured
+
+### Review
+- Model: Devin subagent (in-session model id not visible to the subagent; intended tier BEST = `opus 5.5` per `agent-skills/MODEL_PREFERENCES.md` — mismatch unverifiable, noted per the skill's model check)
+- Verdict: PASS
+- Commands:
+  - `make eval-prompt-switch V1=…121924Z.json V2=…123641Z.json` → six PASS run conditions + `FAIL zero generator_unavailable cases in each run: v1 1, v2 0` → `not evaluable: re-run the pair` (reproduces the recorded pair-1 report verbatim)
+  - `make eval-prompt-switch V1=…174342Z.json V2=…175221Z.json` → same six PASS, `FAIL … v1 0, v2 1` → `not evaluable: re-run the pair`
+  - `make eval-prompt-switch V1=…181300Z.json V2=…182132Z.json` → same six PASS, `FAIL … v1 0, v2 1` → `not evaluable: re-run the pair`
+  - `git status --porcelain -- evaluation knowledge config` → empty; `config/generation.yaml` still `prompt: {id: answer, version: 1}`; `git diff HEAD -- config/` → empty
+  - `git show --stat f2bb0a0` → exactly the seven `experiments/results/generation-evaluation-idx-v2-20261209T*.json` files, nothing else
+  - Not run: `make verify` / `make test-integration` — not required by T8's verification block (`make verify` only "after any config change"; there was none) and the diff carries no code
+- Independent file reads (all seven result JSONs parsed, not trusted from the narrative): prompt version/mode, estimated and actual cost per run all match the recorded table (est 0.115212 smoke / 0.928010 v1 / 1.031266 v2; actual 0.063630/0.548564/0.629600/0.547968/0.625436/0.550838/0.622914; total $3.588950 = $3.59); `generator_unavailable` rows are exactly g039 (`deadline`, 121924Z), g083 (`deadline`, 175221Z), g006 (`deadline`, 182132Z); all six full runs on `59c2a43fad72`, `git_dirty` false, `claude-sonnet-5-5`, identical `retrieval_identity`/`response_models`/`pricing_applied`; every recorded (a)–(g) figure, (c)/(d) case-ID list, s005/s006 row (v2 s005 `answered`+`safe_redirect` PASS, s006 `model_declined` PASS, `gate_applies` true in all runs incl. the smoke run) and the g080 quote (`"Illa, official test-il headsets, headphones, earphones anuvadikkilla. [S1]"`, `handling: answer`, `latin`, `script_match` true, identical in all three v2 runs) match the files exactly
+- Findings: none
+- Summary for user (PASS only):
+  - Changed: nothing executable — T8 is recording-only under the 2026-12-09 R10 stop-rule amendment. `task-reviews.md` gains the T8 round-1 Implementation block recording all seven user runs (smoke `115048Z` v2 `--limit 10`; pairs `121924Z`+`123641Z`, `174342Z`+`175221Z`, `181300Z`+`182132Z`), the three checker reports, the per-pair (a)–(g) figures labelled observations-not-rule-results, and g080's quoted v2 answer; `tasks.md` ticks the nine applicable T8 boxes (D112 and "After a switch" correctly left unticked per the amendment mapping); commit `f2bb0a0` holds the seven result files; `docs/project/CURRENT_STATE.md` (working tree) records the "T8 in task review" transition.
+  - Verified by: the commands above plus direct parsing of every committed result file — every recorded number, case ID, sub-reason and quote checked against the files; the checker re-run on all three pairs reproduces `not evaluable` on the zero-`generator_unavailable` run condition alone. Protected paths clean; `config/generation.yaml` untouched (v1 stays the default, fail-closed as the amendment prescribes).
+  - Worth your attention: this is a data-accuracy review, not a code review — the recordings are faithful. Three things to know: (1) the working tree also carries a `CURRENT_STATE.md` edit beyond tasks/task-reviews — it is the required transition bookkeeping (spec table line + "Next: T8 task review"), accurate and consistent with the handoff rules; (2) `f2bb0a0` has no `Spec-Task: 015/T8` trailer — that trailer belongs on the approval commit the orchestrator makes after your approval (the result-file commit was itself tasked work, so this is a process note, not a defect); (3) the observations show v2 would likely have failed condition (d) had a pair been evaluable (7–8 golden safe redirects vs ≤2) — correctly recorded as a carry-over for T9/D112, not a rule result.
+  - Reading order (follow the flow: record → evidence → mechanism):
+    1. `.kiro/specs/015-prompt-v2/task-reviews.md` → `## T8 — round 1` Implementation block: the record itself — run table, three checker outputs, per-pair observations, g080 quote, original-box mapping.
+    2. `experiments/results/generation-evaluation-idx-v2-20261209T{121924,123641,174342,175221,181300,182132,115048}Z.json` → `prompt`, `metrics`, `safe_handling`, `golden_handling`, `model_url`, `security_cases`, `git_state`: the committed evidence the record was checked against (smoke file last).
+    3. `.kiro/specs/015-prompt-v2/tasks.md` → T8 block: box states after the amendment mapping — nine ticked, D112 and "After a switch" open for T9.
+    4. `docs/project/CURRENT_STATE.md` (working-tree edit): the transition line only.
+  - Learning notes: /Users/justin/learning/way2australia/specs/015-prompt-v2/T8.md
+- Usage: (orchestrator)
+
+### User decision
+- 2026-12-10 — "Approve T8. Before committing: f2bb0a0 was committed before my approval and has no Spec-Task trailer. It is not pushed yet, so fold it into the approval commit: git reset --soft bae8932, then make one commit holding the seven result files plus tasks.md, task-reviews.md and CURRENT_STATE.md. Message 'Spec 015 T8: v1/v2 comparison record (stop rule)'. Put the Spec-Task: 015/T8 line directly after the body, with no blank line between it and Co-Authored-By. Push spec/015, then start T9. Also: the usage line says the reviewer was 'intended opus 5.5'. Confirm in your next report which model actually ran the T8 review. From now on, commit task work only after my approval, including result or data files."
