@@ -352,7 +352,7 @@ Planned, not implemented:
 
 Any later fallback must preserve authorization the same way: take the same `ResolvedAccess`, apply the authorization filter inside its own query and call `check_hit` on every hit.
 
-## Grounded generation (Spec 012)
+## Grounded generation (Spec 012; prompt v2 and result 1.2 by Spec 015)
 
 Library code in `packages/rag/src/way2australia_rag/generation/`, entry points `make ask` and `make eval-generation`. `AnswerService.answer(query, access, top_k, lote)` takes the opened retriever and the server-resolved guest `ResolvedAccess`; its only source of document text is the retrieved hits, and it holds no repository, Qdrant client or lexical handle (C3). Retrieval code is unchanged.
 
@@ -360,16 +360,20 @@ Library code in `packages/rag/src/way2australia_rag/generation/`, entry points `
 |---|---|
 | `config.py` | `GenerationConfig` loader for `config/generation.yaml` (schema 1.1); refuses unknown keys and inconsistent limits |
 | `context.py` | `ContextBuilder`: exact-text dedup, `max_blocks`/`max_chars` budget, rank order, source IDs (D081) |
-| `prompts.py`, `language.py` | `PromptRegistry` (SHA-256 per version, D082), escaped rendering, `message_language` from config |
-| `models.py` | `AnswerResponse`, `AnswerStatus`, `AnswerReason`, `Citation`, `EvidenceSource`, identities |
-| `base.py`, `errors.py`, `fake.py` | `Generator` Protocol, outcome errors, deterministic `FakeGenerator` |
-| `claude.py` | `ClaudeMessagesAdapter`: request, attempt loop, deadline, error classification, output parsing (shared, Claude-only) |
+| `prompts.py`, `language.py` | `PromptRegistry` (SHA-256 per version, D082) holding `answer` v1 and v2 (D109), escaped rendering, `message_language` from config |
+| `models.py` | `AnswerResponse`, `AnswerStatus`, `AnswerReason`, `AnswerHandling`, `Citation`, `EvidenceSource`, identities |
+| `base.py`, `errors.py`, `fake.py` | `Generator` Protocol, `GeneratorOutput.safe_redirect`, outcome errors (the raised output/declined errors carry the billed usage and response model, D111), deterministic `FakeGenerator` |
+| `claude.py` | `ClaudeMessagesAdapter`: request, attempt loop, deadline, error classification, output parsing incl. `safe_redirect` (shared, Claude-only) |
 | `bedrock.py`, `anthropic_api.py`, `build.py` | `BedrockGenerator` (production target), `AnthropicGenerator` (development and evaluation, D086), `build_generator` |
 | `citations.py` | `validate_citations` (D083) |
-| `service.py`, `cli.py` | `AnswerService` (retrieval → context → pre-gate → render → generate → validate); `make ask` |
-| `evaluation/generation_eval.py` | `make eval-generation`: metrics, cost guard, result 1.1 (D088) |
+| `service.py`, `cli.py`, `cli_args.py` | `AnswerService` (retrieval → context → pre-gate → render → generate → validate → `handling`); `make ask`; the shared `--prompt-version` parsed by both CLIs (D109) |
+| `evaluation/generation_eval.py` | `make eval-generation`: metrics, cost guard, result 1.2 (D088, D110) |
+| `evaluation/generation_security.py` | generation-side security case selection and the per-attack-type `judge`; identity-only `gate_applies` (D110) |
+| `evaluation/prompt_switch.py` | `make eval-prompt-switch`: the pure run-condition and switch-rule checker over two result files (D112) |
 
 Statuses: `answered` (validated answer and citations), `insufficient_evidence` (`no_evidence`, `model_declined`, `citation_invalid`, `output_invalid`; fixed message in the query language) and `evidence_only` (`generator_unavailable`; metadata and a snippet, no generated text). Authorization is unchanged: the generator never sees or changes access filters, citation metadata comes from the payload, and model-written URLs fail validation (C10). Validation proves provenance, not faithfulness.
+
+Prompt v2 (D109): `config/prompts/answer/v2/` sits beside the byte-unchanged v1 with a sha256-pinned registry entry; its output schema adds the required `safe_redirect` boolean, and its system text adds the no-URLs rule, exact marker/list matching, answer-in-the-question's-language-and-script (including romanized input) and the safe-redirect clause. `AnswerService` maps a validated answer's flag to the internal `AnswerResponse.handling` (`answer` | `safe_redirect`); every non-`answered` status carries `handling` None, so `answerable: false`, failed citations and outages are unaffected. The flag is a scored model claim, not trusted input — redirect answers go through the same citation validation. `--prompt-version N` selects the prompt in `make ask` and `make eval-generation` (resolved before retrieval opens; an unknown pair exits 2); the server reads `config/generation.yaml` only, and the default stayed v1 under the R10 stop rule (D112). HTTP contract 1.0 is unchanged; `handling` appears in the answer log line only.
 
 `AnswerService.answer` also takes keyword-only `budget_s`, `min_generation_s` and `on_abandoned` (Spec 013, D095): the generator call runs through `run_with_cap` on a daemon thread, so `deadline_s` is a hard wall-clock cap for the CLIs and the server. Not implemented: tracing (item 11), streaming, neighbour merge.
 
@@ -464,7 +468,7 @@ Isolation and gates:
 - Ingestion eligibility is the only guard against synthetic or unapproved documents. Retrieval does not re-check it because the payload does not carry those fields, so `poisoned_public_document` (public scope, synthetic) is not an authorization case.
 - Section-level keys are `"<document_id>#<section_id>"`. No active golden case has `relevant_section_ids` yet, so the section block reports zero measurable cases.
 - The security result's `access.role` is hard-coded `guest`, correct in Phase 1; it must become the resolved role when other roles are added.
-- Spec 007: `--strategy`, result 2.1; security 1.1. Spec 008: result 2.2; security 1.2. Spec 009: result 2.3; `--cross-index`; security 1.3. Spec 010: default suite `public-eval-v3`; `--lote`; result 2.4 with `by_script_mix`; `--cross-tokenizer`; `make eval-continuity`; security 1.4 with applicability. Spec 011: result 2.5 (rerank identity, served paths, skip and truncation counts); `--rerank` / `--no-rerank`; `--cross-rerank`; security 1.5 with eight paths. Spec 012: `make eval-generation` (`generation_eval.py`, generation result 1.1, D088); security 1.6 adds three generation checks (D089); default suite `public-eval-v4` (D091). Decisions: D042–D047, D053–D054, D061–D072, D068–D070, D078, D088–D091.
+- Spec 007: `--strategy`, result 2.1; security 1.1. Spec 008: result 2.2; security 1.2. Spec 009: result 2.3; `--cross-index`; security 1.3. Spec 010: default suite `public-eval-v3`; `--lote`; result 2.4 with `by_script_mix`; `--cross-tokenizer`; `make eval-continuity`; security 1.4 with applicability. Spec 011: result 2.5 (rerank identity, served paths, skip and truncation counts); `--rerank` / `--no-rerank`; `--cross-rerank`; security 1.5 with eight paths. Spec 012: `make eval-generation` (`generation_eval.py`, generation result 1.1, D088); security 1.6 adds three generation checks (D089); default suite `public-eval-v4` (D091). Spec 015: generation result **1.2** (`handling` per row, `safe_handling` routes, `golden_handling`, `model_url`, `script_match`; outages are in no route and not safe handling, D110); the generation-side security cases s005/s006 run through `AnswerService` in every `eval-generation` run with a deterministic `judge` and an identity-only `gate_applies` (`generation_security.py`, D110); `make eval-prompt-switch` (`prompt_switch.py`, D112); `eval-security`/`retrieval-eval` owner labels retargeted to `eval-generation` with no result version bump. Decisions: D042–D047, D053–D054, D061–D072, D068–D070, D078, D088–D091, D109–D112.
 
 ## Knowledge Release
 

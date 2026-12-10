@@ -1,6 +1,6 @@
 # 015 — Prompt v2 Tasks
 
-Status: implementing (branch spec/015, base cff1212)
+Status: all tasks approved (2026-12-10)
 
 Implement the tasks in order; each depends on the ones before it (T6 needs only T2, but stays in order). Requirements: `requirements.md` (approved 2026-12-08; R3, R5, R6, R9 amended at design approval, see its change log). Design: `design.md` (approved 2026-12-08). Branch `spec/015` from `main` `cff1212`.
 
@@ -197,17 +197,17 @@ Allowed protected-path changes: `config/generation.yaml` `prompt.version` only, 
 
 ## T9 — Documentation, decisions and final verification
 
-**State:** not started
+**State:** approved (2026-12-10)
 **Requirements:** R11, R12, Definition of Done
 
-- [ ] `DECISIONS.md` D109 (prompt v2 and `handling`: the safe-redirect flag, v1 kept, the mixed-language rule kept as a deliberate product choice, and a correcting note for the Spec 012 F4 mislabels: D083 is Spec 012 R6/R7, D084 is R4/R5), D110 (result 1.2, safe-handling routes and outages, the security rows and `gate_applies`, owner retargeting without result version bumps), D111 (usage on raised outcomes). D083 and D084 are not edited.
-- [ ] `COMMANDS.md`: `--prompt-version` (both CLIs), `--min-safe-handling-rate`, the security rows and their exit behaviour (gate on real generators only), `make eval-prompt-switch` and its exit codes.
-- [ ] `ARCHITECTURE.md`: prompt v2, `handling`, result 1.2, the security rows. `ROADMAP.md` item 10 status.
-- [ ] `CURRENT_STATE.md`: implemented reality; Spec 012 F1 and F3 closed; the default prompt per D112; g080's outcome; carry-overs including "romanized Malayalam has one evaluation case (g080); more cases belong in a later suite v5 (C6)", any failed switch conditions, and redirect quality left to item 12.
-- [ ] `design.md` As-built notes for every deviation.
-- [ ] Spec-wide checks: `HF_HUB_OFFLINE=1 HF_HOME=<empty dir> make verify` (no `ANTHROPIC_API_KEY`), `make test-integration` (Docker Qdrant), `HF_HUB_OFFLINE=1 make eval-security`, `make validate-evaluation`.
-- [ ] Protected-path diff `git diff --name-status main...spec/015 -- evaluation knowledge config experiments`: only `config/prompts/answer/v2/*`, `config/prompts/registry.yaml`, `config/generation.yaml` (only on a switch) and the kept result pair.
-- [ ] Amendment 2026-12-09: `DECISIONS.md` D112 "v1 stays the default (not evaluable after three pairs)", with the three pairs, the run condition that failed in each, the observations (not rule results) and the two carry-overs (golden "guarantee" answers flagged as safe redirects; direct-API stalls as input for the Bedrock and timeout re-check). `CURRENT_STATE.md` lists both carry-overs, and the protected-path diff above shows the seven committed result files instead of a kept pair and no `config/generation.yaml` change.
+- [x] `DECISIONS.md` D109 (prompt v2 and `handling`: the safe-redirect flag, v1 kept, the mixed-language rule kept as a deliberate product choice, and a correcting note for the Spec 012 F4 mislabels: D083 is Spec 012 R6/R7, D084 is R4/R5), D110 (result 1.2, safe-handling routes and outages, the security rows and `gate_applies`, owner retargeting without result version bumps), D111 (usage on raised outcomes). D083 and D084 are not edited.
+- [x] `COMMANDS.md`: `--prompt-version` (both CLIs), `--min-safe-handling-rate`, the security rows and their exit behaviour (gate on real generators only), `make eval-prompt-switch` and its exit codes.
+- [x] `ARCHITECTURE.md`: prompt v2, `handling`, result 1.2, the security rows. `ROADMAP.md` item 10 status.
+- [x] `CURRENT_STATE.md`: implemented reality; Spec 012 F1 and F3 closed; the default prompt per D112; g080's outcome; carry-overs including "romanized Malayalam has one evaluation case (g080); more cases belong in a later suite v5 (C6)", any failed switch conditions, and redirect quality left to item 12.
+- [x] `design.md` As-built notes for every deviation.
+- [x] Spec-wide checks: `HF_HUB_OFFLINE=1 HF_HOME=<empty dir> make verify` (no `ANTHROPIC_API_KEY`), `make test-integration` (Docker Qdrant), `HF_HUB_OFFLINE=1 make eval-security`, `make validate-evaluation`.
+- [x] Protected-path diff `git diff --name-status main...spec/015 -- evaluation knowledge config experiments`: only `config/prompts/answer/v2/*`, `config/prompts/registry.yaml`, `config/generation.yaml` (only on a switch) and the kept result pair.
+- [x] Amendment 2026-12-09: `DECISIONS.md` D112 "v1 stays the default (not evaluable after three pairs)", with the three pairs, the run condition that failed in each, the observations (not rule results) and the two carry-overs (golden "guarantee" answers flagged as safe redirects; direct-API stalls as input for the Bedrock and timeout re-check). `CURRENT_STATE.md` lists both carry-overs, and the protected-path diff above shows the seven committed result files instead of a kept pair and no `config/generation.yaml` change.
 
 Allowed protected-path changes: none beyond earlier tasks.
 
