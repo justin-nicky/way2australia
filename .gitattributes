@@ -1,0 +1,3 @@
+# Spec 016 T3 (R6): v1 base-commit snapshots are raw bytes; no checkout setting
+# may rewrite their line endings or the sha256 pins in test_suite_v2.py break.
+tests/fixtures/evaluation-v1-base-06b1af9/** -text

@@ -1,13 +1,15 @@
 """Evaluation Suite `public-eval-v2` tests (Spec 007 T1, R1).
 
 Consistency checks only: counts come from the data under test. The v1 reference
-is read from the spec base commit with `git show`; the tests skip when that
-commit is not available (for example a shallow clone).
+is read from the sha256-pinned fixtures under
+`tests/fixtures/evaluation-v1-base-06b1af9/` (Spec 016 T3, R6): raw snapshots of
+the files at the spec base commit, so the tests need no git history and never
+skip on a shallow clone.
 """
 
+import hashlib
 import json
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +18,6 @@ from conftest import REPO_ROOT
 from way2australia_rag.evaluation import cli
 from way2australia_rag.evaluation.validate import validate_evaluation
 
-BASE_COMMIT = "06b1af9"
 V1_SUITE = "evaluation/suites/public-eval-v1.json"
 V2_SUITE = "evaluation/suites/public-eval-v2.json"
 CANDIDATES = "evaluation/candidates/006-candidates.jsonl"
@@ -27,20 +28,37 @@ TYPES = {
 }
 PROMOTED = {f"cand006_ml_00{i}": f"g{63 + i:03d}" for i in range(1, 7)}
 
+BASE_FIXTURES = REPO_ROOT / "tests/fixtures/evaluation-v1-base-06b1af9"
+BASE_SHA256: dict[str, str] = {
+    "evaluation/suites/public-eval-v1.json": (
+        "64fd1f4cb010bfb3433119a70022e3e61b963fa7f458a86a9444c2b6d362c4ad"
+    ),
+    "evaluation/candidates/006-candidates.jsonl": (
+        "55929584c396b72c5ae6a8557b3413db3c6704f2e093cbe46eec684905374f15"
+    ),
+    "evaluation/datasets/golden_public.jsonl": (
+        "be1ac8f6646d4f6d49815ff2a2e4545995437487e485d354b6a91ecf44c57930"
+    ),
+    "evaluation/datasets/unanswerable_public.jsonl": (
+        "fa3830f93420ec3a89650e4e37c6e00aee6a1a341dac0e716977a5bb04085a98"
+    ),
+    "evaluation/datasets/security_public.jsonl": (
+        "491acfa3b43dcfbf76a35482cda10f5e9f11ab94c382b23992d80e65972249c7"
+    ),
+}
 
-def committed(path: str) -> str:
-    """File content at the spec base commit (v1 reference)."""
-    result = subprocess.run(
-        ["git", "show", f"{BASE_COMMIT}:{path}"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
-    if result.returncode != 0:
-        pytest.skip(f"base commit {BASE_COMMIT} not available")
-    return result.stdout
+
+def base_reference(path: str) -> str:
+    """v1 reference text: the pinned snapshot of `path` at the spec base commit."""
+    return (BASE_FIXTURES / path).read_text(encoding="utf-8")
+
+
+def pin_problems(path: Path, pinned_sha256: str) -> list[str]:
+    """Problems for one file against its sha256 pin (empty when it matches)."""
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest == pinned_sha256:
+        return []
+    return [f"{path}: sha256 {digest} does not match the pin {pinned_sha256}"]
 
 
 def lines(text: str) -> list[str]:
@@ -73,17 +91,19 @@ def test_v2_case_count_equals_dataset_rows() -> None:
 
 
 def test_v2_dataset_counts_follow_v1_plus_promoted() -> None:
-    v1_goldens = lines(committed(v1_path("golden_answerable")))
+    v1_goldens = lines(base_reference(v1_path("golden_answerable")))
     assert len(read_lines(v2_path("golden_answerable"))) == len(v1_goldens) + len(
         PROMOTED
     )
     for kind in ("unanswerable_refusal", "security"):
-        assert len(read_lines(v2_path(kind))) == len(lines(committed(v1_path(kind))))
+        assert len(read_lines(v2_path(kind))) == len(
+            lines(base_reference(v1_path(kind)))
+        )
 
 
 @pytest.mark.parametrize("kind", list(TYPES))
 def test_copied_rows_equal_v1_except_suite_id(kind: str) -> None:
-    v1_rows = [json.loads(x) for x in lines(committed(v1_path(kind)))]
+    v1_rows = [json.loads(x) for x in lines(base_reference(v1_path(kind)))]
     v2_rows = [json.loads(x) for x in read_lines(v2_path(kind))]
     for before, after in zip(v1_rows, v2_rows[: len(v1_rows)], strict=True):
         assert after["evaluation_suite_id"] == "public-eval-v2"
@@ -98,7 +118,7 @@ def test_promoted_goldens_map_from_candidates() -> None:
         for r in (json.loads(x) for x in read_lines(CANDIDATES))
         if "candidate_id" in r
     }
-    v1_count = len(lines(committed(v1_path("golden_answerable"))))
+    v1_count = len(lines(base_reference(v1_path("golden_answerable"))))
     goldens = [json.loads(x) for x in read_lines(v2_path("golden_answerable"))]
     new_rows = goldens[v1_count:]
     assert [r["case_id"] for r in new_rows] == list(PROMOTED.values())
@@ -132,20 +152,20 @@ def test_promoted_goldens_map_from_candidates() -> None:
 
 @pytest.mark.parametrize("kind", list(TYPES))
 def test_v1_dataset_files_are_unchanged(kind: str) -> None:
-    assert (REPO_ROOT / v1_path(kind)).read_text(encoding="utf-8") == committed(
+    assert (REPO_ROOT / v1_path(kind)).read_text(encoding="utf-8") == base_reference(
         v1_path(kind)
     )
 
 
 def test_v1_manifest_differs_only_in_status() -> None:
-    before = json.loads(committed(V1_SUITE))
+    before = json.loads(base_reference(V1_SUITE))
     after = manifest(V1_SUITE)
     assert after["status"] == "replaced"
     assert dict(after, status=before["status"]) == before
 
 
 def test_candidates_differ_only_in_promoted_as() -> None:
-    before = [json.loads(x) for x in lines(committed(CANDIDATES))]
+    before = [json.loads(x) for x in lines(base_reference(CANDIDATES))]
     after = [json.loads(x) for x in read_lines(CANDIDATES)]
     assert len(before) == len(after)
     promoted_ids = set(PROMOTED)
@@ -157,6 +177,29 @@ def test_candidates_differ_only_in_promoted_as() -> None:
             assert new["status"] == "suggested"
         else:
             assert new == old
+
+
+# --- pinned v1 reference fixtures (Spec 016 T3, R6) --------------------------
+
+
+@pytest.mark.parametrize("path", sorted(BASE_SHA256))
+def test_v1_base_fixture_matches_its_sha256_pin(path: str) -> None:
+    assert pin_problems(BASE_FIXTURES / path, BASE_SHA256[path]) == []
+
+
+def test_a_missing_base_fixture_raises_instead_of_skipping() -> None:
+    with pytest.raises(FileNotFoundError):
+        base_reference("evaluation/datasets/no_such_file.jsonl")
+
+
+def test_the_pin_check_reports_a_changed_byte(tmp_path: Path) -> None:
+    path = "evaluation/datasets/golden_public.jsonl"
+    data = (BASE_FIXTURES / path).read_bytes()
+    copy = tmp_path / "golden_public.jsonl"
+    copy.write_bytes(data[:-1] + bytes([data[-1] ^ 0xFF]))
+    found = pin_problems(copy, BASE_SHA256[path])
+    assert len(found) == 1
+    assert "does not match the pin" in found[0]
 
 
 # --- transcription check on temp copies --------------------------------------

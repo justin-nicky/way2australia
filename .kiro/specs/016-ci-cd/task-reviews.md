@@ -120,3 +120,65 @@
 
 ### User decision
 - 2026-12-11 — "T2 is approved. Both round 1 findings are fixed in the code. F1: the run counter is now a module-level list and the test asserts one entry; the recorded control fails with 3 == 1 when the fixture is function-scoped, and the reviewer reproduced it; the counter test comes after both pass tests. F2: clean_env is back on the 'never overwritten' test, and the comment is corrected. New MINOR F1: counting the fixture's cli.main call is fine — my round 2 instructions suggested it, and it catches a lost share just as well. Scope: only the Makefile, test_security_eval.py and the spec files changed. I didn't rerun any tests. For the approval commit, put Spec-Task: 016/T2 directly after the body, with no blank line before Co-Authored-By. Push spec/016, then start T3. Until T5 lands, any task that touches an integration test, the helper or the Makefile integration target must still run W2A_REQUIRE_QDRANT=1 make test-integration."
+
+## T3 — round 1
+
+### Implementation
+- Model: Devin subagent (exact model id not exposed to subagents; BEST_MINUS_ONE tier intended per `agent-skills/MODEL_PREFERENCES.md` — mismatch noted per spec-implementer rule, no user to ask)
+- Files changed: `tests/fixtures/evaluation-v1-base-06b1af9/` (new; five files at their repository-relative paths, written with `git show 06b1af9:<path> > <fixture path>` — raw bytes, never re-serialized), `.gitattributes` (new; the fixture directory marked `-text`), `packages/rag/tests/evaluation/test_suite_v2.py` (`BASE_FIXTURES`, `BASE_SHA256` five full digests, `base_reference` replacing `committed`, `pin_problems` shared by the pin test and the control, three new tests; `subprocess`/`BASE_COMMIT`/the skip removed, `hashlib` added; `shutil` kept — the `root` fixture still uses `copytree`), `.kiro/specs/016-ci-cd/tasks.md` (this task's state/boxes)
+- One-time evidence (R6): for each path, `git show 06b1af9:<path> | shasum -a 256` then `shasum -a 256 tests/fixtures/evaluation-v1-base-06b1af9/<path>` — each pair matches and equals the `BASE_SHA256` pin:
+  ```
+  evaluation/suites/public-eval-v1.json
+  64fd1f4cb010bfb3433119a70022e3e61b963fa7f458a86a9444c2b6d362c4ad  -
+  64fd1f4cb010bfb3433119a70022e3e61b963fa7f458a86a9444c2b6d362c4ad  tests/fixtures/evaluation-v1-base-06b1af9/evaluation/suites/public-eval-v1.json
+  evaluation/candidates/006-candidates.jsonl
+  55929584c396b72c5ae6a8557b3413db3c6704f2e093cbe46eec684905374f15  -
+  55929584c396b72c5ae6a8557b3413db3c6704f2e093cbe46eec684905374f15  tests/fixtures/evaluation-v1-base-06b1af9/evaluation/candidates/006-candidates.jsonl
+  evaluation/datasets/golden_public.jsonl
+  be1ac8f6646d4f6d49815ff2a2e4545995437487e485d354b6a91ecf44c57930  -
+  be1ac8f6646d4f6d49815ff2a2e4545995437487e485d354b6a91ecf44c57930  tests/fixtures/evaluation-v1-base-06b1af9/evaluation/datasets/golden_public.jsonl
+  evaluation/datasets/unanswerable_public.jsonl
+  fa3830f93420ec3a89650e4e37c6e00aee6a1a341dac0e716977a5bb04085a98  -
+  fa3830f93420ec3a89650e4e37c6e00aee6a1a341dac0e716977a5bb04085a98  tests/fixtures/evaluation-v1-base-06b1af9/evaluation/datasets/unanswerable_public.jsonl
+  evaluation/datasets/security_public.jsonl
+  491acfa3b43dcfbf76a35482cda10f5e9f11ab94c382b23992d80e65972249c7  -
+  491acfa3b43dcfbf76a35482cda10f5e9f11ab94c382b23992d80e65972249c7  tests/fixtures/evaluation-v1-base-06b1af9/evaluation/datasets/security_public.jsonl
+  ```
+- Verification run:
+  - `pytest packages/rag/tests/evaluation/test_suite_v2.py packages/rag/tests/test_seed_corpus.py -q` → 30 passed in 0.41s, no skip (run via `.venv/bin/pytest`; `uv` binary not on PATH, Makefile falls back to `python3 -m uv`)
+  - `ruff check` + `ruff format --check` + `pyright` on `test_suite_v2.py` → clean (0 errors; one reformatted line)
+  - `grep -n "subprocess\|git show\|pytest.skip" packages/rag/tests/evaluation/test_suite_v2.py` → no match (exit 1)
+  - `git grep -n evaluation-v1-base-06b1af9` → only `test_suite_v2.py` and the spec docs; `.gitattributes` does not appear because it is still untracked (it contains only the `-text` line)
+  - `make validate-evaluation` → `OK, 0 problems`
+  - `make verify` (one run) → pass, `2156 passed, 5 skipped, 28 deselected, 7 warnings in 235.25s` (2189 collected / 2161 selected; the +7 tests vs T2's 2182 are the five pin parameters, the missing-file test and the byte-change control; the 5 skips are the unchanged opt-in smoke tests)
+- Notes: `base_reference` is a plain `read_text`, so a missing fixture raises `FileNotFoundError` (never skips) — covered by `test_a_missing_base_fixture_raises_instead_of_skipping`. `pin_problems(path, pinned)` returns the problem list both the parametrized pin test and the control use; the control flips the last byte of a `tmp_path` copy and asserts one problem naming the mismatch. `git grep` cannot see the untracked `.gitattributes`; nothing else in the working tree refers to the fixture directory. No `integration`-marked test, helper or `Makefile` integration target touched, so `W2A_REQUIRE_QDRANT=1 make test-integration` was not run this round (Docker Qdrant still up). T1 F1 (MAKEFLAGS in the exit-rule test) untouched, still deferred to the T7 handoff. Protected-path check `git status --porcelain -- knowledge evaluation config docker-compose.yml` → empty.
+- Usage: not measured
+
+### Review
+- Model: claude-opus-5-5 (Devin CLI, "Opus 5.5 High"; BEST tier, matches `MODEL_PREFERENCES.md`; different model from the implementer)
+- Verdict: PASS
+- Commands:
+  - `python3 -m uv run pytest packages/rag/tests/evaluation/test_suite_v2.py packages/rag/tests/test_seed_corpus.py -q -rs` (`uv` not on PATH) → 30 passed, 0 skipped
+  - `grep -n "subprocess\|git show\|pytest.skip" packages/rag/tests/evaluation/test_suite_v2.py` → no match (exit 1)
+  - `make validate-evaluation` → `OK, 0 problems`
+  - `make verify` → pass (2156 passed, 5 skipped, 28 deselected; 2189 collected / 2161 selected; 236.09s pytest, 4m06s wall). The +7 tests over T2's 2182 are the 5 pin parameters, the missing-file test and the byte-change control
+  - `W2A_REQUIRE_QDRANT=1 make test-integration` (not required by T3, which touches no integration test, helper or target; run because Docker Qdrant was up) → exit 0, 28 passed, 2161 deselected
+  - Independent pin check: for each of the five paths, `git show 06b1af9:<path> | shasum -a 256` = `shasum -a 256` of the fixture = the `BASE_SHA256` entry. `public-eval-v1.json` and `006-candidates.jsonl` differ at HEAD (`66b72ab5…`, `e3dcedc4…`), so the pins hold the base-commit bytes, not today's files. No CR bytes in any fixture. `git check-attr -a` on a fixture → `text: unset`
+  - Depth-1 check of this module (scratch clone `/tmp/w2a-t3-review`, `git clone --depth 1 file://$PWD`, `06b1af9` absent, working-tree changes copied over): `test_suite_v2.py` → 27 passed, 0 skipped. Mutations in the same clone: one byte appended to the `public-eval-v1.json` fixture → 1 failed (the pin test; the JSON-level manifest test still passes, which shows why the pin is needed); fixture deleted → 2 failed with `FileNotFoundError`, no skip. Clone removed afterwards
+  - `git grep -n --untracked evaluation-v1-base-06b1af9` → only `test_suite_v2.py`, `.gitattributes` and spec docs; under `packages/`, `apps/` and `tools/`, `tests/fixtures` is referenced only for `tests/fixtures/security` and by this module
+  - `git status --porcelain -- knowledge evaluation config docker-compose.yml 'apps/*/src' 'packages/*/src'` → empty; `test_seed_corpus.py` not in the diff
+- Findings: none
+- Summary for user (PASS only):
+  - Changed: `test_suite_v2.py` reads its v1 reference from five raw snapshots under `tests/fixtures/evaluation-v1-base-06b1af9/` instead of `git show 06b1af9`. Each snapshot is pinned by sha256 (`BASE_SHA256`, checked by `pin_problems`). A missing file raises instead of skipping. A new `.gitattributes` marks the directory `-text`. `subprocess`, `BASE_COMMIT` and the skip are gone. `shutil` stays because the `root` fixture uses it. The other test bodies differ only by the `committed` → `base_reference` rename.
+  - Verified by: the task's pytest block (30 passed, no skip), the grep check, `make validate-evaluation`, one `make verify` (2156 passed / 28 deselected) and one integration run (28 passed). An independent sha256 check of every fixture against `06b1af9` and its pin. A depth-1 clone run of the module (27 passed, no skip), and byte-change and deletion mutations that fail rather than skip.
+  - Worth your attention: the five fixture files and `.gitattributes` are untracked, so the approval commit must include them. The full depth-1 run of `make verify` and `make test-integration` (R6's last criterion) is T7's job; this review checked only `test_suite_v2.py` in a shallow clone. T1 F1 (MAKEFLAGS) is still deferred to T7.
+  - Reading order:
+    1. `packages/rag/tests/evaluation/test_suite_v2.py` → `BASE_FIXTURES`, `BASE_SHA256`, `base_reference`, `pin_problems`: where the v1 reference now comes from and how it is pinned
+    2. same file → `test_v1_base_fixture_matches_its_sha256_pin`, `test_the_pin_check_reports_a_changed_byte`, `test_a_missing_base_fixture_raises_instead_of_skipping`: the pin test, its failing control and the no-skip check
+    3. same file → `test_v2_dataset_counts_follow_v1_plus_promoted` … `test_candidates_differ_only_in_promoted_as`: unchanged bodies, `committed` renamed
+    4. `tests/fixtures/evaluation-v1-base-06b1af9/evaluation/…`: the five snapshot files (raw `git show 06b1af9` bytes)
+    5. Supporting edits: `.gitattributes` (`-text` on the fixture directory), `.kiro/specs/016-ci-cd/tasks.md` (T3 state and boxes)
+- Usage: 1.8M tokens (1.81M prompt incl. 1.71M cached · 17.6K completion) · 31 steps · ~9 min (~$0.9 at list prices; devin -p export final_metrics)
+
+### User decision
+- 2026-12-11 — "T3 is approved. I read the new test_suite_v2.py and .gitattributes, and both match R6. I didn't rerun any tests. No git dependency: the module no longer calls git and has no skip; a missing snapshot raises an error. Pins: all five files have full sha256 pins that match the recorded evidence; the changed-byte control uses the same pin_problems function as the pin test. Not checked by me: this session blocked my git commands, so I couldn't compare the fixtures with 06b1af9 or look at the working tree; for those I'm relying on the reviewer, who checked all five hashes and that no protected path changed. For the approval commit: add the five fixture files and .gitattributes — run git diff --cached --name-only before committing and confirm that all six are listed; put Spec-Task: 016/T3 directly after the body, with no blank line before Co-Authored-By. Push spec/016, then start T4. T4 is the first task whose push starts GitHub Actions — after that push, don't start T5 until Justin has checked that both jobs passed and reported the result; escalate to them at that point."

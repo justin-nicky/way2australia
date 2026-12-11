@@ -61,15 +61,15 @@ Allowed protected-path changes: none.
 
 ## T3 — v1 reference fixtures for `test_suite_v2.py`
 
-**State:** not started
+**State:** approved (2026-12-11)
 **Requirements:** R6
 
-- [ ] Create `tests/fixtures/evaluation-v1-base-06b1af9/` with the five files at their repository-relative paths, each written by `git show 06b1af9:<path> > <fixture path>` (raw bytes; never re-serialized): `evaluation/suites/public-eval-v1.json`, `evaluation/candidates/006-candidates.jsonl`, `evaluation/datasets/golden_public.jsonl`, `evaluation/datasets/unanswerable_public.jsonl`, `evaluation/datasets/security_public.jsonl`.
-- [ ] `.gitattributes`: `tests/fixtures/evaluation-v1-base-06b1af9/** -text`.
-- [ ] One-time evidence in `task-reviews.md`: for each path, the output of `git show 06b1af9:<path> | shasum -a 256` and of `shasum -a 256 tests/fixtures/evaluation-v1-base-06b1af9/<path>`; the two match each other and the pin.
-- [ ] `test_suite_v2.py`: `BASE_FIXTURES`, `BASE_SHA256` (five full digests), `base_reference(path)` replacing `committed` (reads the fixture; raises on a missing file, never skips); a parametrized pin test; no `subprocess`/`git`; docstring updated; every other test body unchanged apart from the rename.
-- [ ] Control: a test that copies one fixture to `tmp_path`, changes one byte and shows the pin check reports a mismatch (the check is a small function the pin test and the control share).
-- [ ] Tests: nothing outside `test_suite_v2.py` refers to the fixture directory (`git grep -n evaluation-v1-base-06b1af9` lists only that module, `.gitattributes` and docs); `test_seed_corpus.py` passes unchanged.
+- [x] Create `tests/fixtures/evaluation-v1-base-06b1af9/` with the five files at their repository-relative paths, each written by `git show 06b1af9:<path> > <fixture path>` (raw bytes; never re-serialized): `evaluation/suites/public-eval-v1.json`, `evaluation/candidates/006-candidates.jsonl`, `evaluation/datasets/golden_public.jsonl`, `evaluation/datasets/unanswerable_public.jsonl`, `evaluation/datasets/security_public.jsonl`.
+- [x] `.gitattributes`: `tests/fixtures/evaluation-v1-base-06b1af9/** -text`.
+- [x] One-time evidence in `task-reviews.md`: for each path, the output of `git show 06b1af9:<path> | shasum -a 256` and of `shasum -a 256 tests/fixtures/evaluation-v1-base-06b1af9/<path>`; the two match each other and the pin.
+- [x] `test_suite_v2.py`: `BASE_FIXTURES`, `BASE_SHA256` (five full digests), `base_reference(path)` replacing `committed` (reads the fixture; raises on a missing file, never skips); a parametrized pin test; no `subprocess`/`git`; docstring updated; every other test body unchanged apart from the rename.
+- [x] Control: a test that copies one fixture to `tmp_path`, changes one byte and shows the pin check reports a mismatch (the check is a small function the pin test and the control share).
+- [x] Tests: nothing outside `test_suite_v2.py` refers to the fixture directory (`git grep -n evaluation-v1-base-06b1af9` lists only that module, `.gitattributes` and docs); `test_seed_corpus.py` passes unchanged.
 
 Allowed protected-path changes: none (the fixtures live under `tests/fixtures/`, not `evaluation/`).
 
