@@ -20,15 +20,15 @@ Rules for every task:
 
 ## T1 — Required-Qdrant mode
 
-**State:** not started
+**State:** approved (2026-12-11)
 **Requirements:** R4
 
-- [ ] `packages/rag/tests/live_qdrant.py`: `REQUIRE_VARIABLE`, `qdrant_required()` (exact value `"1"` only) and `ensure_live_qdrant(client, url)` per design (reachable → client; unreachable → close, then `pytest.skip` with today's reason text, or `pytest.fail(..., pytrace=False)` naming the URL and `W2A_REQUIRE_QDRANT` when required).
-- [ ] The four integration files (`ingestion/test_store_integration.py`, `ingestion/test_recursive_integration.py`, `retrieval/test_retrieval_integration.py`, `evaluation/test_security_integration.py`) replace their `try / except / skip` block with `ensure_live_qdrant`; client construction, timeouts, scope and every test body unchanged.
-- [ ] `Makefile`: `INTEGRATION_ARGS ?=`; `test-integration` passes it to pytest and maps exit 5 to 0 only when `W2A_REQUIRE_QDRANT` is not `1`.
-- [ ] `packages/rag/tests/test_live_qdrant.py` (unmarked, no Qdrant; unreachable URL on a freshly freed local port, 1 s timeout): (a) flag `1` → `pytest.fail.Exception`, message names URL and variable, not `Skipped`; (b) unset → `Skipped` with the existing reason text; (c) `true` and `0` → `Skipped`; (d) a generated one-test file run through `subprocess` pytest with the flag set exits 1 with an error/failure and no "skipped" in the summary; control: the same run without the flag exits 0 with "1 skipped".
-- [ ] `packages/rag/tests/test_integration_exit_rule.py` (unmarked): `make test-integration INTEGRATION_ARGS="-k w2a_no_such_test"` exits non-zero with `W2A_REQUIRE_QDRANT=1` and 0 without it.
-- [ ] Observed once and recorded: with Qdrant stopped, `W2A_REQUIRE_QDRANT=1 make test-integration` exits non-zero with errors on the Qdrant-using tests (paste the summary line).
+- [x] `packages/rag/tests/live_qdrant.py`: `REQUIRE_VARIABLE`, `qdrant_required()` (exact value `"1"` only) and `ensure_live_qdrant(client, url)` per design (reachable → client; unreachable → close, then `pytest.skip` with today's reason text, or `pytest.fail(..., pytrace=False)` naming the URL and `W2A_REQUIRE_QDRANT` when required).
+- [x] The four integration files (`ingestion/test_store_integration.py`, `ingestion/test_recursive_integration.py`, `retrieval/test_retrieval_integration.py`, `evaluation/test_security_integration.py`) replace their `try / except / skip` block with `ensure_live_qdrant`; client construction, timeouts, scope and every test body unchanged.
+- [x] `Makefile`: `INTEGRATION_ARGS ?=`; `test-integration` passes it to pytest and maps exit 5 to 0 only when `W2A_REQUIRE_QDRANT` is not `1`.
+- [x] `packages/rag/tests/test_live_qdrant.py` (unmarked, no Qdrant; unreachable URL on a freshly freed local port, 1 s timeout): (a) flag `1` → `pytest.fail.Exception`, message names URL and variable, not `Skipped`; (b) unset → `Skipped` with the existing reason text; (c) `true` and `0` → `Skipped`; (d) a generated one-test file run through `subprocess` pytest with the flag set exits 1 with an error/failure and no "skipped" in the summary; control: the same run without the flag exits 0 with "1 skipped".
+- [x] `packages/rag/tests/test_integration_exit_rule.py` (unmarked): `make test-integration INTEGRATION_ARGS="-k w2a_no_such_test"` exits non-zero with `W2A_REQUIRE_QDRANT=1` and 0 without it.
+- [x] Observed once and recorded: with Qdrant stopped, `W2A_REQUIRE_QDRANT=1 make test-integration` exits non-zero with errors on the Qdrant-using tests (paste the summary line).
 
 Allowed protected-path changes: none.
 

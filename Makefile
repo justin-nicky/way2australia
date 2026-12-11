@@ -7,6 +7,9 @@ PYTHON_TARGETS ?= apps packages tests scripts tools
 UV_HTTP_TIMEOUT ?= 300
 API_HOST ?= 127.0.0.1
 API_PORT ?= 8000
+# Extra pytest arguments for `make test-integration` (e.g. -k to force an empty
+# collection when checking the exit rule).
+INTEGRATION_ARGS ?=
 
 .PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity
 
@@ -45,7 +48,8 @@ test-unit:
 	$(UV_ENV) $(UV) run pytest -m "not integration"
 
 test-integration:
-	$(UV_ENV) $(UV) run pytest -m integration; code=$$?; if [ $$code -eq 5 ]; then exit 0; else exit $$code; fi
+	$(UV_ENV) $(UV) run pytest -m integration $(INTEGRATION_ARGS); code=$$?; \
+	if [ $$code -eq 5 ] && [ "$$W2A_REQUIRE_QDRANT" != "1" ]; then exit 0; else exit $$code; fi
 
 skills-sync:
 	$(UV_ENV) $(UV) run python scripts/sync_agent_skills.py

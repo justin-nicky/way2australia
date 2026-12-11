@@ -6,6 +6,7 @@ from collections.abc import Iterator
 
 import pytest
 from conftest import REPO_ROOT
+from live_qdrant import ensure_live_qdrant
 from qdrant_client import QdrantClient, models
 from test_store import make_settings  # type: ignore[import-not-found]
 from way2australia_rag.ingestion.chunker_build import build_chunker, chunk_token_cap
@@ -35,14 +36,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture(scope="module")
 def live_client() -> Iterator[QdrantClient]:
     client = QdrantClient(url=QDRANT_URL, timeout=5)
-    try:
-        client.get_collections()
-    except Exception as error:
-        client.close()
-        pytest.skip(
-            f"Qdrant is not reachable at {QDRANT_URL} "
-            f"({type(error).__name__}); run `docker compose up -d qdrant`"
-        )
+    client = ensure_live_qdrant(client, QDRANT_URL)
     yield client
     client.close()
 
