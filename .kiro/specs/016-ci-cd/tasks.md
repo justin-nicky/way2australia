@@ -2,7 +2,7 @@
 
 Status: implementing (branch spec/016, base f9c9958)
 
-Implement the tasks in order; each depends on the ones before it (T1–T3 are independent of each other but stay in order; T4's contract test needs the T1 `Makefile` variable; T6 records the runs from the T4 and T5 approval pushes). Requirements: `requirements.md` (approved 2026-12-10; R5 and R7 amended at design approval, see its change log). Design: `design.md` (approved 2026-12-10). Branch `spec/016` from `main` (base recorded by the orchestrator).
+Implement the tasks in order; each depends on the ones before it (T1–T3 are independent of each other but stay in order; T4's contract test needs the T1 `Makefile` variable; T6 records the runs from the T4 and T5 approval pushes). Requirements: `requirements.md` (approved 2026-12-10; R5 and R7 amended at design approval, see its change log). Design: `design.md` (approved 2026-12-10; `HF_HOME` mechanism and contract rule 7 amended 2026-12-11 for T4, see the requirements change log). Branch `spec/016` from `main` (base recorded by the orchestrator).
 
 Rules for every task:
 - **Protected paths.** `knowledge/`, `evaluation/`, `config/` and `docker-compose.yml` never change. Every task checks `git status --porcelain -- knowledge evaluation config docker-compose.yml` and the reviewer confirms it is empty.
@@ -82,16 +82,19 @@ Allowed protected-path changes: none (the fixtures live under `tests/fixtures/`,
 
 ## T4 — Workflow, model-free check and contract test
 
-**State:** not started
+**State:** approved (2026-12-11)
 **Requirements:** R1, R2, R3, R5, R7
 
-- [ ] Resolve each action's current release tag to a commit SHA with `git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>` (`^{}` for annotated tags): `actions/checkout`, `astral-sh/setup-uv`, `actions/cache`. Record tags and SHAs in `task-reviews.md`.
-- [ ] `tools/ci/check_model_free_env.py` per design (`importlib.util.find_spec` on `torch`, `sentence_transformers`; exit 1 naming the importable ones, else 0; never imports them).
-- [ ] `.github/workflows/ci.yml` per design: triggers, concurrency, `permissions: contents: read`, workflow env (`HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`, `UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache`, `UV_PYTHON_INSTALL_DIR`, `PYRIGHT_PYTHON_CACHE_DIR`), per-job `HF_HOME` under `runner.temp`; jobs `verify` (ubuntu-24.04, 25 min) and `integration` (ubuntu-24.04, 15 min, Qdrant `v1.19.2` service with the compose health command); shared steps (checkout depth 1 with `persist-credentials: false`; setup-uv `version: "0.13.0"`, `enable-cache: true`, `cache-dependency-glob: uv.lock`, `cache-local-path: ${{ github.workspace }}/.uv-cache`; `actions/cache` for `.uv-python`; `mkdir -p "$HF_HOME"`; `make setup`); verify steps (pyright cache, "No model extras", `make verify`, `make validate-evaluation`, `make eval-security EVAL_ARGS="--output ${{ runner.temp }}/security.json"`); integration step `make test-integration` with `W2A_REQUIRE_QDRANT: "1"`. Every `uses:` pinned to a SHA with the tag comment.
-- [ ] `tests/test_ci_workflow.py`: `load_workflow` (maps the YAML 1.1 `True` key to `on`) and `workflow_problems(text, compose_image, makefile_text)` checking design rules 1–11; the real workflow gives no problem; one failing control per rule (11 at least, rule 11 with its three controls: differing `cache-local-path`, missing `UV_CACHE_DIR`, a `Makefile` text with another default).
-- [ ] Tests of `check_model_free_env.main()` with `find_spec` monkeypatched: present → 1 and the name in the message; absent → 0.
-- [ ] Local equivalents of the jobs, recorded: `uv run python tools/ci/check_model_free_env.py` after `make setup` → 0 (if the local venv has the extras, run it in a scratch environment or after `make setup`, and say which); `HF_HOME=<empty dir> HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 make eval-security EVAL_ARGS="--output <scratch>/security.json"` → PASS; the same environment for `make validate-evaluation` → OK.
-- [ ] If `actionlint` is available locally, run it on the workflow and record the output; if not, say so (not required).
+- [x] Resolve each action's current release tag to a commit SHA with `git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>` (`^{}` for annotated tags): `actions/checkout`, `astral-sh/setup-uv`, `actions/cache`. Record tags and SHAs in `task-reviews.md`.
+- [x] `tools/ci/check_model_free_env.py` per design (`importlib.util.find_spec` on `torch`, `sentence_transformers`; exit 1 naming the importable ones, else 0; never imports them).
+- [x] `.github/workflows/ci.yml` per design: triggers, concurrency, `permissions: contents: read`, workflow env (`HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE`, `UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache`, `UV_PYTHON_INSTALL_DIR`, `PYRIGHT_PYTHON_CACHE_DIR`), no `HF_HOME` in workflow-level or job-level `env` (no `runner.` there); jobs `verify` (ubuntu-24.04, 25 min) and `integration` (ubuntu-24.04, 15 min, Qdrant `v1.19.2` service with the compose health command); shared steps (checkout depth 1 with `persist-credentials: false`; setup-uv `version: "0.13.0"`, `enable-cache: true`, `cache-dependency-glob: uv.lock`, `cache-local-path: ${{ github.workspace }}/.uv-cache`; `actions/cache` for `.uv-python`; the "Empty HF cache" step running `mkdir -p "$RUNNER_TEMP/hf-empty"` then `echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"`; `make setup`); verify steps (pyright cache, "No model extras", `make verify`, `make validate-evaluation`, `make eval-security EVAL_ARGS="--output ${{ runner.temp }}/security.json"`); integration step `make test-integration` with `W2A_REQUIRE_QDRANT: "1"`. Every `uses:` pinned to a SHA with the tag comment.
+- [x] `tests/test_ci_workflow.py`: `load_workflow` (maps the YAML 1.1 `True` key to `on`) and `workflow_problems(text, compose_image, makefile_text)` checking design rules 1–11; the real workflow gives no problem; one failing control per rule (11 at least, rule 11 with its three controls: differing `cache-local-path`, missing `UV_CACHE_DIR`, a `Makefile` text with another default).
+- [x] Tests of `check_model_free_env.main()` with `find_spec` monkeypatched: present → 1 and the name in the message; absent → 0.
+- [x] Local equivalents of the jobs, recorded: `uv run python tools/ci/check_model_free_env.py` after `make setup` → 0 (if the local venv has the extras, run it in a scratch environment or after `make setup`, and say which); `HF_HOME=<empty dir> HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 make eval-security EVAL_ARGS="--output <scratch>/security.json"` → PASS; the same environment for `make validate-evaluation` → OK.
+- [x] If `actionlint` is available locally, run it on the workflow and record the output; if not, say so (not required).
+- [x] Contract rule 7 as amended (2026-12-11): each job has the "Empty HF cache" step (`mkdir -p "$RUNNER_TEMP/hf-empty"` and `echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"`) before its first `make` step, and no workflow-level or job-level `env` value contains `runner.`; failing controls: the step removed from a job, the step moved after `make setup`, and a job-level `HF_HOME: ${{ runner.temp }}/hf-empty`.
+- [x] Review round 1 F2 failing controls: `W2A_REQUIRE_QDRANT: "0"` on the integration step fails rule 9; the "Empty HF cache" step without its `echo "HF_HOME=…" >> "$GITHUB_ENV"` line fails rule 7.
+- [x] One recorded `actionlint` run through Docker, required regardless of a local binary: `docker run --rm -v "$PWD/.github:/repo/.github:ro" rhysd/actionlint:<tag> .github/workflows/ci.yml` → exit 0, no error; the image tag and the output go in `task-reviews.md`. actionlint is not part of `make verify`.
 
 **Handoff:** `ci.yml` first lands on GitHub with T4's approval push. After that push, the orchestrator asks the user to check that run's result (both jobs) before T5 starts, so a broken workflow re-opens T4 early. The user's report of that run is also T6's cold run.
 
@@ -101,6 +104,7 @@ Allowed protected-path changes: none.
 
 - `uv run pytest tests/test_ci_workflow.py -q`
 - the local job equivalents above (recorded)
+- the Docker `actionlint` run above → no error (recorded)
 - `make verify` once
 
 ## T5 — Skills and `WORKFLOW.md`: integration tests in the local loop

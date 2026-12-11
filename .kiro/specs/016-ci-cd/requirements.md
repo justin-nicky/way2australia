@@ -1,6 +1,6 @@
 # 016 — CI/CD Requirements
 
-Status: approved (2026-12-10)
+Status: approved (2026-12-11)
 
 ## Goal
 
@@ -202,3 +202,4 @@ The repository describes what CI does and the real run is recorded.
 <!-- Approved amendments only, one dated line each:
 - YYYY-MM-DD — <R#/T#>: <what changed and why>. Re-opened <T#>. -->
 - 2026-12-10 — R5, R7 (design approval clarification, before tasks): the uv cache location is explicit (workflow `UV_CACHE_DIR` and setup-uv `cache-local-path` both `.uv-cache`, matching the `Makefile` default), a contract-test rule checks the match, and the cold/warm record includes the setup-uv cache-hit line. No task re-opened (tasks not yet written).
+- 2026-12-11 — R2, R3, R7 / T4 (T4 task review round 1, F1 BLOCKING SPEC_DEFECT and F2; approved by Justin): GitHub does not allow the `runner` context in `jobs.<job_id>.env`, so the design's job-level `HF_HOME: ${{ runner.temp }}/hf-empty` is removed; in both jobs the "Empty HF cache" step runs `mkdir -p "$RUNNER_TEMP/hf-empty"` and `echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"` before `make setup`. Contract rule 7 now checks that each job has that step before its first `make` step and that no workflow-level or job-level `env` uses `runner.`, each with a failing control. T4 also adds the F2 failing controls (`W2A_REQUIRE_QDRANT`, `HF_HOME`) and one recorded actionlint run through Docker (`rhysd/actionlint`), kept out of `make verify`. Re-opened T4 (boxes 3 and 4 unticked; three boxes added).

@@ -1,0 +1,103 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "spec/**", "chore/**"]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+  UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/.uv-python
+  PYRIGHT_PYTHON_CACHE_DIR: ${{ github.workspace }}/.pyright-cache
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.0"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          cache-local-path: ${{ github.workspace }}/.uv-cache
+      - name: Cache managed Python
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .uv-python
+          key: uv-python-${{ runner.os }}-${{ hashFiles('.python-version') }}
+      - name: Empty HF cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/hf-empty"
+          echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"
+      - name: Install
+        run: make setup
+      - name: Cache pyright runtime
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .pyright-cache
+          key: pyright-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+      - name: No model extras
+        run: uv run python tools/ci/check_model_free_env.py
+      - name: Verify
+        run: make verify
+      - name: Validate evaluation
+        run: make validate-evaluation
+      - name: Security evaluation
+        run: make eval-security EVAL_ARGS="--output ${{ runner.temp }}/security.json"
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.19.2
+        ports:
+          - 6333:6333
+        options: >-
+          --health-cmd "bash -lc ': > /dev/tcp/127.0.0.1/6333'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.0"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          cache-local-path: ${{ github.workspace }}/.uv-cache
+      - name: Cache managed Python
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .uv-python
+          key: uv-python-${{ runner.os }}-${{ hashFiles('.python-version') }}
+      - name: Empty HF cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/hf-empty"
+          echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"
+      - name: Install
+        run: make setup
+      - name: Integration tests
+        run: make test-integration
+        env:
+          W2A_REQUIRE_QDRANT: "1"

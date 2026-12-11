@@ -1,6 +1,6 @@
 # 016 — CI/CD Design
 
-Status: approved (2026-12-10)
+Status: approved (2026-12-11)
 
 ## Design summary
 
@@ -74,14 +74,21 @@ env:
   PYRIGHT_PYTHON_CACHE_DIR: ${{ github.workspace }}/.pyright-cache
 ```
 
-`HF_HOME` is set per job to `${{ runner.temp }}/hf-empty`, created empty by the first step (`mkdir -p`), never cached.
+`HF_HOME` is not set in the workflow-level or any job-level `env`: GitHub does not allow the `runner` context in `jobs.<job_id>.env` (amended 2026-12-11, T4 review round 1 F1). Instead, in both jobs, the "Empty HF cache" step runs before `make setup`:
+
+```bash
+mkdir -p "$RUNNER_TEMP/hf-empty"
+echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"
+```
+
+so every later step of the job sees `HF_HOME` pointing at that empty directory. It is never cached.
 
 Shared steps of both jobs (duplicated in each job; no composite action, to keep the file self-contained and the contract test simple):
 
 1. `actions/checkout` (default depth 1, `persist-credentials: false`).
 2. `astral-sh/setup-uv` with a pinned `version: "0.13.0"` (the version used locally on 2026-12-10, inside the `uv_build>=0.9.0,<0.14.0` bound), `enable-cache: true`, `cache-dependency-glob: uv.lock`, and `cache-local-path: ${{ github.workspace }}/.uv-cache`. The uv cache location is explicit in two places that must agree (design approval clarification, 2026-12-10): the workflow-level `UV_CACHE_DIR` (which `make` keeps, because the `Makefile`'s `UV_CACHE_DIR ?= $(CURDIR)/.uv-cache` lets the environment win) and setup-uv's `cache-local-path` (the directory the action saves and restores). Both name `${{ github.workspace }}/.uv-cache`, the `Makefile` default for a checkout at the workspace root, so `make`, uv and the action's cache use one directory. Contract rule 11 checks this. The action's post step prunes the cache for CI.
 3. `actions/cache` for `.uv-python`, key `uv-python-${{ runner.os }}-${{ hashFiles('.python-version') }}`.
-4. `mkdir -p "$HF_HOME"`.
+4. "Empty HF cache": the two lines above (`mkdir -p "$RUNNER_TEMP/hf-empty"`, then `echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"`).
 5. `make setup`.
 
 Job `verify` (`runs-on: ubuntu-24.04`, `timeout-minutes: 25`):
@@ -214,13 +221,15 @@ Rules checked (each returns a named problem; the real file must give none):
 4. Jobs are exactly `verify` and `integration`; neither has `needs`; each `runs-on` is a named image (not ending `-latest`); each has `timeout-minutes`.
 5. Every `uses:` matches `owner/repo@<40 hex>`.
 6. The raw text has no `secrets.`, no `ANTHROPIC_API_KEY`, `AWS_`, `HF_TOKEN`, and no forbidden make target from R1 (`ask`, `eval-generation`, `eval-retrieval`, `ingest`, `index-lexical`, `api`, `setup-bge-m3`, `setup-anthropic`, `setup-bedrock`), matched as `make <target>` word-bounded.
-7. Hub offline: `HF_HUB_OFFLINE == "1"` and `TRANSFORMERS_OFFLINE == "1"` in effect for both jobs (workflow or job env), and each job sets `HF_HOME`.
+7. Hub offline: `HF_HUB_OFFLINE == "1"` and `TRANSFORMERS_OFFLINE == "1"` in effect for both jobs (workflow or job env). Each job has the "Empty HF cache" step, whose `run` contains `mkdir -p "$RUNNER_TEMP/hf-empty"` and `echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"`, before its first step whose `run` contains `make `. No value in the workflow-level `env` or in any job's `env` contains `runner.` (GitHub rejects the `runner` context there). Controls (amended 2026-12-11): the step removed from a job, and the step moved after `make setup`, each fail; a job-level `HF_HOME: ${{ runner.temp }}/hf-empty` fails; the step without its `echo "HF_HOME=…" >> "$GITHUB_ENV"` line fails.
 8. Verify job: its `run` steps contain, in this order, `make setup`, `check_model_free_env.py`, `make verify`, `make validate-evaluation`, `make eval-security`.
 9. Integration job: service image equals the `docker-compose.yml` `services.qdrant.image`; a health option is present; the `make test-integration` step has `W2A_REQUIRE_QDRANT: "1"` in its env (step or job).
 10. No HF cache: no `actions/cache` `path` mentions `huggingface` or `HF_HOME`.
 11. uv cache location: the workflow-level `env.UV_CACHE_DIR` equals `${{ github.workspace }}/.uv-cache`; in each job the setup-uv step has `enable-cache: true` and `cache-local-path` equal to that same string; and the `Makefile` still contains `UV_CACHE_DIR ?= $(CURDIR)/.uv-cache` (read from the file), so its default and the cached directory name the same `.uv-cache` under the checkout. Controls: a differing `cache-local-path`, a missing `UV_CACHE_DIR`, and a `Makefile` text with another default each fail.
 
-Controls: one test per rule mutates the real workflow's parsed form (or text) to break exactly that rule and asserts the problem is reported. The test reads `docker-compose.yml` for the image tag. No network, no Docker.
+Controls: one test per rule mutates the real workflow's parsed form (or text) to break exactly that rule and asserts the problem is reported (rules 7 and 11 have the several controls listed with them; rule 9 also has a control with `W2A_REQUIRE_QDRANT: "0"` on the integration step, T4 review round 1 F2). The test reads `docker-compose.yml` for the image tag. No network, no Docker.
+
+The contract test cannot see what GitHub itself rejects (for example a context used where it is not allowed). T4 therefore records one `actionlint` run on the workflow through Docker (`rhysd/actionlint` image, pinned tag recorded), which must report no error. It is a recorded check only: it is not part of `make verify` (amended 2026-12-11).
 
 The same module tests `check_model_free_env.main()` with `importlib.util.find_spec` monkeypatched (present → 1 and the module name in the message; absent → 0).
 
