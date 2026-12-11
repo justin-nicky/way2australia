@@ -63,7 +63,7 @@ validate-knowledge:
 validate-evaluation:
 	$(UV_ENV) $(UV) run python -m way2australia_rag.evaluation.cli validate --repo-root $(CURDIR)
 
-verify: lint typecheck skills-check validate-knowledge validate-evaluation test
+verify: lint typecheck skills-check validate-knowledge validate-evaluation test-unit
 
 # Index approved public knowledge into Qdrant. Extra options go in INGEST_ARGS,
 # e.g. make ingest INGEST_ARGS="--embedder fake".

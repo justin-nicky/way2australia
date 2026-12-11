@@ -41,15 +41,15 @@ Allowed protected-path changes: none.
 
 ## T2 — `make verify` scope and the shared security CLI run
 
-**State:** not started
+**State:** approved (2026-12-11)
 **Requirements:** R8
 
-- [ ] Before any edit, record the `make verify` wall time on the development machine (`time make verify`; this is the task's first verify run).
-- [ ] `Makefile`: `verify: lint typecheck skills-check validate-knowledge validate-evaluation test-unit`; `test` unchanged.
-- [ ] `packages/rag/tests/evaluation/test_security_eval.py`: a module-scoped `pass_run` fixture (design "Shared security CLI run": `pytest.MonkeyPatch.context()` applying the `clean_env` settings, `apply_hub_offline_empty_cache` and the lexical-path spy; `tmp_path_factory`; `contextlib.redirect_stdout`) used by `test_cli_pass_writes_a_result_and_exits_zero` and `test_cli_lexical_file_is_removed_after_a_pass`; every current assertion kept, including the "never overwritten" exit-2 call. `test_cli_clause_less_lexical_store_exits_one_naming_strategies` keeps its own run.
-- [ ] Test: the shared fixture runs the CLI once (a counter on the spied `build_security_index` call shows one run for the two tests).
-- [ ] `tests/test_verify_budget_hook.py` passes unchanged (the hook still counts `make verify` and `make test`).
-- [ ] After the edits, record `time make verify` again (second and last verify run) and the collected/deselected counts; both times go in `task-reviews.md` as observations.
+- [x] Before any edit, record the `make verify` wall time on the development machine (`time make verify`; this is the task's first verify run).
+- [x] `Makefile`: `verify: lint typecheck skills-check validate-knowledge validate-evaluation test-unit`; `test` unchanged.
+- [x] `packages/rag/tests/evaluation/test_security_eval.py`: a module-scoped `pass_run` fixture (design "Shared security CLI run": `pytest.MonkeyPatch.context()` applying the `clean_env` settings, `apply_hub_offline_empty_cache` and the lexical-path spy; `tmp_path_factory`; `contextlib.redirect_stdout`) used by `test_cli_pass_writes_a_result_and_exits_zero` and `test_cli_lexical_file_is_removed_after_a_pass`; every current assertion kept, including the "never overwritten" exit-2 call. `test_cli_clause_less_lexical_store_exits_one_naming_strategies` keeps its own run.
+- [x] Test: the shared fixture runs the CLI once (a counter on the spied `build_security_index` call shows one run for the two tests).
+- [x] `tests/test_verify_budget_hook.py` passes unchanged (the hook still counts `make verify` and `make test`).
+- [x] After the edits, record `time make verify` again (second and last verify run) and the collected/deselected counts; both times go in `task-reviews.md` as observations.
 
 Allowed protected-path changes: none.
 
