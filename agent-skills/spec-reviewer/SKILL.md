@@ -31,7 +31,7 @@ Input: `<NNN-spec>` with `tasks.md` `Status: all tasks approved (…)`. Otherwis
 - **Scope drift across the spec:** next-spec work, unapproved Phase 2, speculative abstractions, unrecorded spec edits (MAJOR).
 - **Architecture and security:** package boundaries, authorization (including fallbacks), secrets, fixture isolation, retrieved-content trust.
 - **Protected data:** `git diff --stat main...spec/<NNN> -- evaluation/ knowledge/ config/`; any change no task requires is BLOCKING.
-- **Whole-spec checks:** run `make verify` and any spec-level command from the Definition of Done; record exact commands, results and collected counts.
+- **Whole-spec checks:** run `make verify` and `W2A_REQUIRE_QDRANT=1 make test-integration` (Docker Qdrant up; `make verify` no longer runs integration-marked tests), plus any spec-level command from the Definition of Done; record exact commands, results and collected counts.
 - **Patterns in `task-reviews.md`:** repeated findings, escalations, models used, token usage.
 
 Severity: BLOCKING (requirement, DoD, security or protected-data failure) · MAJOR · MINOR. Classify each as `IMPLEMENTATION` or `SPEC_DEFECT`. You never fix code.

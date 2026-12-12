@@ -109,15 +109,15 @@ Allowed protected-path changes: none.
 
 ## T5 — Skills and `WORKFLOW.md`: integration tests in the local loop
 
-**State:** not started
+**State:** approved (2026-12-12)
 **Requirements:** R9
 
-- [ ] `agent-skills/spec-implementer/SKILL.md`: run `W2A_REQUIRE_QDRANT=1 make test-integration` (Docker Qdrant up) once per round when the task touches Qdrant, indexing, retrieval, the lexical store or serving code (`ingestion/`, `retrieval/`, `lexical/`, `rerank/`, `serving/`, `apps/api/`, their tests, the integration helper or the `Makefile` integration target); record command, result and collected count. Replace the "exits 0 when nothing is collected" note with the flag rule (without the flag an empty collection still exits 0; with it, non-zero). `make verify` no longer includes integration-marked tests.
-- [ ] `agent-skills/task-reviewer/SKILL.md`: the same rule for the review run.
-- [ ] `agent-skills/spec-reviewer/SKILL.md`: whole-spec checks are `make verify` **and** `W2A_REQUIRE_QDRANT=1 make test-integration`.
-- [ ] Any other skill text that says `make verify` runs the integration tests is corrected (search `agent-skills/` for `test-integration` and `integration`).
-- [ ] `docs/project/WORKFLOW.md`: the same rule; the handoff template line (`make verify → pass (N tests, M collected integration)`) gains the separate `make test-integration` result; CI runs both jobs on every push to `main`, `spec/**`, `chore/**` and on pull requests into `main`.
-- [ ] `make skills-sync`, then `make skills-check` passes.
+- [x] `agent-skills/spec-implementer/SKILL.md`: run `W2A_REQUIRE_QDRANT=1 make test-integration` (Docker Qdrant up) once per round when the task touches Qdrant, indexing, retrieval, the lexical store or serving code (`ingestion/`, `retrieval/`, `lexical/`, `rerank/`, `serving/`, `apps/api/`, their tests, the integration helper or the `Makefile` integration target); record command, result and collected count. Replace the "exits 0 when nothing is collected" note with the flag rule (without the flag an empty collection still exits 0; with it, non-zero). `make verify` no longer includes integration-marked tests.
+- [x] `agent-skills/task-reviewer/SKILL.md`: the same rule for the review run.
+- [x] `agent-skills/spec-reviewer/SKILL.md`: whole-spec checks are `make verify` **and** `W2A_REQUIRE_QDRANT=1 make test-integration`.
+- [x] Any other skill text that says `make verify` runs the integration tests is corrected (search `agent-skills/` for `test-integration` and `integration`).
+- [x] `docs/project/WORKFLOW.md`: the same rule; the handoff template line (`make verify → pass (N tests, M collected integration)`) gains the separate `make test-integration` result; CI runs both jobs on every push to `main`, `spec/**`, `chore/**` and on pull requests into `main`.
+- [x] `make skills-sync`, then `make skills-check` passes.
 
 Allowed protected-path changes: none.
 
