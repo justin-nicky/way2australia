@@ -127,14 +127,14 @@ Rounds count implementer runs for a task. The automatic limit counts consecutive
 ### Implementation
 - Model: <model id>
 - Files changed: <paths>
-- Verification run: `make verify` → pass (N tests)
+- Verification run: `make verify` → pass (N tests); `W2A_REQUIRE_QDRANT=1 make test-integration` → pass (M collected) when the task requires it
 - Notes: <decisions, deviations, open questions>
 - Usage: (orchestrator) (orchestrator fills on Cursor: `n/a (Cursor) · <tool uses> tool uses · <duration>` — tool uses from subagent transcript; duration from embedded `<timestamp>` values in that transcript, or start-to-next-subagent-start in the same parent chat, or `n/a (Cursor)` when no end timestamp exists)
 
 ### Review
 - Model: <model id>
 - Verdict: PASS | FAIL
-- Commands: `make verify` → pass (N tests, M collected integration); `<task check>` → pass
+- Commands: `make verify` → pass (N tests); `W2A_REQUIRE_QDRANT=1 make test-integration` → pass (M collected) when the task requires it; `<task check>` → pass
 - Findings: F1 [MAJOR, IMPLEMENTATION, R5] <what> → <expected fix> (none on PASS)
 - Summary for user (PASS only):
   - Changed: ...
@@ -225,6 +225,8 @@ Do not edit Kiro's `tasks.meta.json`. It is keyed by exact task text, so avoid r
 - authorization filters;
 - citation validation.
 
+`make verify` no longer runs integration-marked tests, so they stay in the local loop by rule: when a task touches Qdrant, indexing, retrieval, the lexical store or serving code (`ingestion/`, `retrieval/`, `lexical/`, `rerank/`, `serving/`, `apps/api/`, their tests, the integration helper or the `Makefile` integration target), implementer and task-reviewer each run `W2A_REQUIRE_QDRANT=1 make test-integration` once per round against the local Docker Qdrant (`docker compose up -d qdrant`) and record the command, result and collected count.
+
 ### RAG evaluation
 - Recall@5;
 - MRR;
@@ -235,7 +237,7 @@ Do not edit Kiro's `tasks.meta.json`. It is keyed by exact task text, so avoid r
 - later generation metrics.
 
 ### CI
-CI should strongly gate deterministic failures.
+CI should strongly gate deterministic failures. `ci.yml` runs two jobs on every push to `main`, `spec/**` and `chore/**` and on pull requests into `main`: `verify` (`make verify`, `make validate-evaluation`, `make eval-security`) and `integration` (`W2A_REQUIRE_QDRANT=1 make test-integration` against a Qdrant service container).
 
 Stochastic/LLM-judge metrics should normally be warnings/reporting unless an active spec explicitly defines a stable gate.
 

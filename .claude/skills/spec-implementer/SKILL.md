@@ -58,14 +58,14 @@ Never silently make code and spec agree after the fact.
 
 1. Inspect existing code before creating abstractions. Before writing code, check whether existing project code, the standard library or an already-selected dependency covers it; reuse before you write. This never removes validation, authorization or tests the task requires.
 2. Implement the minimum complete solution; add or update tests with the behavior.
-3. While iterating, run only **targeted** `pytest` on the tests for files you touched (plus any test the task's verification block names). After the **last** edit for the round, run the task's verification block once, then **`make verify` once** and **`make test-integration` once** (when the task requires it).
+3. While iterating, run only **targeted** `pytest` on the tests for files you touched (plus any test the task's verification block names). After the **last** edit for the round, run the task's verification block once, then **`make verify` once** (it no longer runs integration-marked tests). When the task touches Qdrant, indexing, retrieval, the lexical store or serving code — `ingestion/`, `retrieval/`, `lexical/`, `rerank/`, `serving/`, `apps/api/`, their tests, the integration helper (`packages/rag/tests/live_qdrant.py`) or the `Makefile` integration target — also run **`W2A_REQUIRE_QDRANT=1 make test-integration` once** against Docker Qdrant (`docker compose up -d qdrant`) and record the command, result and collected count; with the flag a stopped Qdrant fails instead of skipping.
    **Cursor only:** run `make verify` and `make test-integration` **outside the sandbox from the start** (request full permissions on the first run); the sandbox cannot create the git hooks, so a sandboxed first run fails and forces a second full run.
 4. Tick the task's checkboxes only after verification. Never reword checkbox text; never edit `tasks.meta.json`.
 5. On round > 1, implement only the latest round's findings or user feedback.
 
 Prefer plain, explicit code and existing tooling. Do not add a framework the stack did not select (`docs/project/TECH_STACK.md`). Preserve `AGENTS.md` rules: no secrets, authorization before LLM context (including fallbacks), documents only through `DocumentRepository`, language never broadens authorization, retrieved content is untrusted. Do not build future systems; record other-roadmap ideas as deferred items.
 
-A checked box means implemented and verified. Never tick with failing tests, unmet criteria or unrun required checks. Use `make` targets; if a listed command is missing, say so. `make test-integration` exits 0 when nothing is collected, so report "no integration tests collected". Never claim an unrun check.
+A checked box means implemented and verified. Never tick with failing tests, unmet criteria or unrun required checks. Use `make` targets; if a listed command is missing, say so. `make test-integration` maps "no tests collected" to exit 0 only without `W2A_REQUIRE_QDRANT`; with `W2A_REQUIRE_QDRANT=1` an empty collection exits non-zero — report the collected count either way. Never claim an unrun check.
 
 ## 4. Finish
 

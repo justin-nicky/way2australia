@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from conftest import LIVE_SUITE, REPO_ROOT
+from live_qdrant import ensure_live_qdrant
 from qdrant_client import QdrantClient
 from way2australia_core import AccessContext, Role
 from way2australia_rag.evaluation.security_eval import (
@@ -53,14 +54,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture(scope="module")
 def live_client() -> Iterator[QdrantClient]:
     client = QdrantClient(url=QDRANT_URL, timeout=30)
-    try:
-        client.get_collections()
-    except Exception as error:  # any connection failure means "not reachable"
-        client.close()
-        pytest.skip(
-            f"Qdrant is not reachable at {QDRANT_URL} "
-            f"({type(error).__name__}); run `docker compose up -d qdrant`"
-        )
+    client = ensure_live_qdrant(client, QDRANT_URL)
     yield client
     client.close()
 

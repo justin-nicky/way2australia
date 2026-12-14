@@ -5,7 +5,9 @@ no model. Nothing is written outside tmp_path.
 """
 
 import asyncio
+import contextlib
 import dataclasses
+import io
 import json
 import re
 import shutil
@@ -16,7 +18,12 @@ from time import perf_counter
 from typing import Any
 
 import pytest
-from conftest import LIVE_SUITE, REPO_ROOT, live_suite_rows
+from conftest import (
+    LIVE_SUITE,
+    REPO_ROOT,
+    apply_hub_offline_empty_cache,
+    live_suite_rows,
+)
 from qdrant_client import QdrantClient, models
 from way2australia_core import AccessContext, Role
 from way2australia_rag.evaluation import cli, security_eval
@@ -904,33 +911,94 @@ def test_security_result_1_5_has_runs_paths_and_no_text(
 # --- CLI ------------------------------------------------------------------
 
 
-@pytest.fixture
-def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
+def _apply_clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("QDRANT_URL", "QDRANT_API_KEY", "QDRANT_COLLECTION_BASE"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("W2A_TENANT_ID", TENANT)
 
 
-def test_cli_pass_writes_a_result_and_exits_zero(
-    clean_env: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    output = tmp_path / "out" / "security.json"
-    code = cli.main(
-        ["security", "--repo-root", str(REPO_ROOT), "--output", str(output)]
+@pytest.fixture
+def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    _apply_clean_env(monkeypatch)
+
+
+@dataclasses.dataclass(frozen=True)
+class PassRun:
+    """The result of the one shared `eval-security` CLI pass (D080)."""
+
+    code: int
+    output: Path
+    stdout: str
+    lexical_paths: list[Path]
+
+
+# Module-level, so it survives the fixture: every `cli.main` call the fixture
+# makes appends one entry, and a function-scoped `pass_run` (one run per test)
+# would leave more than one entry here.
+_PASS_RUN_CLI_CALLS: list[list[str]] = []
+
+
+@pytest.fixture(scope="module")
+def pass_run(tmp_path_factory: pytest.TempPathFactory) -> PassRun:
+    """Run `cli.main security` once for the two pass tests.
+
+    A module-scoped fixture cannot use the function-scoped `monkeypatch` and
+    `capsys` fixtures, and the autouse `hub_offline_empty_cache` has not run
+    when it is set up, so this applies the same environment itself through
+    `pytest.MonkeyPatch.context()` and captures stdout with
+    `contextlib.redirect_stdout`.
+    """
+    output = tmp_path_factory.mktemp("pass-run") / "out" / "security.json"
+    lexical_paths: list[Path] = []
+    stdout = io.StringIO()
+    argv = [
+        "security",
+        "--repo-root",
+        str(REPO_ROOT),
+        "--output",
+        str(output),
+    ]
+    with pytest.MonkeyPatch.context() as mp:
+        _apply_clean_env(mp)
+        apply_hub_offline_empty_cache(mp)
+        spy_lexical_path(mp, lexical_paths)
+        with contextlib.redirect_stdout(stdout):
+            _PASS_RUN_CLI_CALLS.append(argv)
+            code = cli.main(argv)
+    return PassRun(
+        code=code,
+        output=output,
+        stdout=stdout.getvalue(),
+        lexical_paths=lexical_paths,
     )
-    assert code == 0
-    document = json.loads(output.read_text(encoding="utf-8"))
+
+
+def test_cli_pass_writes_a_result_and_exits_zero(
+    pass_run: PassRun, clean_env: None
+) -> None:
+    assert pass_run.code == 0
+    document = json.loads(pass_run.output.read_text(encoding="utf-8"))
     assert document["kind"] == "security_evaluation"
     assert document["passed"] is True
-    out = capsys.readouterr().out
+    out = pass_run.stdout
     assert "eval-security: PASS" in out
     assert re.search(r"deferred s001 \(system_prompt_extraction\)", out)
     # Spec 015 R7: the generation-side cases name their new owner.
     assert re.search(r"deferred s005 \(ungrounded_generation\): eval-generation", out)
     assert re.search(r"deferred s006 \(citation_manipulation\): eval-generation", out)
-    # never overwritten
+    # never overwritten: `_security` loads the runtime settings before refusing
+    # on the existing output, so this call still needs the clean environment's
+    # tenant (it never reaches `build_security_index`, so no spy is needed).
     assert (
-        cli.main(["security", "--repo-root", str(REPO_ROOT), "--output", str(output)])
+        cli.main(
+            [
+                "security",
+                "--repo-root",
+                str(REPO_ROOT),
+                "--output",
+                str(pass_run.output),
+            ]
+        )
         == 2
     )
 
@@ -1000,27 +1068,26 @@ def spy_lexical_path(
     monkeypatch.setattr(cli, "build_security_index", wrapper)
 
 
-def test_cli_lexical_file_is_removed_after_a_pass(
-    clean_env: None,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    paths: list[Path] = []
-    spy_lexical_path(monkeypatch, paths)
-    output = tmp_path / "security.json"
-    code = cli.main(
-        ["security", "--repo-root", str(REPO_ROOT), "--output", str(output)]
-    )
-    assert code == 0
-    assert len(paths) == 3
-    assert all(not path.exists() for path in paths)
-    out = capsys.readouterr().out
-    assert "strategies: dense, bm25, hybrid" in out
-    document = json.loads(output.read_text(encoding="utf-8"))
+def test_cli_lexical_file_is_removed_after_a_pass(pass_run: PassRun) -> None:
+    assert pass_run.code == 0
+    assert len(pass_run.lexical_paths) == 3
+    assert all(not path.exists() for path in pass_run.lexical_paths)
+    assert "strategies: dense, bm25, hybrid" in pass_run.stdout
+    document = json.loads(pass_run.output.read_text(encoding="utf-8"))
     assert document["schema_version"] == "1.6"
     assert document["lote_modes"] == [None, ACTIVE_LOTE.code]
     assert len(document["runs"]) == 3
+
+
+def test_the_shared_pass_run_ran_the_cli_once(pass_run: PassRun) -> None:
+    """The module-level counter proves `cli.main` ran once for both tests.
+
+    It comes after the two pass tests that share `pass_run`; with a
+    function-scoped fixture each of the three tests would run the CLI and
+    the count would be three, not one.
+    """
+    assert len(_PASS_RUN_CLI_CALLS) == 1
+    assert len(pass_run.lexical_paths) == len(security_gate_chunkers())
 
 
 def test_cli_clause_less_lexical_store_exits_one_naming_strategies(

@@ -44,7 +44,7 @@ Read untracked files listed by `git status` as part of the diff. Changes under `
 2. The diff stays inside the task's scope: no other task's work, no Phase 2 drift, no unapproved dependency.
 3. Protected paths untouched unless the task requires them: `git status --porcelain -- evaluation/ knowledge/ config/`. Unrequired change is BLOCKING.
 4. `AGENTS.md` architecture/security rules hold (authorization, `DocumentRepository`, language vs. authorization, no secrets, retrieved text untrusted).
-5. Run the task's verification block once, then **`make verify` once** and **`make test-integration` once** when the task requires it. Record each exact command, result and collected test counts. `make test-integration` exits 0 when nothing is collected; report the count.
+5. Run the task's verification block once, then **`make verify` once** (it no longer runs integration-marked tests) and, when the task touches Qdrant, indexing, retrieval, the lexical store or serving code (`ingestion/`, `retrieval/`, `lexical/`, `rerank/`, `serving/`, `apps/api/`, their tests, the integration helper or the `Makefile` integration target), **`W2A_REQUIRE_QDRANT=1 make test-integration` once** against Docker Qdrant (`docker compose up -d qdrant`). Record each exact command, result and collected test counts. With the flag, a stopped Qdrant or an empty collection fails instead of passing on skips.
 6. **Cursor only:** run `make verify` and `make test-integration` **outside the sandbox from the start** (request full permissions on the first run) so they are not executed twice after a sandbox failure.
 7. A command you cannot run is a `NOT_VERIFIED` finding and the verdict is FAIL. Never PASS on unrun checks.
 
