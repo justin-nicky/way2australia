@@ -99,7 +99,7 @@ LLM-as-judge metrics are not the sole source of truth.
 
 ## CI/CD
 
-- GitHub Actions
+- GitHub Actions (Spec 016, D113): `.github/workflows/ci.yml` runs two secret-free, hub-offline jobs on `ubuntu-24.04` (`verify` and `integration` against a `qdrant/qdrant:v1.19.2` service container) with SHA-pinned actions (`actions/checkout`, `astral-sh/setup-uv` with uv `0.13.0`), uv-only `.uv-cache` caching and the `tests/test_ci_workflow.py` contract test (no new Python dependency; optional manual Docker `rhysd/actionlint:1.7.7` check)
 
 ## Infrastructure as Code
 
