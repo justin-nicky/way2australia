@@ -16,6 +16,10 @@ NO_MATCH = "INTEGRATION_ARGS=-k w2a_no_such_test"
 def _run_make(extra_env: dict[str, str]) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.pop("W2A_REQUIRE_QDRANT", None)
+    # A `make` argument (make verify W2A_REQUIRE_QDRANT=1) reaches the nested
+    # make through MAKEFLAGS/MAKEOVERRIDES instead of the environment.
+    env.pop("MAKEFLAGS", None)
+    env.pop("MAKEOVERRIDES", None)
     env.update(extra_env)
     return subprocess.run(
         ["make", "test-integration", NO_MATCH],

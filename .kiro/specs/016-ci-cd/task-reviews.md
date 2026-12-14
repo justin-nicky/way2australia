@@ -433,4 +433,5 @@
 ## Post-merge records (orchestrator)
 
 - **Post-retrospective run** (Control Tower report, 2026-12-14): run `49275057234` on `e39d1db` (retrospective approval push) — `verify` success (2181 passed, 7 skipped, 28 deselected), `integration` success (28 passed), setup-uv cache hit in both jobs.
-- **Merge:** `--no-ff` into `main` as `44f190c` (2026-12-14). `make verify` on `main`: 2183 passed, 5 skipped, 28 deselected in 237.27 s. Spec marked verified in `tasks.md` and `CURRENT_STATE.md`. The merge push to `main` starts its own Actions run; its result is recorded when reported.
+- **Merge:** `--no-ff` into `main` as `44f190c` (2026-12-14). `make verify` on `main`: 2183 passed, 5 skipped, 28 deselected in 237.27 s. Spec marked verified in `tasks.md` and `CURRENT_STATE.md`.
+- **Main-push run** (Control Tower report, 2026-12-14): run `49278153956` on `1f41c7a` — conclusion `success`; `verify` and `integration` both succeeded.
