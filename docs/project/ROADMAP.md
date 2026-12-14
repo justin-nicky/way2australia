@@ -121,12 +121,13 @@ Done early by Spec 008 (D056), ahead of item 7: retrieval degradation. `hybrid` 
 - IAM
 - Bedrock
 
-### 15. CI/CD + regression gates
-- lint/type/test
-- retrieval regression
-- security regression
-- citation validation
-- deterministic gates
+### 15. CI/CD + regression gates — CI done by Spec 016 (D113–D116)
+- lint/type/test — done: `verify` job runs `make setup`, a model-extras check, `make verify` (ruff, pyright, `test-unit`), `make validate-evaluation`, `make eval-security`
+- retrieval regression — done as far as Phase 1 goes: `eval-security` and the golden-suite validators are deterministic gates; `integration` job runs `W2A_REQUIRE_QDRANT=1 make test-integration` against a `qdrant/qdrant:v1.19.2` service
+- security regression — done: `make eval-security` in the `verify` job (hub offline, no secrets)
+- citation validation — done: covered inside `make verify` / the golden suites
+- deterministic gates — done: the whole workflow is secret-free, deterministic and model-free; actions pinned to commit SHAs on `ubuntu-24.04`
+- still open in this item: deployment/CD (item 14), real-model or paid CI jobs, an HF cache, required status checks (optional repository setting); release automation, matrix builds and pytest-xdist (D074)
 
 ### 16. Recruiter demo
 - user query UI

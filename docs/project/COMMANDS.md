@@ -30,7 +30,7 @@ make verify
 
 `make lint` runs `ruff check` and `ruff format --check`, so format drift fails `make verify`; `make format` fixes it.
 
-`make verify` should run the fast deterministic verification set. It runs `make test`, which includes the `integration`-marked tests: they skip when Qdrant is unreachable, and when a local Qdrant is running they create and remove temporary collections against it.
+`make verify` runs the fast deterministic verification set: `lint typecheck skills-check validate-knowledge validate-evaluation test-unit`. Since Spec 016 its pytest leg is `make test-unit` (`pytest -m "not integration"`), so `make verify` needs no Docker, PyTorch, extras, network, API keys or model files and passes with an empty `HF_HOME` and `HF_HUB_OFFLINE=1`. The `integration`-marked tests no longer run inside `make verify`; they run through `make test-integration`. `make test` still runs every test, including the integration-marked ones (they skip when Qdrant is unreachable, and create and remove temporary collections when it is reachable).
 
 ### Verify budget (agent hooks)
 
@@ -45,6 +45,43 @@ make test
 make test-unit
 make test-integration
 ```
+
+- `make test` runs every test (unit and `integration`-marked).
+- `make test-unit` runs `pytest -m "not integration"`; this is the pytest leg of `make verify`.
+- `make test-integration` runs `pytest -m integration` and needs a reachable Qdrant (`docker compose up -d qdrant`). Without `W2A_REQUIRE_QDRANT` an unreachable Qdrant makes the Qdrant-using tests skip (13 of the 28 never use Qdrant and pass anyway), and pytest's "no tests collected" (exit 5) still maps to exit 0. Extra pytest arguments go through `INTEGRATION_ARGS` (for example `make test-integration INTEGRATION_ARGS="-k w2a_no_such_test"` forces an empty collection).
+- **`W2A_REQUIRE_QDRANT=1`** (exact value `1` only; Spec 016): an unreachable Qdrant fails the tests that use it — `live_qdrant.ensure_live_qdrant` calls `pytest.fail` naming the URL and the variable instead of `pytest.skip` — and `make test-integration` exits non-zero when nothing is collected. The CI `integration` job sets it; locally it is for the per-round check the skills require on Qdrant-facing work (`docs/project/WORKFLOW.md`).
+
+## CI (GitHub Actions, Spec 016)
+
+`.github/workflows/ci.yml` (`name: ci`) runs the deterministic gates on pushes to `main`, `spec/**` and `chore/**` and on pull requests into `main` — no `schedule`, `workflow_run` or `pull_request_target`. One concurrency group per branch (`ci-<head_ref or ref>`, `cancel-in-progress: true`); top-level `permissions: contents: read`; every `uses:` is pinned to a full commit SHA with the release tag in a comment; both jobs run on `ubuntu-24.04` with a `timeout-minutes`. No secrets are referenced, and there is no deployment, image build, paid API or model step. The workflow env sets `HF_HUB_OFFLINE: "1"`, `TRANSFORMERS_OFFLINE: "1"`, `UV_CACHE_DIR` and `UV_PYTHON_INSTALL_DIR` (both under `${{ github.workspace }}`, matching the `Makefile` defaults); `HF_HOME` is never an `env` value (GitHub forbids the `runner` context there) — each job's "Empty HF cache" step runs `mkdir -p "$RUNNER_TEMP/hf-empty"` and `echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"` before `make setup`. The only cache is `astral-sh/setup-uv`'s cache of `.uv-cache` (uv packages, keyed on `uv.lock`; no `.uv-python`, no `.pyright-cache`, no Hugging Face cache).
+
+Two independent jobs:
+
+- **verify** (`timeout-minutes: 25`): checkout (depth 1, `persist-credentials: false`) → setup-uv → "Empty HF cache" → `make setup` → "No model extras" (`uv run python tools/ci/check_model_free_env.py`, fails if `torch` or `sentence_transformers` is importable) → `make verify` → `make validate-evaluation` → `make eval-security EVAL_ARGS="--output ${{ runner.temp }}/security.json"`.
+- **integration** (`timeout-minutes: 15`): a `qdrant/qdrant:v1.19.2` service container (same image and health command as `docker-compose.yml`, port 6333 on the runner's localhost) → the same checkout/uv/HF/`make setup` steps → `make test-integration` with step env `W2A_REQUIRE_QDRANT: "1"`. The job fails when any integration test fails, when Qdrant is unreachable, or when no test is collected.
+
+Reproduce the jobs locally (the second and later `HF_HOME` runs reuse the same empty directory):
+
+```bash
+# verify job
+make setup
+uv run python tools/ci/check_model_free_env.py
+HF_HOME=<empty dir> HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 make verify
+HF_HOME=<empty dir> HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 make validate-evaluation
+HF_HOME=<empty dir> HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 make eval-security EVAL_ARGS="--output /tmp/security.json"
+
+# integration job
+docker compose up -d qdrant
+W2A_REQUIRE_QDRANT=1 make test-integration
+```
+
+`tests/test_ci_workflow.py` (part of `make verify`) is the contract test pinning the workflow: triggers, concurrency, permissions, SHA-pinned actions, no `secrets.` or forbidden targets, the hub-offline environment and step order, the Qdrant image tag, `W2A_REQUIRE_QDRANT`, the uv cache location, no HF cache and no `actions/cache` step. Linting the workflow itself goes through Docker actionlint (recorded check only, not part of `make verify`; **`-w /repo` is required** — the image's default workdir is `/`, so without it the relative path does not resolve):
+
+```bash
+docker run --rm -w /repo -v "$PWD/.github:/repo/.github:ro" rhysd/actionlint:1.7.7 .github/workflows/ci.yml
+```
+
+**Optional user action:** branch protection / required status checks are a repository setting, never done by an agent. In GitHub → Settings → Branches, add a rule for `main` and require the `verify` and `integration` checks once the jobs have proven stable.
 
 ## Agent skills
 

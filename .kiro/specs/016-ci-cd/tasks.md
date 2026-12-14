@@ -154,15 +154,15 @@ Allowed protected-path changes: none.
 
 ## T7 — Documentation, decisions and final verification
 
-**State:** not started
+**State:** approved (2026-12-14)
 **Requirements:** R6 (depth-1 check), R10, Definition of Done
 
-- [ ] `docs/project/COMMANDS.md`: what CI runs per job; the hub-offline environment; `W2A_REQUIRE_QDRANT` and `INTEGRATION_ARGS`; `make verify` no longer includes integration-marked tests (fix the existing lines that say it does); how to reproduce each job locally; optional branch protection / required checks as a user action in repository settings.
-- [ ] `docs/project/DECISIONS.md`: D113 (CI shape, model-free gates, triggers, concurrency, pinned actions and runner, explicit uv cache location), D114 (`W2A_REQUIRE_QDRANT`), D115 (`make verify` runs `test-unit`; shared security CLI run; closes the D080 follow-up chore), D116 (fixture-based v1 reference; closes the Spec 007 shallow-clone carry-over).
-- [ ] `docs/project/ROADMAP.md` item 15 status; `docs/project/CURRENT_STATE.md` (implemented reality: CI exists, what it runs; "Not yet implemented" loses CI/CD; Next-step item 3 (D080 chore) closed; the shallow-clone carry-over closed); `docs/project/HISTORY.md` for the closed items; `design.md` As-built notes for any deviation.
-- [ ] Depth-1 check (design "Testing / evaluation strategy"): `git clone --depth 1 file://$PWD <scratch>/w2a-shallow`, copy `git ls-files -mo --exclude-standard` over it, then in the clone `make setup` (sharing `UV_CACHE_DIR`), `make verify` and `W2A_REQUIRE_QDRANT=1 make test-integration`; record pass/fail and every skip reason (expected: only the opt-in smoke tests; no skip naming a commit).
-- [ ] Spec-wide checks: `make verify` (counts the depth-1 run toward the budget if run in the same session), `W2A_REQUIRE_QDRANT=1 make test-integration` in the main checkout, and `make eval-security` / `make validate-evaluation` with an empty `HF_HOME` and `HF_HUB_OFFLINE=1`.
-- [ ] Handoff: carry-overs (for example required status checks not yet enabled, any action version bump policy) listed for the retrospective.
+- [x] `docs/project/COMMANDS.md`: what CI runs per job; the hub-offline environment; `W2A_REQUIRE_QDRANT` and `INTEGRATION_ARGS`; `make verify` no longer includes integration-marked tests (fix the existing lines that say it does); how to reproduce each job locally; optional branch protection / required checks as a user action in repository settings.
+- [x] `docs/project/DECISIONS.md`: D113 (CI shape, model-free gates, triggers, concurrency, pinned actions and runner, explicit uv cache location), D114 (`W2A_REQUIRE_QDRANT`), D115 (`make verify` runs `test-unit`; shared security CLI run; closes the D080 follow-up chore), D116 (fixture-based v1 reference; closes the Spec 007 shallow-clone carry-over).
+- [x] `docs/project/ROADMAP.md` item 15 status; `docs/project/CURRENT_STATE.md` (implemented reality: CI exists, what it runs; "Not yet implemented" loses CI/CD; Next-step item 3 (D080 chore) closed; the shallow-clone carry-over closed); `docs/project/HISTORY.md` for the closed items; `design.md` As-built notes for any deviation.
+- [x] Depth-1 check (design "Testing / evaluation strategy"): `git clone --depth 1 file://$PWD <scratch>/w2a-shallow`, copy `git ls-files -mo --exclude-standard` over it, then in the clone `make setup` (sharing `UV_CACHE_DIR`), `make verify` and `W2A_REQUIRE_QDRANT=1 make test-integration`; record pass/fail and every skip reason (expected: only the opt-in smoke tests; no skip naming a commit).
+- [x] Spec-wide checks: `make verify` (counts the depth-1 run toward the budget if run in the same session), `W2A_REQUIRE_QDRANT=1 make test-integration` in the main checkout, and `make eval-security` / `make validate-evaluation` with an empty `HF_HOME` and `HF_HUB_OFFLINE=1`.
+- [x] Handoff: carry-overs (for example required status checks not yet enabled, any action version bump policy) listed for the retrospective.
 
 Allowed protected-path changes: none.
 
