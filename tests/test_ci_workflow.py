@@ -85,7 +85,7 @@ def _effective_env(workflow: dict[str, Any], job: Any) -> dict[str, Any]:
 
 
 def workflow_problems(text: str, compose_image: str, makefile_text: str) -> list[str]:
-    """Check the design's rules 1-11; return problem strings ([] when clean)."""
+    """Check the design's rules 1-12; return problem strings ([] when clean)."""
     try:
         workflow = load_workflow(text)
     except yaml.YAMLError as exc:
@@ -334,6 +334,18 @@ def workflow_problems(text: str, compose_image: str, makefile_text: str) -> list
             "uv-cache: Makefile lacks 'UV_CACHE_DIR ?= $(CURDIR)/.uv-cache'"
         )
 
+    # Rule 12 — no actions/cache step at all (user instruction, 2026-12-14):
+    # the only cache is astral-sh/setup-uv's, so a plain actions/cache step
+    # cannot come back silently now that the .uv-python and .pyright-cache
+    # caches are removed.
+    for name, job in jobs.items():
+        for step in _steps(job):
+            if str(step.get("uses", "")).startswith("actions/cache@"):
+                problems.append(
+                    f"actions-cache: {name}: step "
+                    f"{step.get('name', '<unnamed>')!r} uses actions/cache"
+                )
+
     return problems
 
 
@@ -376,7 +388,9 @@ class TestRealWorkflow:
 
 
 class TestControls:
-    """One failing control per rule (rules 7 and 11 have several, rule 9 two)."""
+    """One failing control per rule (rules 7 and 11 have several, rule 9 two;
+    rule 12 is the 2026-12-14 user instruction that no actions/cache step
+    remains at all)."""
 
     def test_rule1_triggers(self) -> None:
         def mut(wf: dict[str, Any]) -> None:
@@ -524,6 +538,18 @@ class TestControls:
                 makefile_text="UV_CACHE_DIR ?= $(CURDIR)/.uv-other\n",
             )
         )
+
+    def test_rule12_actions_cache_step(self) -> None:
+        def mut(wf: dict[str, Any]) -> None:
+            wf["jobs"]["verify"]["steps"].append(
+                {
+                    "name": "Cache managed Python",
+                    "uses": "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+                    "with": {"path": ".uv-python", "key": "uv-python"},
+                }
+            )
+
+        assert any("actions-cache:" in p for p in _problems_after(mut))
 
 
 class TestModelFreeCheck:

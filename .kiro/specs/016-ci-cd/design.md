@@ -1,6 +1,6 @@
 # 016 — CI/CD Design
 
-Status: approved (2026-12-11)
+Status: approved (2026-12-14)
 
 ## Design summary
 
@@ -71,7 +71,6 @@ env:
   TRANSFORMERS_OFFLINE: "1"
   UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
   UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/.uv-python
-  PYRIGHT_PYTHON_CACHE_DIR: ${{ github.workspace }}/.pyright-cache
 ```
 
 `HF_HOME` is not set in the workflow-level or any job-level `env`: GitHub does not allow the `runner` context in `jobs.<job_id>.env` (amended 2026-12-11, T4 review round 1 F1). Instead, in both jobs, the "Empty HF cache" step runs before `make setup`:
@@ -87,17 +86,17 @@ Shared steps of both jobs (duplicated in each job; no composite action, to keep 
 
 1. `actions/checkout` (default depth 1, `persist-credentials: false`).
 2. `astral-sh/setup-uv` with a pinned `version: "0.13.0"` (the version used locally on 2026-12-10, inside the `uv_build>=0.9.0,<0.14.0` bound), `enable-cache: true`, `cache-dependency-glob: uv.lock`, and `cache-local-path: ${{ github.workspace }}/.uv-cache`. The uv cache location is explicit in two places that must agree (design approval clarification, 2026-12-10): the workflow-level `UV_CACHE_DIR` (which `make` keeps, because the `Makefile`'s `UV_CACHE_DIR ?= $(CURDIR)/.uv-cache` lets the environment win) and setup-uv's `cache-local-path` (the directory the action saves and restores). Both name `${{ github.workspace }}/.uv-cache`, the `Makefile` default for a checkout at the workspace root, so `make`, uv and the action's cache use one directory. Contract rule 11 checks this. The action's post step prunes the cache for CI.
-3. `actions/cache` for `.uv-python`, key `uv-python-${{ runner.os }}-${{ hashFiles('.python-version') }}`.
-4. "Empty HF cache": the two lines above (`mkdir -p "$RUNNER_TEMP/hf-empty"`, then `echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"`).
-5. `make setup`.
+3. "Empty HF cache": the two lines above (`mkdir -p "$RUNNER_TEMP/hf-empty"`, then `echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"`).
+4. `make setup`.
+
+Caching covers **only** `uv` packages in `.uv-cache` (amended 2026-12-14, R5): the `.uv-python` and `.pyright-cache` `actions/cache` steps and the workflow-level `PYRIGHT_PYTHON_CACHE_DIR` env variable are removed, because on `ubuntu-24.04` `uv` uses the runner's own Python 3.12.3 (`.uv-python` is never filled) and pyright never writes to `.pyright-cache`. `UV_PYTHON_INSTALL_DIR` stays set to `${{ github.workspace }}/.uv-python` (matching the `Makefile` default `UV_PYTHON_INSTALL_DIR ?= $(CURDIR)/.uv-python`), so `uv` still installs managed Pythons there if ever needed (a no-op today with the runner's 3.12.3).
 
 Job `verify` (`runs-on: ubuntu-24.04`, `timeout-minutes: 25`):
 
-6. `actions/cache` for `.pyright-cache`, key `pyright-${{ runner.os }}-${{ hashFiles('uv.lock') }}` (the locked pyright version lives in `uv.lock`; a lock change re-keys it, which is harmless).
-7. `uv run python tools/ci/check_model_free_env.py` — step name "No model extras".
-8. `make verify`.
-9. `make validate-evaluation`.
-10. `make eval-security EVAL_ARGS="--output ${{ runner.temp }}/security.json"` (nothing written into the checkout).
+5. `uv run python tools/ci/check_model_free_env.py` — step name "No model extras".
+6. `make verify`.
+7. `make validate-evaluation`.
+8. `make eval-security EVAL_ARGS="--output ${{ runner.temp }}/security.json"` (nothing written into the checkout).
 
 Job `integration` (`runs-on: ubuntu-24.04`, `timeout-minutes: 15`):
 
@@ -113,7 +112,7 @@ services:
 
 The health command is the one `docker-compose.yml` uses (the image has `bash`, not `curl`). GitHub waits for the service to be healthy before the steps run.
 
-6. `make test-integration` with step env `W2A_REQUIRE_QDRANT: "1"`.
+5. `make test-integration` with step env `W2A_REQUIRE_QDRANT: "1"`.
 
 Action pins: the implementer resolves each action's current release tag to its commit SHA with `git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>` (dereferenced `^{}` for annotated tags) and writes `uses: owner/repo@<40-hex> # <tag>`. The resolved tags and SHAs are recorded in `task-reviews.md`.
 
@@ -224,8 +223,8 @@ Rules checked (each returns a named problem; the real file must give none):
 7. Hub offline: `HF_HUB_OFFLINE == "1"` and `TRANSFORMERS_OFFLINE == "1"` in effect for both jobs (workflow or job env). Each job has the "Empty HF cache" step, whose `run` contains `mkdir -p "$RUNNER_TEMP/hf-empty"` and `echo "HF_HOME=$RUNNER_TEMP/hf-empty" >> "$GITHUB_ENV"`, before its first step whose `run` contains `make `. No value in the workflow-level `env` or in any job's `env` contains `runner.` (GitHub rejects the `runner` context there). Controls (amended 2026-12-11): the step removed from a job, and the step moved after `make setup`, each fail; a job-level `HF_HOME: ${{ runner.temp }}/hf-empty` fails; the step without its `echo "HF_HOME=…" >> "$GITHUB_ENV"` line fails.
 8. Verify job: its `run` steps contain, in this order, `make setup`, `check_model_free_env.py`, `make verify`, `make validate-evaluation`, `make eval-security`.
 9. Integration job: service image equals the `docker-compose.yml` `services.qdrant.image`; a health option is present; the `make test-integration` step has `W2A_REQUIRE_QDRANT: "1"` in its env (step or job).
-10. No HF cache: no `actions/cache` `path` mentions `huggingface` or `HF_HOME`.
-11. uv cache location: the workflow-level `env.UV_CACHE_DIR` equals `${{ github.workspace }}/.uv-cache`; in each job the setup-uv step has `enable-cache: true` and `cache-local-path` equal to that same string; and the `Makefile` still contains `UV_CACHE_DIR ?= $(CURDIR)/.uv-cache` (read from the file), so its default and the cached directory name the same `.uv-cache` under the checkout. Controls: a differing `cache-local-path`, a missing `UV_CACHE_DIR`, and a `Makefile` text with another default each fail.
+10. No HF cache: no `actions/cache` `path` mentions `huggingface` or `HF_HOME` (kept under the 2026-12-14 R5 amendment even though `ci.yml` uses no `actions/cache` step of its own).
+11. uv cache location: the workflow-level `env.UV_CACHE_DIR` equals `${{ github.workspace }}/.uv-cache`; in each job the setup-uv step has `enable-cache: true` and `cache-local-path` equal to that same string; and the `Makefile` still contains `UV_CACHE_DIR ?= $(CURDIR)/.uv-cache` (read from the file), so its default and the cached directory name the same `.uv-cache` under the checkout. Controls: a differing `cache-local-path`, a missing `UV_CACHE_DIR`, and a `Makefile` text with another default each fail. (No contract rule pins `.uv-python` or `.pyright-cache`, and no rule forbids `UV_PYTHON_INSTALL_DIR` remaining in workflow `env`, amended 2026-12-14.)
 
 Controls: one test per rule mutates the real workflow's parsed form (or text) to break exactly that rule and asserts the problem is reported (rules 7 and 11 have the several controls listed with them; rule 9 also has a control with `W2A_REQUIRE_QDRANT: "0"` on the integration step, T4 review round 1 F2). The test reads `docker-compose.yml` for the image tag. No network, no Docker.
 
@@ -251,7 +250,7 @@ pytest collects with `-m integration -k w2a_no_such_test` → exit 5 without tou
 
 ## Data flow
 
-CI is a consumer only: checkout → install → run make targets → exit codes. No artifact is uploaded, nothing is committed, and the only network access is GitHub, PyPI (packages), python-build-standalone (managed Python), the npm registry (pyright's runtime on a cache miss) and Docker Hub (Qdrant image). The Hugging Face hub is never contacted (offline variables plus no extras).
+CI is a consumer only: checkout → install → run make targets → exit codes. No artifact is uploaded, nothing is committed, and the only network access is GitHub, PyPI (packages), the npm registry (pyright's runtime) and Docker Hub (Qdrant image). The Hugging Face hub is never contacted (offline variables plus no extras).
 
 ## Interfaces / models
 
@@ -290,7 +289,7 @@ GitHub's job logs and durations. `task-reviews.md` records the user-run CI run (
 - Local integration: `W2A_REQUIRE_QDRANT=1 make test-integration` with Docker Qdrant (collected count recorded); and with Qdrant stopped, the same command must fail (observed once and recorded).
 - Depth-1 check (R6): `git clone --depth 1 file://$PWD <scratch>/w2a-shallow`, copy the working tree's changed and untracked non-ignored files over it (`git ls-files -mo --exclude-standard`), then in the clone `make setup` (sharing the main checkout's `UV_CACHE_DIR`) and `make verify` and `W2A_REQUIRE_QDRANT=1 make test-integration`; record skip counts (expected: the existing opt-in smoke-test skips only; no skip mentioning a commit).
 - Hub-offline evidence: `make eval-security` and `make validate-evaluation` with an empty `HF_HOME` and `HF_HUB_OFFLINE=1`.
-- User-run: the real GitHub Actions run on `spec/016` (R10). The R5 cold/warm record copies, for each job, the setup-uv step's cache log line (its "cache hit" / "No GitHub Actions cache found" line, or whatever the pinned version prints for restore) and the `actions/cache` restore lines for `.uv-python` and `.pyright-cache`, so a silent miss on a warm run is visible. A warm run that reports a miss for the uv cache is a finding to investigate before approval, not an observation.
+- User-run: the real GitHub Actions run on `spec/016` (R10). The R5 cold/warm record copies, for each job, the setup-uv step's cache log line (its "cache hit" / "No GitHub Actions cache found" line, or whatever the pinned version prints for restore), so a silent miss on a warm run is visible (amended 2026-12-14: the earlier cold/warm records also captured the `.uv-python` and `.pyright-cache` misses that motivated removing those two caches). A warm run that reports a miss for the uv cache is a finding to investigate before approval, not an observation.
 
 ## Phase 2 compatibility / migration
 

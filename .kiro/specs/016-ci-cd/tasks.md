@@ -2,7 +2,7 @@
 
 Status: implementing (branch spec/016, base f9c9958)
 
-Implement the tasks in order; each depends on the ones before it (T1–T3 are independent of each other but stay in order; T4's contract test needs the T1 `Makefile` variable; T6 records the runs from the T4 and T5 approval pushes). Requirements: `requirements.md` (approved 2026-12-10; R5 and R7 amended at design approval, see its change log). Design: `design.md` (approved 2026-12-10; `HF_HOME` mechanism and contract rule 7 amended 2026-12-11 for T4, see the requirements change log). Branch `spec/016` from `main` (base recorded by the orchestrator).
+Implement the tasks in order; each depends on the ones before it (T1–T3 are independent of each other but stay in order; T4's contract test needs the T1 `Makefile` variable; T6 records the runs from the T4 and T5 approval pushes). Requirements: `requirements.md` (approved 2026-12-10; R5 and R7 amended at design approval, R5 amended 2026-12-14 for T6, see its change log). Design: `design.md` (approved 2026-12-10; `HF_HOME` mechanism and contract rule 7 amended 2026-12-11 for T4, caching section and contract-rule list amended 2026-12-14 for T6, see the requirements change log). Branch `spec/016` from `main` (base recorded by the orchestrator).
 
 Rules for every task:
 - **Protected paths.** `knowledge/`, `evaluation/`, `config/` and `docker-compose.yml` never change. Every task checks `git status --porcelain -- knowledge evaluation config docker-compose.yml` and the reviewer confirms it is empty.
@@ -129,21 +129,28 @@ Allowed protected-path changes: none.
 
 ## T6 — User-run GitHub Actions check
 
-**State:** not started
+**State:** approved (2026-12-14)
 **Requirements:** R5, R10 (user-run check)
 
 User-run: the agent prepares the instructions and records the results; the user pushes and reads the runs.
 
-- [ ] **Cold run** = the Actions run from T4's approval push (the workflow's first run on `spec/016`). The user reports: the run URL; per job the result and duration; per job the setup-uv cache log line (cache hit or miss) and the `actions/cache` restore lines for `.uv-python` and `.pyright-cache`.
-- [ ] **Warm run** = the run from T5's approval push (or a user re-run on the same `uv.lock`), recorded the same way. A uv cache **miss** on the warm run is a finding: investigate (cache key, `cache-local-path`, `UV_CACHE_DIR`) and fix in this task before approval.
-- [ ] Both jobs green on both runs; the integration job's collected count (from the pytest summary in its log) matches the local count.
-- [ ] Results recorded in `task-reviews.md` under T6. If a run fails, the failure log excerpt is recorded and the fix stays in this task (a fix that changes an earlier task's files names that task).
+- [x] **Cold run** = the Actions run from T4's approval push (the workflow's first run on `spec/016`). The user reports: the run URL; per job the result and duration; per job the setup-uv cache log line (cache hit or miss) and the `actions/cache` restore lines for `.uv-python` and `.pyright-cache`.
+- [x] **Warm run** = the run from T5's approval push (or a user re-run on the same `uv.lock`), recorded the same way. A uv cache **miss** on the warm run is a finding: investigate (cache key, `cache-local-path`, `UV_CACHE_DIR`) and fix in this task before approval.
+- [x] Both jobs green on both runs; the integration job's collected count (from the pytest summary in its log) matches the local count.
+- [x] Results recorded in `task-reviews.md` under T6. If a run fails, the failure log excerpt is recorded and the fix stays in this task (a fix that changes an earlier task's files names that task).
+- [x] `.github/workflows/ci.yml` (R5 amendment, 2026-12-14): remove the `.uv-python` and `.pyright-cache` `actions/cache` steps from `verify` and `integration`, and remove `PYRIGHT_PYTHON_CACHE_DIR` from workflow-level `env`; keep `UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache`, `UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/.uv-python`, `astral-sh/setup-uv` caching, and every other line unchanged (changes T4's file; name T4 in `task-reviews.md`).
+- [x] `tests/test_ci_workflow.py` (R5 amendment, 2026-12-14): align with the amended design contract-rule list — ensure no rule pins `.uv-python`, `.pyright-cache`, `UV_PYTHON_INSTALL_DIR` or `PYRIGHT_PYTHON_CACHE_DIR` (keep rule 10 no-HF-cache and rule 11 uv-cache location and all controls intact), confirm `workflow_problems` reports no problem on the updated `ci.yml`, and update any comment or test as needed (changes T4's file if edited; name T4 in `task-reviews.md`).
+- [x] Record the two extra CI skips in `verify` (7 skipped in the warm CI run vs 5 locally) in `task-reviews.md` under T6, with their reasons from the warm-run log (if the warm-run `SKIPPED` lines are not yet in `task-reviews.md`, record the candidate `skipif`/`pytest.skip` conditions from the test suite for Justin to confirm against the warm-run log at handoff).
 
 Allowed protected-path changes: none.
 
 ### Verification
 
 - The recorded runs in `task-reviews.md` (URL, durations, cache lines, collected count) show two green runs, the second with a uv cache hit.
+- `uv run pytest tests/test_ci_workflow.py -q` passes against the updated `ci.yml`.
+- Docker `actionlint` run (`docker run --rm -w /repo -v "$PWD/.github:/repo/.github:ro" rhysd/actionlint:1.7.7 .github/workflows/ci.yml`) → exit 0, no error (recorded).
+- `make verify` once.
+- The two extra CI skips (7 vs 5) and their reasons are recorded in `task-reviews.md` under T6.
 
 ## T7 — Documentation, decisions and final verification
 
