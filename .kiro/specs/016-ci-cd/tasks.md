@@ -1,6 +1,6 @@
 # 016 — CI/CD Tasks
 
-Status: all tasks approved (2026-12-14)
+Status: verified (2026-12-14, merged 44f190c)
 
 Implement the tasks in order; each depends on the ones before it (T1–T3 are independent of each other but stay in order; T4's contract test needs the T1 `Makefile` variable; T6 records the runs from the T4 and T5 approval pushes). Requirements: `requirements.md` (approved 2026-12-10; R5 and R7 amended at design approval, R5 amended 2026-12-14 for T6, see its change log). Design: `design.md` (approved 2026-12-10; `HF_HOME` mechanism and contract rule 7 amended 2026-12-11 for T4, caching section and contract-rule list amended 2026-12-14 for T6, see the requirements change log). Branch `spec/016` from `main` (base recorded by the orchestrator).
 
