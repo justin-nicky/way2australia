@@ -30,7 +30,7 @@ make verify
 
 `make lint` runs `ruff check` and `ruff format --check`, so format drift fails `make verify`; `make format` fixes it.
 
-`make verify` runs the fast deterministic verification set: `lint typecheck skills-check validate-knowledge validate-evaluation test-unit`. Since Spec 016 its pytest leg is `make test-unit` (`pytest -m "not integration"`), so `make verify` needs no Docker, PyTorch, extras, network, API keys or model files and passes with an empty `HF_HOME` and `HF_HUB_OFFLINE=1`. The `integration`-marked tests no longer run inside `make verify`; they run through `make test-integration`. `make test` still runs every test, including the integration-marked ones (they skip when Qdrant is unreachable, and create and remove temporary collections when it is reachable).
+`make verify` runs the fast deterministic verification set: `lint typecheck skills-check validate-knowledge validate-evaluation test-unit`. Since Spec 016 its pytest leg is `make test-unit` (`pytest -m "not integration" -rs`), so `make verify` needs no Docker, PyTorch, extras, network, API keys or model files and passes with an empty `HF_HOME` and `HF_HUB_OFFLINE=1`. The `integration`-marked tests no longer run inside `make verify`; they run through `make test-integration`. `make test` still runs every test, including the integration-marked ones (they skip when Qdrant is unreachable, and create and remove temporary collections when it is reachable).
 
 ### Verify budget (agent hooks)
 
@@ -47,8 +47,8 @@ make test-integration
 ```
 
 - `make test` runs every test (unit and `integration`-marked).
-- `make test-unit` runs `pytest -m "not integration"`; this is the pytest leg of `make verify`.
-- `make test-integration` runs `pytest -m integration` and needs a reachable Qdrant (`docker compose up -d qdrant`). Without `W2A_REQUIRE_QDRANT` an unreachable Qdrant makes the Qdrant-using tests skip (13 of the 28 never use Qdrant and pass anyway), and pytest's "no tests collected" (exit 5) still maps to exit 0. Extra pytest arguments go through `INTEGRATION_ARGS` (for example `make test-integration INTEGRATION_ARGS="-k w2a_no_such_test"` forces an empty collection).
+- `make test-unit` runs `pytest -m "not integration" -rs` (`-rs` prints skip reasons); this is the pytest leg of `make verify`.
+- `make test-integration` runs `pytest -m integration -rs` and needs a reachable Qdrant (`docker compose up -d qdrant`). Without `W2A_REQUIRE_QDRANT` an unreachable Qdrant makes the Qdrant-using tests skip (13 of the 28 never use Qdrant and pass anyway), and pytest's "no tests collected" (exit 5) still maps to exit 0. Extra pytest arguments go through `INTEGRATION_ARGS` (for example `make test-integration INTEGRATION_ARGS="-k w2a_no_such_test"` forces an empty collection).
 - **`W2A_REQUIRE_QDRANT=1`** (exact value `1` only; Spec 016): an unreachable Qdrant fails the tests that use it — `live_qdrant.ensure_live_qdrant` calls `pytest.fail` naming the URL and the variable instead of `pytest.skip` — and `make test-integration` exits non-zero when nothing is collected. The CI `integration` job sets it; locally it is for the per-round check the skills require on Qdrant-facing work (`docs/project/WORKFLOW.md`).
 
 ## CI (GitHub Actions, Spec 016)

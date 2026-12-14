@@ -45,10 +45,10 @@ test:
 	$(UV_ENV) $(UV) run pytest
 
 test-unit:
-	$(UV_ENV) $(UV) run pytest -m "not integration"
+	$(UV_ENV) $(UV) run pytest -m "not integration" -rs
 
 test-integration:
-	$(UV_ENV) $(UV) run pytest -m integration $(INTEGRATION_ARGS); code=$$?; \
+	$(UV_ENV) $(UV) run pytest -m integration -rs $(INTEGRATION_ARGS); code=$$?; \
 	if [ $$code -eq 5 ] && [ "$$W2A_REQUIRE_QDRANT" != "1" ]; then exit 0; else exit $$code; fi
 
 skills-sync:
