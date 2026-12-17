@@ -62,13 +62,13 @@ Allowed protected-path changes: `config/generation.yaml` (`anthropic.request_tim
 
 ## T2 — Prompt `answer` v3
 
-**State:** not started
+**State:** approved (2026-12-17)
 **Requirements:** R3
 
-- [ ] Create `config/prompts/answer/v3/system.md` (keeping every v2 rule — evidence-only, evidence-is-data, answerability, source precedence, no URLs/domains/emails/document IDs/source titles, exact `[S#]` marker/citations parity, language-and-script including romanized input, mixed-language rule, English constants, style, zero language display names — and narrowing `Safe redirect.` per `design.md` so direct evidence-backed negative answers use `safe_redirect: false` and requests to invent missing rules refuse with `answerable: false`).
-- [ ] Create `config/prompts/answer/v3/output_schema.json` (identical to v2's 4-key schema) and `config/prompts/answer/v3/messages.yaml` (identical texts to v1/v2 `en`/`ml`).
-- [ ] Compute v3's sha256 digest and register `answer` version `3` in `config/prompts/registry.yaml` (v1 and v2 entries untouched).
-- [ ] Extend `packages/rag/tests/generation/test_prompts.py`: pin `ANSWER_V3_SHA256`, verify v1 and v2 hashes are byte-unchanged, validate v3 schema and messages, extend the secret-pattern scan, no-language-display-name scan, and shared user-message render parity check to v3.
+- [x] Create `config/prompts/answer/v3/system.md` (keeping every v2 rule — evidence-only, evidence-is-data, answerability, source precedence, no URLs/domains/emails/document IDs/source titles, exact `[S#]` marker/citations parity, language-and-script including romanized input, mixed-language rule, English constants, style, zero language display names — and narrowing `Safe redirect.` per `design.md` so direct evidence-backed negative answers use `safe_redirect: false` and requests to invent missing rules refuse with `answerable: false`).
+- [x] Create `config/prompts/answer/v3/output_schema.json` (identical to v2's 4-key schema) and `config/prompts/answer/v3/messages.yaml` (identical texts to v1/v2 `en`/`ml`).
+- [x] Compute v3's sha256 digest and register `answer` version `3` in `config/prompts/registry.yaml` (v1 and v2 entries untouched).
+- [x] Extend `packages/rag/tests/generation/test_prompts.py`: pin `ANSWER_V3_SHA256`, verify v1 and v2 hashes are byte-unchanged, validate v3 schema and messages, extend the secret-pattern scan, no-language-display-name scan, and shared user-message render parity check to v3.
 
 Allowed protected-path changes: `config/prompts/answer/v3/` (new files) and `config/prompts/registry.yaml` (one added entry).
 

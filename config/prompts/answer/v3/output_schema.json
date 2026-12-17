@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "answerable": { "type": "boolean" },
+    "answer": { "type": "string" },
+    "citations": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^S[1-9][0-9]*$" }
+    },
+    "safe_redirect": { "type": "boolean" }
+  },
+  "required": ["answerable", "answer", "citations", "safe_redirect"],
+  "additionalProperties": false
+}

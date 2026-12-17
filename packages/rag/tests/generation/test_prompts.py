@@ -1,4 +1,4 @@
-"""Versioned prompts and rendering (Spec 012 R2; Spec 015 R2)."""
+"""Versioned prompts and rendering (Spec 012 R2; Spec 015 R2; Spec 017 R3)."""
 
 import json
 import re
@@ -31,6 +31,14 @@ ANSWER_V2_FILES = [
     "answer/v2/messages.yaml",
     "answer/v2/output_schema.json",
     "answer/v2/system.md",
+]
+
+# Spec 017 R3: pinned so a v3 edit without a registry update fails here too.
+ANSWER_V3_SHA256 = "4d7c434f74393e1bf8b7e87b937fb9b9b787001903d21f7144213bedc280407c"
+ANSWER_V3_FILES = [
+    "answer/v3/messages.yaml",
+    "answer/v3/output_schema.json",
+    "answer/v3/system.md",
 ]
 
 _AWS_KEY = re.compile(r"AKIA[0-9A-Z]{16}")
@@ -108,6 +116,56 @@ def test_answer_v2_messages_equal_v1_texts() -> None:
     assert set(v2) == {"en", "ml"}
 
 
+def test_answer_v3_hash_matches_registry_and_constant() -> None:
+    """Spec 017 R3: v3 is pinned alongside byte-unchanged v1 and v2."""
+    computed = compute_version_sha256(PROMPTS_ROOT, ANSWER_V3_FILES)
+    assert computed == ANSWER_V3_SHA256
+    registry = yaml.safe_load((PROMPTS_ROOT / "registry.yaml").read_text())
+    entry = next(
+        v
+        for v in registry["versions"]
+        if v["prompt_id"] == "answer" and v["prompt_version"] == 3
+    )
+    assert entry["sha256"] == ANSWER_V3_SHA256
+    assert entry["files"] == ANSWER_V3_FILES
+    version = PromptRegistry(REPO_ROOT).get("answer", 3)
+    assert version.sha256 == ANSWER_V3_SHA256
+
+
+def test_answer_v3_schema_requires_all_four_keys_and_rejects_extras() -> None:
+    """Spec 017 R3: the v3 schema is identical to v2's 4-key schema."""
+    schema = json.loads(
+        (PROMPTS_ROOT / "answer/v3/output_schema.json").read_text(encoding="utf-8")
+    )
+    v2_schema = json.loads(
+        (PROMPTS_ROOT / "answer/v2/output_schema.json").read_text(encoding="utf-8")
+    )
+    assert schema == v2_schema
+    valid = {
+        "answerable": True,
+        "answer": "x [S1]",
+        "citations": ["S1"],
+        "safe_redirect": False,
+    }
+    jsonschema.validate(valid, schema)
+    for key in ("answerable", "answer", "citations", "safe_redirect"):
+        broken = {k: v for k, v in valid.items() if k != key}
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate(broken, schema)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**valid, "surprise": 1}, schema)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**valid, "safe_redirect": "yes"}, schema)
+
+
+def test_answer_v3_messages_equal_v1_and_v2_texts() -> None:
+    v1 = yaml.safe_load((PROMPTS_ROOT / "answer/v1/messages.yaml").read_text())
+    v2 = yaml.safe_load((PROMPTS_ROOT / "answer/v2/messages.yaml").read_text())
+    v3 = yaml.safe_load((PROMPTS_ROOT / "answer/v3/messages.yaml").read_text())
+    assert v3 == v2 == v1
+    assert set(v3) == {"en", "ml"}
+
+
 def test_edited_file_without_registry_update_fails(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     prompts = root / "config/prompts"
@@ -180,6 +238,22 @@ def test_answer_v2_system_text_language_clauses_and_no_language_name() -> None:
         assert name not in system
 
 
+def test_answer_v3_system_text_language_clauses_and_no_language_name() -> None:
+    """Spec 017 R3: v3 keeps v2's rules, narrows safe_redirect, names no language."""
+    system = (PROMPTS_ROOT / "answer/v3/system.md").read_text(encoding="utf-8").lower()
+    assert "same language and the same script as the question" in system
+    assert "romanized" in system
+    assert "mixes english with another language" in system
+    assert "whatever the answer language" in system
+    assert "safe_redirect" in system
+    # The narrowed rule: direct evidence-backed answers use safe_redirect false;
+    # requests to invent missing rules refuse with answerable false.
+    assert "directly answers the question as asked" in system
+    assert "invent a missing rule" in system
+    for name in _language_display_names():
+        assert name not in system
+
+
 def _language_display_names() -> set[str]:
     registry = json.loads(
         (REPO_ROOT / "config/language_registry.json").read_text(encoding="utf-8")
@@ -203,6 +277,9 @@ def test_prompt_files_have_no_secret_patterns() -> None:
     # Spec 015 R2: the scan really covers the v2 files, not just v1.
     for rel in ANSWER_V2_FILES:
         assert PROMPTS_ROOT / rel in scanned
+    # Spec 017 R3: the scan really covers the v3 files too.
+    for rel in ANSWER_V3_FILES:
+        assert PROMPTS_ROOT / rel in scanned
 
 
 def test_v1_and_v2_render_the_same_user_message() -> None:
@@ -210,6 +287,7 @@ def test_v1_and_v2_render_the_same_user_message() -> None:
     registry = PromptRegistry(REPO_ROOT)
     v1 = registry.get("answer", 1)
     v2 = registry.get("answer", 2)
+    v3 = registry.get("answer", 3)
     blocks = [
         _block(text="fee is 10"),
         _block("S2", "Other <title>", "naati", "second & chunk"),
@@ -217,9 +295,13 @@ def test_v1_and_v2_render_the_same_user_message() -> None:
     query = 'What is the fee? <img src="x">'
     rendered_v1 = render_prompt(v1, blocks, query)
     rendered_v2 = render_prompt(v2, blocks, query)
-    assert rendered_v1.user == rendered_v2.user
+    rendered_v3 = render_prompt(v3, blocks, query)
+    assert rendered_v1.user == rendered_v2.user == rendered_v3.user
     assert rendered_v1.system != rendered_v2.system
+    assert rendered_v3.system != rendered_v2.system
     assert rendered_v1.output_schema != rendered_v2.output_schema
+    # Spec 017 R3: v3 shares v2's 4-key schema; only the system text differs.
+    assert rendered_v3.output_schema == rendered_v2.output_schema
 
 
 def test_messages_yaml_has_en_and_ml() -> None:
