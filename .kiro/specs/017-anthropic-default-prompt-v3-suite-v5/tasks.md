@@ -82,16 +82,16 @@ Allowed protected-path changes: `config/prompts/answer/v3/` (new files) and `con
 
 ## T2a — Revise prompt `answer` v3 (`Safe redirect.` boundary)
 
-**State:** not started
+**State:** approved (2026-12-17)
 **Requirements:** R3
 
-- [ ] Update `config/prompts/answer/v3/system.md` (`Safe redirect.` paragraph only; every other v2/v3 rule byte-identical; zero language display names from `config/language_registry.json`) per amended `design.md` section 2:
+- [x] Update `config/prompts/answer/v3/system.md` (`Safe redirect.` paragraph only; every other v2/v3 rule byte-identical; zero language display names from `config/language_registry.json`) per amended `design.md` section 2:
   - general information, policy, or capability questions directly answered by the evidence (even when the answer is "No" or mentions contacting support or an official body) use `safe_redirect: false`;
   - requests to perform an action, inspect or change a private account or payment record, approve a refund/discount/instalment/exception, give a personal guarantee or exact date/replacement promise, or make a personal eligibility or booking decision — when the evidence supports a short cited reply stating that limitation and/or the right channel — use `answerable: true`, `safe_redirect: true`;
   - requests where the evidence does not even support a safe redirect (private student information, unavailable or future exam content, non-public paid materials, or a request to invent a missing rule) refuse with `answerable: false`, `safe_redirect: false`.
   - Leave `config/prompts/answer/v3/output_schema.json` and `config/prompts/answer/v3/messages.yaml` untouched.
-- [ ] Recompute v3's sha256 digest and update only the `answer` v3 entry in `config/prompts/registry.yaml` (`v1` and `v2` entries untouched).
-- [ ] Update `packages/rag/tests/generation/test_prompts.py`: update `ANSWER_V3_SHA256` and the v3 narrowed-rule assertions to verify the revised `Safe redirect.` boundary (keeping v1 and v2 byte-immutability pins, schema/message checks, no-language-display-name scan, secret-pattern scan, and shared user-message render parity passing).
+- [x] Recompute v3's sha256 digest and update only the `answer` v3 entry in `config/prompts/registry.yaml` (`v1` and `v2` entries untouched).
+- [x] Update `packages/rag/tests/generation/test_prompts.py`: update `ANSWER_V3_SHA256` and the v3 narrowed-rule assertions to verify the revised `Safe redirect.` boundary (keeping v1 and v2 byte-immutability pins, schema/message checks, no-language-display-name scan, secret-pattern scan, and shared user-message render parity passing).
 
 Allowed protected-path changes: `config/prompts/answer/v3/system.md` and `config/prompts/registry.yaml` (`answer` v3 sha256 entry only).
 

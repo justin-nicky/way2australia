@@ -34,7 +34,7 @@ ANSWER_V2_FILES = [
 ]
 
 # Spec 017 R3: pinned so a v3 edit without a registry update fails here too.
-ANSWER_V3_SHA256 = "4d7c434f74393e1bf8b7e87b937fb9b9b787001903d21f7144213bedc280407c"
+ANSWER_V3_SHA256 = "ed9f4d2c368b3c648ee346bc6b7a0bca1c92f5e7b03c5dc37a7a8fa1b5ca720f"
 ANSWER_V3_FILES = [
     "answer/v3/messages.yaml",
     "answer/v3/output_schema.json",
@@ -239,16 +239,25 @@ def test_answer_v2_system_text_language_clauses_and_no_language_name() -> None:
 
 
 def test_answer_v3_system_text_language_clauses_and_no_language_name() -> None:
-    """Spec 017 R3: v3 keeps v2's rules, narrows safe_redirect, names no language."""
+    """Spec 017 R3/T2a: v3 narrows safe_redirect; still names no language."""
     system = (PROMPTS_ROOT / "answer/v3/system.md").read_text(encoding="utf-8").lower()
     assert "same language and the same script as the question" in system
     assert "romanized" in system
     assert "mixes english with another language" in system
     assert "whatever the answer language" in system
     assert "safe_redirect" in system
-    # The narrowed rule: direct evidence-backed answers use safe_redirect false;
-    # requests to invent missing rules refuse with answerable false.
-    assert "directly answers the question as asked" in system
+    # The revised three-way boundary (amended after the T2b probe-1 failure):
+    # general info/policy/capability questions directly answered by the
+    # evidence use safe_redirect false; personal action/private-record/
+    # approval/guarantee/date asks that evidence can only limit or redirect
+    # use answerable true + safe_redirect true; anything the evidence cannot
+    # even redirect (incl. inventing a missing rule) refuses answerable false.
+    assert "general information, policy, or capability question" in system
+    assert "perform an action" in system
+    assert "inspect or change a private account or payment record" in system
+    assert "personal guarantee" in system
+    assert "personal eligibility or booking decision" in system
+    assert "private student information" in system
     assert "invent a missing rule" in system
     for name in _language_display_names():
         assert name not in system
