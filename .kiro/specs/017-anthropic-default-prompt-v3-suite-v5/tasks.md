@@ -105,13 +105,13 @@ Allowed protected-path changes: `config/prompts/answer/v3/system.md` and `config
 
 ## T2b — User-run probe of prompt v3 on `public-eval-v4` (riskiest-assumption gate)
 
-**State:** not started
+**State:** approved (2026-12-17)
 **Requirements:** R3
 
-- [ ] Before the probe run: the branch is clean and committed through T2a (approved tasks only, including the revised `config/prompts/answer/v3/system.md` and `config/prompts/registry.yaml`), and nothing in the tree is edited until the probe is done (`git_dirty` must be false in the probe result file; files under `experiments/results/` are ignored by `git_state`).
-- [ ] Prepare the exact user-run probe command and CLI cost estimate (~`$0.60–0.66`) on `public-eval-v4` (result `1.2` with `usage.abandoned_attempts`):
+- [x] Before the probe run: the branch is clean and committed through T2a (approved tasks only, including the revised `config/prompts/answer/v3/system.md` and `config/prompts/registry.yaml`), and nothing in the tree is edited until the probe is done (`git_dirty` must be false in the probe result file; files under `experiments/results/` are ignored by `git_state`).
+- [x] Prepare the exact user-run probe command and CLI cost estimate (~`$0.60–0.66`) on `public-eval-v4` (result `1.2` with `usage.abandoned_attempts`):
   - `make eval-generation EVAL_ARGS="--prompt-version 3 --all"` (real `idx-v2`, hybrid + rerank, Sonnet 5.5, `ANTHROPIC_API_KEY` in user's shell).
-- [ ] **User-run probe & go/no-go gate (must pass before T3 starts):**
+- [x] **User-run probe & go/no-go gate (must pass before T3 starts):**
   - User runs the probe (Probe 2, on the committed T2a head; Probe 1 on `7f959af` stays recorded in `task-reviews.md`). If the probe records `> 1` `generator_unavailable` outage, user re-runs **once** before judging (if the re-run also has `> 1` outage, stop and re-plan).
   - Judge from result `1.2` fields:
     1. **Golden safe-redirect gate (`golden_handling.golden_safe_redirect_case_ids`):**
