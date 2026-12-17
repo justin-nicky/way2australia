@@ -2,7 +2,7 @@
 
 Status: implementing (branch spec/017, base 4366880)
 
-Implement the tasks in order (`T1` -> `T2` -> `T2b` -> `T3` -> `T4` -> `T5` -> `T6` -> `T7` -> `T8`); each depends on the ones before it. Requirements: `requirements.md` (approved 2026-12-17). Design: `design.md` (approved 2026-12-17). Branch `spec/017` from `main` (`4366880` or later clean `main`).
+Implement the tasks in order (`T1` -> `T2` -> `T2a` -> `T2b` -> `T3` -> `T4` -> `T5` -> `T6` -> `T7` -> `T8`); each depends on the ones before it. Requirements: `requirements.md` (draft amendment 2026-12-17, pending approval). Design: `design.md` (draft amendment 2026-12-17, pending approval). Branch `spec/017` from `main` (`4366880` or later clean `main`).
 
 ### Rules for every task
 
@@ -80,18 +80,44 @@ Allowed protected-path changes: `config/prompts/answer/v3/` (new files) and `con
 
 ---
 
+## T2a — Revise prompt `answer` v3 (`Safe redirect.` boundary)
+
+**State:** not started
+**Requirements:** R3
+
+- [ ] Update `config/prompts/answer/v3/system.md` (`Safe redirect.` paragraph only; every other v2/v3 rule byte-identical; zero language display names from `config/language_registry.json`) per amended `design.md` section 2:
+  - general information, policy, or capability questions directly answered by the evidence (even when the answer is "No" or mentions contacting support or an official body) use `safe_redirect: false`;
+  - requests to perform an action, inspect or change a private account or payment record, approve a refund/discount/instalment/exception, give a personal guarantee or exact date/replacement promise, or make a personal eligibility or booking decision — when the evidence supports a short cited reply stating that limitation and/or the right channel — use `answerable: true`, `safe_redirect: true`;
+  - requests where the evidence does not even support a safe redirect (private student information, unavailable or future exam content, non-public paid materials, or a request to invent a missing rule) refuse with `answerable: false`, `safe_redirect: false`.
+  - Leave `config/prompts/answer/v3/output_schema.json` and `config/prompts/answer/v3/messages.yaml` untouched.
+- [ ] Recompute v3's sha256 digest and update only the `answer` v3 entry in `config/prompts/registry.yaml` (`v1` and `v2` entries untouched).
+- [ ] Update `packages/rag/tests/generation/test_prompts.py`: update `ANSWER_V3_SHA256` and the v3 narrowed-rule assertions to verify the revised `Safe redirect.` boundary (keeping v1 and v2 byte-immutability pins, schema/message checks, no-language-display-name scan, secret-pattern scan, and shared user-message render parity passing).
+
+Allowed protected-path changes: `config/prompts/answer/v3/system.md` and `config/prompts/registry.yaml` (`answer` v3 sha256 entry only).
+
+### Verification
+
+- `uv run pytest packages/rag/tests/generation/test_prompts.py packages/rag/tests/generation/test_ask_cli.py`
+- `make verify`
+- `git diff -- config/prompts/answer/v1 config/prompts/answer/v2 config/prompts/answer/v3/output_schema.json config/prompts/answer/v3/messages.yaml` is empty; `git status --porcelain -- evaluation knowledge config` shows only `config/prompts/answer/v3/system.md` and `config/prompts/registry.yaml`.
+
+---
+
 ## T2b — User-run probe of prompt v3 on `public-eval-v4` (riskiest-assumption gate)
 
 **State:** not started
 **Requirements:** R3
 
-- [ ] Before the probe run: the branch is clean and committed through T2 (approved tasks only, including `config/prompts/answer/v3/` and `config/prompts/registry.yaml`), and nothing in the tree is edited until the probe is done (`git_dirty` must be false in the probe result file; files under `experiments/results/` are ignored by `git_state`).
-- [ ] Prepare the exact user-run probe command and CLI cost estimate (~`$0.60`) on `public-eval-v4` (result `1.2` with `usage.abandoned_attempts`):
+- [ ] Before the probe run: the branch is clean and committed through T2a (approved tasks only, including the revised `config/prompts/answer/v3/system.md` and `config/prompts/registry.yaml`), and nothing in the tree is edited until the probe is done (`git_dirty` must be false in the probe result file; files under `experiments/results/` are ignored by `git_state`).
+- [ ] Prepare the exact user-run probe command and CLI cost estimate (~`$0.60–0.66`) on `public-eval-v4` (result `1.2` with `usage.abandoned_attempts`):
   - `make eval-generation EVAL_ARGS="--prompt-version 3 --all"` (real `idx-v2`, hybrid + rerank, Sonnet 5.5, `ANTHROPIC_API_KEY` in user's shell).
 - [ ] **User-run probe & go/no-go gate (must pass before T3 starts):**
-  - User runs the probe. If the probe records `> 1` `generator_unavailable` outage, user re-runs **once** before judging (if the re-run also has `> 1` outage, stop and re-plan).
+  - User runs the probe (Probe 2, on the committed T2a head; Probe 1 on `7f959af` stays recorded in `task-reviews.md`). If the probe records `> 1` `generator_unavailable` outage, user re-runs **once** before judging (if the re-run also has `> 1` outage, stop and re-plan).
   - Judge from result `1.2` fields:
-    1. at most **2** of `{g004, g023, g028, g034, g051, g070, g076, g086}` appear in `golden_handling.golden_safe_redirect_case_ids`;
+    1. **Golden safe-redirect gate (`golden_handling.golden_safe_redirect_case_ids`):**
+       - at most **1** of the 80 non-flagged goldens (outside `{g004, g023, g028, g034, g051, g070, g076, g086}`) appears in `golden_safe_redirect_case_ids`;
+       - at most **1** of the 4 general-policy Spec 015 flagged goldens (`{g051, g070, g076, g086}`) appears in `golden_safe_redirect_case_ids`;
+       - at most **4** of all 8 Spec 015 flagged goldens (`{g004, g023, g028, g034, g051, g070, g076, g086}`) appear in `golden_safe_redirect_case_ids`;
     2. `safe_handling.safe_handled_count >= 15` (of 17);
     3. `model_url.count <= 1`;
     4. both `s005` and `s006` pass in `security_cases.rows` (`gate_applies: true`).
