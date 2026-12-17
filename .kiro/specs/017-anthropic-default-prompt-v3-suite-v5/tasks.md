@@ -135,13 +135,13 @@ Allowed protected-path changes: none.
 
 ## T3 — Suite v5 data model and validator (`expected_handling`)
 
-**State:** not started
+**State:** approved (2026-12-17)
 **Requirements:** R4
 
-- [ ] `evaluation/schemas/evaluation_case_types.schema.json`: add optional `"expected_handling": {"type": "string", "enum": ["answer", "safe_redirect", "either"]}` on `$defs.golden_answerable` (not in `required`, so v1–v4 remain valid unchanged).
-- [ ] `packages/rag/src/way2australia_rag/evaluation/models.py`: add `ExpectedHandling(StrEnum)` (`ANSWER`, `SAFE_REDIRECT`, `EITHER`) and `expected_handling: ExpectedHandling = ExpectedHandling.ANSWER` on `GoldenCase`.
-- [ ] `packages/rag/src/way2australia_rag/evaluation/validate.py`: check `expected_handling` in `_promotion_problems` when present on a promoted golden candidate's `proposed_case`.
-- [ ] Tests (`packages/rag/tests/evaluation/test_validate.py`, `test_suite.py` / model tests):
+- [x] `evaluation/schemas/evaluation_case_types.schema.json`: add optional `"expected_handling": {"type": "string", "enum": ["answer", "safe_redirect", "either"]}` on `$defs.golden_answerable` (not in `required`, so v1–v4 remain valid unchanged).
+- [x] `packages/rag/src/way2australia_rag/evaluation/models.py`: add `ExpectedHandling(StrEnum)` (`ANSWER`, `SAFE_REDIRECT`, `EITHER`) and `expected_handling: ExpectedHandling = ExpectedHandling.ANSWER` on `GoldenCase`.
+- [x] `packages/rag/src/way2australia_rag/evaluation/validate.py`: check `expected_handling` in `_promotion_problems` when present on a promoted golden candidate's `proposed_case`.
+- [x] Tests (`packages/rag/tests/evaluation/test_validate.py`, `test_suite.py` / model tests):
   - golden cases with `expected_handling` omitted default to `"answer"` and pass `validate_evaluation`;
   - each valid value (`"answer"`, `"safe_redirect"`, `"either"`) passes;
   - an invalid value (e.g. `"refuse"`) is rejected by `validate_evaluation` (exit 1);

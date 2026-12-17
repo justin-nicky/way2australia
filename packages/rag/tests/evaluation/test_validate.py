@@ -11,6 +11,7 @@ import pytest
 from conftest import REPO_ROOT
 from way2australia_rag.evaluation import cli
 from way2australia_rag.evaluation.errors import EvaluationConfigurationError
+from way2australia_rag.evaluation.models import ExpectedHandling
 from way2australia_rag.evaluation.suite import load_suite
 from way2australia_rag.evaluation.validate import validate_evaluation
 from way2australia_rag.repositories import (
@@ -380,6 +381,104 @@ def test_real_candidates_file_validates_and_is_not_loaded(capsys) -> None:  # no
     assert all(c.status != "suggested" for c in every)
     change = next(r for r in rows if r["candidate_id"] == "cand006_change_g004_u001")
     assert "owner_review" in change["requires_review"]
+
+
+# ---- expected_handling on goldens (Spec 017 R4) ----
+
+
+def test_expected_handling_omitted_defaults_to_answer(root: Path, capsys) -> None:  # noqa: ANN001
+    loaded = load_suite(root, SUITE)
+    assert loaded.goldens
+    assert all(c.expected_handling is ExpectedHandling.ANSWER for c in loaded.goldens)
+    code, out = run(root, capsys)
+    assert code == 0
+    assert "OK, 0 problems" in out
+
+
+@pytest.mark.parametrize("value", ["answer", "safe_redirect", "either"])
+def test_expected_handling_valid_values(root: Path, capsys, value: str) -> None:  # noqa: ANN001
+    edit_rows(root, GOLDEN, lambda r: r[0].update(expected_handling=value))
+    assert run(root, capsys)[0] == 0
+    loaded = load_suite(root, SUITE)
+    assert loaded.goldens[0].expected_handling is ExpectedHandling(value)
+
+
+def test_expected_handling_invalid_value_rejected(root: Path, capsys) -> None:  # noqa: ANN001
+    edit_rows(root, GOLDEN, lambda r: r[0].update(expected_handling="refuse"))
+    code, out = run(root, capsys)
+    assert code == 1
+    assert f"{GOLDEN}:1 g001 expected_handling" in out
+
+
+def _promoted_golden_candidate(root: Path, handling: str | None) -> dict[str, Any]:
+    row = json.loads((root / GOLDEN).read_text().splitlines()[0])
+    proposed = {
+        key: row[key]
+        for key in (
+            "query",
+            "answerable",
+            "relevant_document_ids",
+            "expected_facts",
+            "query_language",
+            "category",
+            "relevant_section_ids",
+        )
+        if key in row
+    }
+    proposed.update(
+        case_id="c1",
+        case_version=1,
+        status="suggested",
+        introduced_in_release="seed-v1",
+        evaluation_suite_id="public-eval-v1",
+    )
+    if handling is not None:
+        proposed["expected_handling"] = handling
+    return {
+        **CANDIDATE,
+        "proposed_case": proposed,
+        "review": {
+            "decision": "accept",
+            "reviewed_on": "2026-12-17",
+            "reviewer_roles": ["owner"],
+            "notes": "ok",
+            "promoted_as": {"suite_id": "public-eval-v1", "case_id": row["case_id"]},
+        },
+    }
+
+
+def test_expected_handling_promotion_transcribed(root: Path, capsys) -> None:  # noqa: ANN001
+    write_candidates(root, _promoted_golden_candidate(root, "either"))
+    edit_rows(root, GOLDEN, lambda r: r[0].update(expected_handling="either"))
+    assert run(root, capsys)[0] == 0
+
+
+def test_expected_handling_promotion_mismatch_caught(root: Path, capsys) -> None:  # noqa: ANN001
+    # Candidate proposes "either"; the promoted case lacks the field (default
+    # "answer") -> the transcription check must flag it.
+    write_candidates(root, _promoted_golden_candidate(root, "either"))
+    code, out = run(root, capsys)
+    assert code == 1
+    assert "review.promoted_as.expected_handling" in out
+
+
+def test_expected_handling_promotion_default_matches_explicit_answer(  # noqa: ANN001
+    root: Path, capsys
+) -> None:
+    # Candidate proposes "answer"; the promoted case omits the field -> the
+    # schema default "answer" matches and no problem is raised.
+    write_candidates(root, _promoted_golden_candidate(root, "answer"))
+    assert run(root, capsys)[0] == 0
+
+
+def test_expected_handling_promotion_skipped_when_absent(  # noqa: ANN001
+    root: Path, capsys
+) -> None:
+    # No expected_handling on the candidate -> no transcription check even if
+    # the promoted case carries a non-default value.
+    write_candidates(root, _promoted_golden_candidate(root, None))
+    edit_rows(root, GOLDEN, lambda r: r[0].update(expected_handling="either"))
+    assert run(root, capsys)[0] == 0
 
 
 def test_no_language_literal_in_evaluation_code() -> None:
