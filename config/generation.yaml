@@ -24,7 +24,7 @@ anthropic:                          # direct Anthropic API; development and eval
   model_id: claude-sonnet-5-5       # T6 choice (2026-11-13); bare ID
   effort: low                       # low | medium | high
   max_tokens: 1024
-  request_timeout_s: 20
+  request_timeout_s: 10             # Spec 017: hard per-attempt wall-clock cap for stall recovery
   retries: 2                        # attempts = retries + 1
   backoff_s: 1.0                    # delay = backoff_s * 2**attempt; an attempt is skipped when the wait leaves no usable time before the deadline
   deadline_s: 30                    # hard wall-clock cap per request, all attempts and backoff

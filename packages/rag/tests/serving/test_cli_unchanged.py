@@ -215,6 +215,16 @@ _DECLARED_DIFFERENCES: dict[str, tuple[_Declared, ...]] = {
             old=0.137382,
             new=0.13999,
         ),
+        # Spec 017 R2 (T1): `GeneratorUsage.abandoned_attempts` is additive and
+        # already serialized in result 1.2 rows until T5 bumps the schema.
+        _Declared(
+            "new usage key 'abandoned_attempts' on suite/security rows "
+            "(Spec 017 R2, additive at 1.2)",
+            re.compile(
+                r"\$\.(?:cases|security_cases\.rows)\[\d+\]\.usage"
+                r"\.abandoned_attempts"
+            ),
+        ),
     ),
 }
 
@@ -372,7 +382,7 @@ def test_declared_differences_fail_both_ways() -> None:
             "cases_with_usage": 105,
         },
         "actual_cost_usd": 0.137382,
-        "cases": [{"case_id": "x", "status": "answered"}],
+        "cases": [{"case_id": "x", "status": "answered", "usage": {}}],
     }
     # A difference outside the list is undeclared.
     undeclared = _check_document(
@@ -410,6 +420,7 @@ def test_declared_differences_fail_both_ways() -> None:
                 "handling": "answer",
                 "query_script_mix": "latin",
                 "script_match": True,
+                "usage": {"abandoned_attempts": 0},
             }
         ],
     }

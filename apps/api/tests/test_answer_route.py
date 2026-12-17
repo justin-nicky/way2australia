@@ -10,6 +10,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Literal
 
 import pytest
@@ -29,6 +30,8 @@ from way2australia_api.contract import (
 from way2australia_api.lifespan import StartupError
 from way2australia_api.main import create_app
 from way2australia_api.slots import SlotPool
+from way2australia_rag.generation.anthropic_api import AnthropicGenerator
+from way2australia_rag.generation.config import AnthropicConfig
 from way2australia_rag.generation.fake import FakeGenerator, FakeMode
 from way2australia_rag.generation.models import (
     AnswerIdentity,
@@ -571,6 +574,89 @@ def test_blocked_generator_is_capped_and_visible_in_readiness(
     ready = client.get("/ready").json()
     assert "abandoned_generation" not in ready["degraded_reasons"]
     assert "abandoned_in_flight" not in ready
+
+
+class _StallClient:
+    """Stub Anthropic client: the first `messages.create` blocks on `gate`
+    without raising (the stand-in for a stalled direct-API call, Spec 017 R2)."""
+
+    def __init__(self, gate: threading.Event) -> None:
+        self.gate = gate
+        self.calls = 0
+        self._timeout: float | None = None
+        self.messages = SimpleNamespace(create=self._create)
+
+    def with_options(self, **options: Any) -> "_StallClient":
+        self._timeout = options["timeout"]
+        return self
+
+    def _create(self, **_request: Any) -> Any:
+        self.calls += 1
+        if self.calls == 1:
+            assert self.gate.wait(timeout=10.0)
+        return SimpleNamespace(
+            stop_reason="end_turn",
+            content=[
+                SimpleNamespace(
+                    type="text",
+                    text=json.dumps(
+                        {
+                            "answerable": True,
+                            "answer": "Yes [S1]",
+                            "citations": ["S1"],
+                        }
+                    ),
+                )
+            ],
+            usage=SimpleNamespace(input_tokens=11, output_tokens=7),
+            model="claude-sonnet-5-5",
+        )
+
+
+def test_an_abandoned_attempt_thread_is_reported_until_it_exits(
+    open_client: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec 017 R2: attempt 1 stalls past the per-attempt cap without raising;
+    attempt 2 answers and frees its slot; `/ready` still reports the abandoned
+    attempt thread until it exits."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    gate = threading.Event()
+    generator = AnthropicGenerator(
+        AnthropicConfig(
+            model_id="claude-sonnet-5-5",
+            effort="low",
+            max_tokens=1024,
+            request_timeout_s=0.05,
+            retries=1,
+            backoff_s=0.01,
+            deadline_s=30,
+        ),
+        "claude-sonnet-5-5",
+        "config",
+        client=_StallClient(gate),
+    )
+    client = open_client(generator=generator)
+    slots = client.app.state.slots  # type: ignore[attr-defined]
+    try:
+        body = post(client, {"query": QUERY}).json()
+        assert body["status"] == "answered"
+        # The request freed its slot, but the abandoned attempt thread still runs.
+        assert slots.in_flight == 0
+        assert generator.abandoned_attempts_in_flight == 1
+        ready = client.get("/ready")
+        assert ready.status_code == 200
+        body = ready.json()
+        assert body["status"] == "degraded"
+        assert "abandoned_generation" in body["degraded_reasons"]
+        assert body["abandoned_in_flight"] == 1
+    finally:
+        gate.set()
+    wait_for(lambda: generator.abandoned_attempts_in_flight == 0)
+    ready = client.get("/ready")
+    assert ready.status_code == 200
+    body = ready.json()
+    assert body["status"] == "ok"
+    assert "abandoned_in_flight" not in body
 
 
 # --- request ID, fake header, logging -----------------------------------------------

@@ -1,10 +1,16 @@
 """Shared helpers for generation tests."""
 
 from pathlib import Path
+from typing import Any, Callable
 
 from way2australia_rag.generation.base import GeneratorOutput, GeneratorUsage
 from way2australia_rag.generation.config import GenerationConfig, load_generation_config
 from way2australia_rag.generation.context import EvidenceBlock
+from way2australia_rag.generation.deadline import AbandonedWork
+from way2australia_rag.generation.errors import (
+    GeneratorUnavailableError,
+    UnavailableReason,
+)
 from way2australia_rag.generation.prompts import (
     PromptRegistry,
     RenderedPrompt,
@@ -18,6 +24,59 @@ from way2australia_rag.retrieval.models import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+class FakeCapRunner:
+    """Deterministic per-attempt cap runner for fake-clock tests (Spec 017 R2).
+
+    Runs `fn` inline; when the fake clock advanced past `cap_s`, the attempt is
+    treated as abandoned: the clock is clamped to `started + cap_s` (the caller
+    resumed at the cap, not when the late call returned), `on_abandoned` runs
+    and `GeneratorUnavailableError(DEADLINE)` is raised — the observable shape
+    of `run_with_cap` timing out. The `AbandonedWork` objects stay unfinished
+    (like a still-running thread) until `finish_all` releases them.
+    """
+
+    def __init__(self) -> None:
+        self.works: list[AbandonedWork] = []
+        self.caps: list[float] = []
+
+    def __call__(
+        self,
+        fn: Callable[[], Any],
+        cap_s: float,
+        *,
+        on_abandoned: Callable[[AbandonedWork], None] | None = None,
+        clock: Callable[[], float] | None = None,
+    ) -> Any:
+        assert clock is not None, "the adapter always passes its clock"
+        self.caps.append(cap_s)
+        started = clock()
+        result = fn()
+        if clock() - started > cap_s:
+            # Clamp: the caller resumed when the cap fired, not later.
+            clock.now = started + cap_s  # type: ignore[attr-defined]
+            work = AbandonedWork()
+            self.works.append(work)
+            if on_abandoned is not None:
+                on_abandoned(work)
+            raise GeneratorUnavailableError(UnavailableReason.DEADLINE)
+        return result
+
+    def finish_all(self) -> None:
+        for work in self.works:
+            work._finish()  # noqa: SLF001 - test stand-in for a finished thread
+
+
+def uncapped_runner(
+    fn: Callable[[], Any],
+    cap_s: float,
+    *,
+    on_abandoned: Callable[[AbandonedWork], None] | None = None,
+    clock: Callable[[], float] | None = None,
+) -> Any:
+    """Per-attempt capping bypassed — the failing control (Spec 017 R2)."""
+    return fn()
 
 
 def evidence_block(source_id: str = "S1", text: str = "chunk text") -> EvidenceBlock:

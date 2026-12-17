@@ -24,24 +24,24 @@ Implement the tasks in order (`T1` -> `T2` -> `T2b` -> `T3` -> `T4` -> `T5` -> `
 
 ## T1 — Stall recovery: hard per-attempt wall-clock cap, abandoned-attempt accounting, and `/ready` reporting
 
-**State:** not started
+**State:** approved (2026-12-17)
 **Requirements:** R1, R2
 
-- [ ] Update `config/generation.yaml`: set `anthropic.request_timeout_s: 10` (keeping `retries: 2`, `backoff_s: 1.0`, `deadline_s: 30`, `schema_version: "1.1"`, `pricing: {input_per_mtok: 2, output_per_mtok: 10}`, and `bedrock:` completely unchanged).
-- [ ] `packages/rag/src/way2australia_rag/generation/base.py`: add `abandoned_attempts: int = Field(default=0, ge=0)` to `GeneratorUsage`; add `abandoned_attempts_in_flight` read-only property (default `0`) to `Generator` protocol / implementations.
-- [ ] `packages/rag/src/way2australia_rag/generation/errors.py`: add optional keyword-only `attempts: int = 0` and `abandoned_attempts: int = 0` to `GeneratorUnavailableError` (message unchanged, secret-free).
-- [ ] `packages/rag/src/way2australia_rag/generation/models.py`: add `attempts: int = 0` and `abandoned_attempts: int = 0` to `AnswerResponse`.
-- [ ] `packages/rag/src/way2australia_rag/generation/deadline.py`: add thread-safe `AttemptCounters` and `attempt_counters()` context manager (`ContextVar`); update `run_with_cap` to launch the daemon worker via `contextvars.copy_context().run(worker)` so nested calls record into the active `AttemptCounters`.
-- [ ] `packages/rag/src/way2australia_rag/generation/claude.py`:
+- [x] Update `config/generation.yaml`: set `anthropic.request_timeout_s: 10` (keeping `retries: 2`, `backoff_s: 1.0`, `deadline_s: 30`, `schema_version: "1.1"`, `pricing: {input_per_mtok: 2, output_per_mtok: 10}`, and `bedrock:` completely unchanged).
+- [x] `packages/rag/src/way2australia_rag/generation/base.py`: add `abandoned_attempts: int = Field(default=0, ge=0)` to `GeneratorUsage`; add `abandoned_attempts_in_flight` read-only property (default `0`) to `Generator` protocol / implementations.
+- [x] `packages/rag/src/way2australia_rag/generation/errors.py`: add optional keyword-only `attempts: int = 0` and `abandoned_attempts: int = 0` to `GeneratorUnavailableError` (message unchanged, secret-free).
+- [x] `packages/rag/src/way2australia_rag/generation/models.py`: add `attempts: int = 0` and `abandoned_attempts: int = 0` to `AnswerResponse`.
+- [x] `packages/rag/src/way2australia_rag/generation/deadline.py`: add thread-safe `AttemptCounters` and `attempt_counters()` context manager (`ContextVar`); update `run_with_cap` to launch the daemon worker via `contextvars.copy_context().run(worker)` so nested calls record into the active `AttemptCounters`.
+- [x] `packages/rag/src/way2australia_rag/generation/claude.py`:
   - enforce `_OUTER_CAP_MARGIN_S = 0.25` when `limit > _MIN_ATTEMPT_S + _OUTER_CAP_MARGIN_S` (`29.75 s` for a `30.0 s` cap) so an all-stalled call finishes ahead of the outer request cap;
   - wrap each attempt call in an injectable `attempt_cap_runner` (default `run_with_cap`) at `attempt_timeout = min(config.request_timeout_s, remaining)` alongside `with_options(timeout=attempt_timeout)`;
   - on per-attempt cap timeout: increment adapter `_abandoned_in_flight` under a lock (decremented via `AbandonedWork.add_done_callback`), increment `abandoned_attempts` locally and in `AttemptCounters`, classify as `UnavailableReason.TIMEOUT`, and apply normal backoff/retry checks;
   - propagate `attempts` and `abandoned_attempts` on `GeneratorUsage` (normal output and raised billed outcomes `GeneratorDeclinedError` / `GeneratorOutputError`) and on `GeneratorUnavailableError`.
-- [ ] `packages/rag/src/way2australia_rag/generation/anthropic_api.py`, `bedrock.py`, `fake.py`: expose `abandoned_attempts_in_flight` (forwarding to adapter for real generators; `0` for `FakeGenerator`); add optional fake controls on `FakeGenerator` for `attempts` / `abandoned_attempts` to support T5 tests.
-- [ ] `packages/rag/src/way2australia_rag/generation/service.py`: open `attempt_counters()` around the generator call; record `attempts` and `abandoned_attempts` on every `AnswerResponse` (keeping `usage = None` on `generator_unavailable` and reading `max(error.*, counters.*)` so even an outer-cap `DEADLINE` race records exact counts).
-- [ ] `apps/api/src/way2australia_api/lifespan.py` and `apps/api/src/way2australia_api/api/answer.py`: include `generator.abandoned_attempts_in_flight` in `readiness.set_abandoned_provider(...)` and the answer log's `abandoned_in_flight` field (keeping `SlotPool` and `AnswerContract` 1.0 unchanged).
-- [ ] `packages/rag/tests/serving/test_cli_unchanged.py`: declare the additive `usage.abandoned_attempts` diff in `GENERATION_NAME` (result `1.2` rows now carry `abandoned_attempts: 0` inside `usage` until T5 bumps to `1.3`; Spec 014 snapshots remain unedited).
-- [ ] Tests (`test_anthropic_api.py`, `test_deadline.py`, `test_service.py`, `test_generation_config.py`, `apps/api/tests/`):
+- [x] `packages/rag/src/way2australia_rag/generation/anthropic_api.py`, `bedrock.py`, `fake.py`: expose `abandoned_attempts_in_flight` (forwarding to adapter for real generators; `0` for `FakeGenerator`); add optional fake controls on `FakeGenerator` for `attempts` / `abandoned_attempts` to support T5 tests.
+- [x] `packages/rag/src/way2australia_rag/generation/service.py`: open `attempt_counters()` around the generator call; record `attempts` and `abandoned_attempts` on every `AnswerResponse` (keeping `usage = None` on `generator_unavailable` and reading `max(error.*, counters.*)` so even an outer-cap `DEADLINE` race records exact counts).
+- [x] `apps/api/src/way2australia_api/lifespan.py` and `apps/api/src/way2australia_api/api/answer.py`: include `generator.abandoned_attempts_in_flight` in `readiness.set_abandoned_provider(...)` and the answer log's `abandoned_in_flight` field (keeping `SlotPool` and `AnswerContract` 1.0 unchanged).
+- [x] `packages/rag/tests/serving/test_cli_unchanged.py`: declare the additive `usage.abandoned_attempts` diff in `GENERATION_NAME` (result `1.2` rows now carry `abandoned_attempts: 0` inside `usage` until T5 bumps to `1.3`; Spec 014 snapshots remain unedited).
+- [x] Tests (`test_anthropic_api.py`, `test_deadline.py`, `test_service.py`, `test_generation_config.py`, `apps/api/tests/`):
   - fake client stalls past `10 s` *without raising* on attempt 1 and succeeds on attempt 2 within `30 s` (`attempts == 2`, `abandoned_attempts == 1`), plus a failing control proving the test fails without per-attempt capping;
   - fake client stalls *without raising* on all 3 attempts -> exact pinned `attempts == 3`, `abandoned_attempts == 3`, elapsed `29.75 s <= 30.0 s`, `UnavailableReason.TIMEOUT`, verified both on the adapter and through `AnswerService` -> response row, plus a failing control;
   - outer `run_with_cap` firing before the adapter (tight `budget_s`) -> `AnswerResponse` still carries exact `attempts` and `abandoned_attempts` from `AttemptCounters`;

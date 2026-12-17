@@ -31,6 +31,8 @@ class GeneratorUsage(BaseModel):
     input_tokens: int | None = None
     output_tokens: int | None = None
     attempts: int = Field(ge=1)
+    # Spec 017 R2: attempts the per-attempt cap abandoned before this output.
+    abandoned_attempts: int = Field(default=0, ge=0)
 
 
 class GeneratorOutput(BaseModel):
@@ -57,6 +59,11 @@ class Generator(Protocol):
     def deadline_s(self) -> float | None:
         """Configured wall-clock cap, or None when this generator has none."""
         ...
+
+    @property
+    def abandoned_attempts_in_flight(self) -> int:
+        """Abandoned attempt threads still running (Spec 017 R2; 0 default)."""
+        return 0
 
     def generate(
         self, prompt: "RenderedPrompt", *, deadline_s: float | None = None

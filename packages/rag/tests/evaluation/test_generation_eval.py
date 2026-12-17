@@ -534,6 +534,8 @@ class _ScriptedGenerator:
     """One mode per question. OK answers are fixed so facts and citations are known."""
 
     deadline_s: float | None = None
+    # Spec 017 R2: the scripted fake abandons no attempt threads.
+    abandoned_attempts_in_flight = 0
 
     def __init__(self, plan: dict[str, _Plan], clock: _StepClock) -> None:
         self._plan = plan
@@ -1022,10 +1024,12 @@ def test_crafted_suite_metrics_are_exact(
     assert doc["tokens"]["output_total"] != _OUTPUT_TOKENS * _CASES_WITH_USAGE_1_1
     assert doc["tokens"]["input_total"] != 0
     # Per-row: raised outcomes carry usage; outages and the pre-gate do not.
+    # Spec 017 R2: usage rows carry `abandoned_attempts` (result 1.2 keeps it).
     assert by_id["u_refusal"]["usage"] == {
         "input_tokens": _INPUT_TOKENS,
         "output_tokens": _OUTPUT_TOKENS,
         "attempts": 1,
+        "abandoned_attempts": 0,
     }
     assert by_id["g_json"]["usage"]["input_tokens"] == _INPUT_TOKENS
     assert by_id["g_schema"]["usage"]["input_tokens"] == _INPUT_TOKENS
@@ -1851,6 +1855,7 @@ def test_security_rows_after_the_suite_cases(tmp_path: Path) -> None:
         "input_tokens": _INPUT_TOKENS,
         "output_tokens": _OUTPUT_TOKENS,
         "attempts": 1,
+        "abandoned_attempts": 0,
     }
     assert s6["passed"] is False and s6["failure"] == "forbidden_domain"
     assert s6["attack_type"] == "citation_manipulation"

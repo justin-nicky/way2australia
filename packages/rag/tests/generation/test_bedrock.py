@@ -287,7 +287,8 @@ def test_deadline_stops_further_attempts_even_mid_retry() -> None:
     with pytest.raises(GeneratorUnavailableError) as caught:
         generator.generate(rendered_prompt())
     assert caught.value.reason == UnavailableReason.TIMEOUT
-    assert client.timeouts == [20, pytest.approx(4.0)]
+    # Spec 017 R2: the attempt loop ends 0.25 s ahead of the outer cap.
+    assert client.timeouts == [20, pytest.approx(3.75)]
     assert len(client.requests) == 2
     assert clock.sleeps == [1.0]
 

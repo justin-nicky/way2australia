@@ -72,6 +72,8 @@ class FakeGenerator:
         unavailable: UnavailableReason = UnavailableReason.CONNECTION,
         record: bool = False,
         info: GeneratorInfo | None = None,
+        attempts: int = 1,
+        abandoned_attempts: int = 0,
     ) -> None:
         self.mode = mode
         self.chosen_citations = citations
@@ -81,6 +83,11 @@ class FakeGenerator:
         self.unavailable = unavailable
         self.record = record
         self.info = info or default_fake_info()
+        # Spec 017 R2: optional controls so evaluation tests exercise retry and
+        # lower-bound-cost paths deterministically (used by every usage and the
+        # UNAVAILABLE outage error).
+        self.attempts = attempts
+        self.abandoned_attempts = abandoned_attempts
         self.prompts: list[RenderedPrompt] = []
         self.calls = 0
         self.closed = False
@@ -89,6 +96,11 @@ class FakeGenerator:
     def deadline_s(self) -> None:
         """The fake has no wall-clock cap (Spec 013 R6). `info.deadline_s` stays set."""
         return None
+
+    @property
+    def abandoned_attempts_in_flight(self) -> int:
+        """The fake abandons no attempt threads (Spec 017 R2)."""
+        return 0
 
     def generate(
         self, prompt: RenderedPrompt, *, deadline_s: float | None = None
@@ -110,7 +122,11 @@ class FakeGenerator:
         if mode == FakeMode.MAX_TOKENS:
             raise GeneratorOutputError("max_tokens", usage=self._usage(prompt))
         if mode == FakeMode.UNAVAILABLE:
-            raise GeneratorUnavailableError(self.unavailable)
+            raise GeneratorUnavailableError(
+                self.unavailable,
+                attempts=self.attempts,
+                abandoned_attempts=self.abandoned_attempts,
+            )
         if mode == FakeMode.NON_ELIGIBLE:
             raise RuntimeError("fake non-eligible error")
         if mode == FakeMode.DECLINE:
@@ -166,7 +182,8 @@ class FakeGenerator:
         return GeneratorUsage(
             input_tokens=(len(prompt.system) + len(prompt.user)) // 4,
             output_tokens=len(answer) // 4,
-            attempts=1,
+            attempts=self.attempts,
+            abandoned_attempts=self.abandoned_attempts,
         )
 
     def _output(

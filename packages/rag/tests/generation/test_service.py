@@ -1,12 +1,19 @@
 """AnswerService end to end, fake retriever and generator (Spec 012 R3, R6, R7)."""
 
+import threading
 from typing import Any
 
 import pytest
 from way2australia_core import AccessContext, Role
+from way2australia_rag.generation.anthropic_api import AnthropicGenerator
 from way2australia_rag.generation.base import GeneratorOutput, GeneratorUsage
+from way2australia_rag.generation.config import AnthropicConfig
 from way2australia_rag.generation.context import ContextBuilder
-from way2australia_rag.generation.errors import UnavailableReason
+from way2australia_rag.generation.deadline import AbandonedWork
+from way2australia_rag.generation.errors import (
+    GeneratorUnavailableError,
+    UnavailableReason,
+)
 from way2australia_rag.generation.fake import FakeGenerator, FakeMode
 from way2australia_rag.generation.models import (
     AnswerHandling,
@@ -22,7 +29,16 @@ from way2australia_rag.retrieval.errors import (
     RetrievalAuthorizationError,
 )
 
-from .support import REPO_ROOT, FakeRetriever, generation_config, hit, output
+from .support import (
+    REPO_ROOT,
+    FakeCapRunner,
+    FakeRetriever,
+    generation_config,
+    hit,
+    output,
+)
+from .test_anthropic_api import MODEL, OptionsStub, _reply
+from .test_bedrock import Clock
 
 ACCESS = resolve_access(AccessContext(role=Role.GUEST, tenant_id="way2australia"))
 CONFIG = generation_config()
@@ -428,3 +444,133 @@ def test_a_prompt_records_only_issued_evidence() -> None:
     assert len(generator.prompts) == 1
     user = generator.prompts[0].user
     assert 'id="S1"' in user and 'id="S2"' in user and 'id="S3"' not in user
+
+
+# --- Spec 017 R2: attempt counts on every AnswerResponse -------------------------
+
+
+def _stall_adapter(
+    script: list[Any],
+    runner: Any,
+    *,
+    backoff_s: float = 1.0,
+) -> tuple[AnthropicGenerator, Clock]:
+    """An AnthropicGenerator on a fake clock with an injected attempt cap."""
+    clock = Clock()
+    clock.now = 0.0
+    client = OptionsStub(script, clock)
+    generator = AnthropicGenerator(
+        AnthropicConfig(
+            model_id=None,
+            effort="low",
+            max_tokens=1024,
+            request_timeout_s=10,
+            retries=2,
+            backoff_s=backoff_s,
+            deadline_s=30,
+        ),
+        MODEL,
+        "cli",
+        client=client,
+        clock=clock,
+        sleep=clock.sleep,
+        attempt_cap_runner=runner,
+    )
+    return generator, clock
+
+
+def test_a_fake_response_reports_its_attempt_counts() -> None:
+    response = service(FakeGenerator()).answer("Is coaching compulsory?", ACCESS)
+    assert response.status == AnswerStatus.ANSWERED
+    assert (response.attempts, response.abandoned_attempts) == (1, 0)
+    assert response.usage is not None and response.usage.abandoned_attempts == 0
+
+
+def test_a_fake_outage_row_carries_its_attempt_counts() -> None:
+    generator = FakeGenerator(FakeMode.UNAVAILABLE, attempts=2, abandoned_attempts=1)
+    response = service(generator).answer("q", ACCESS)
+    assert response.status == AnswerStatus.EVIDENCE_ONLY
+    assert response.reason == AnswerReason.GENERATOR_UNAVAILABLE
+    assert response.usage is None
+    assert (response.attempts, response.abandoned_attempts) == (2, 1)
+
+
+def test_all_stalled_attempts_report_exact_counts_through_the_service(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every attempt stalls past its cap without raising: the row records
+    `timeout`, `attempts == 3`, `abandoned_attempts == 3` at 29.75 s <= 30 s."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    runner = FakeCapRunner()
+    generator, clock = _stall_adapter(
+        [(99.0, _reply()), (99.0, _reply()), (99.0, _reply())], runner
+    )
+    response = service(generator).answer("Is coaching compulsory?", ACCESS)
+    assert response.status == AnswerStatus.EVIDENCE_ONLY
+    assert response.reason == AnswerReason.GENERATOR_UNAVAILABLE
+    assert response.sub_reason == "timeout"
+    assert response.usage is None
+    assert response.attempts == 3
+    assert response.abandoned_attempts == 3
+    assert clock.now == 29.75 and clock.now <= 30.0
+    runner.finish_all()
+
+
+def test_a_stall_then_success_row_reports_attempts_and_abandoned(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Attempt 1 abandoned at its cap; attempt 2 answers within the deadline."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    runner = FakeCapRunner()
+    generator, _ = _stall_adapter([(99.0, _reply()), _reply()], runner)
+    response = service(generator).answer("Is coaching compulsory?", ACCESS)
+    assert response.status == AnswerStatus.ANSWERED
+    assert response.usage is not None
+    assert (response.usage.attempts, response.usage.abandoned_attempts) == (2, 1)
+    assert (response.attempts, response.abandoned_attempts) == (2, 1)
+    runner.finish_all()
+
+
+def test_an_outer_cap_race_still_records_exact_attempt_counts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The request-level cap fires while the adapter is mid-attempt; the
+    `AttemptCounters` carried through `run_with_cap` still give exact counts."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    release = threading.Event()
+    calls = {"n": 0}
+    works: list[AbandonedWork] = []
+
+    def runner(fn: Any, cap_s: float, **kwargs: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            # Attempt 1 is abandoned at its cap.
+            work = AbandonedWork()
+            works.append(work)
+            on_abandoned = kwargs.get("on_abandoned")
+            if on_abandoned is not None:
+                on_abandoned(work)
+            raise GeneratorUnavailableError(UnavailableReason.DEADLINE)
+        # Attempt 2 stalls without returning or raising; the outer cap wins.
+        release.wait(10)
+        return fn()
+
+    generator, _ = _stall_adapter([_reply(), _reply()], runner, backoff_s=0.01)
+    abandoned: list[AbandonedWork] = []
+    try:
+        response = service(generator).answer(
+            "Is coaching compulsory?",
+            ACCESS,
+            budget_s=2.5,
+            on_abandoned=abandoned.append,
+        )
+        assert response.status == AnswerStatus.EVIDENCE_ONLY
+        assert response.reason == AnswerReason.GENERATOR_UNAVAILABLE
+        assert response.sub_reason == "deadline"  # the outer cap, not the adapter
+        assert response.usage is None
+        assert (response.attempts, response.abandoned_attempts) == (2, 1)
+        assert len(abandoned) == 1  # the whole generate call was abandoned
+    finally:
+        release.set()
+        for work in works:
+            work._finish()  # noqa: SLF001 - test stand-in for a finished thread

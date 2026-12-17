@@ -1,9 +1,11 @@
 """AnthropicGenerator and the shared Claude adapter against stub clients (Spec 012
-R17, T5b). No SDK call, no network, no key."""
+R17, T5b; Spec 017 R2 stall recovery). No SDK call, no network, no key."""
 
 import os
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -21,7 +23,7 @@ from way2australia_rag.generation.errors import (
 )
 from way2australia_rag.ingestion.errors import OptionalDependencyError
 
-from .support import REPO_ROOT, rendered_prompt
+from .support import REPO_ROOT, FakeCapRunner, rendered_prompt, uncapped_runner
 from .test_bedrock import (
     _RAISED_OUTCOMES,
     APIConnectionError,
@@ -80,6 +82,27 @@ def _generator(
     client = OptionsStub(script, clock)
     generator = AnthropicGenerator(
         _config(**config), MODEL, "cli", client=client, clock=clock, sleep=clock.sleep
+    )
+    return generator, client, clock
+
+
+def _stall_generator(
+    script: list[Any],
+    runner: Any,
+    **config: Any,
+) -> tuple[AnthropicGenerator, OptionsStub, Clock]:
+    """A generator with an injected `attempt_cap_runner` on a fake clock."""
+    clock = Clock()
+    clock.now = 0.0
+    client = OptionsStub(script, clock)
+    generator = AnthropicGenerator(
+        _config(request_timeout_s=10, **config),
+        MODEL,
+        "cli",
+        client=client,
+        clock=clock,
+        sleep=clock.sleep,
+        attempt_cap_runner=runner,
     )
     return generator, client, clock
 
@@ -376,3 +399,143 @@ def test_smoke_module_overrides_the_conftest_environment_fixture() -> None:
     assert "test_anthropic_returns_schema_valid_cited_output" in out, out
     assert "_no_aws_environment" in out, out
     assert "_no_aws_environment (fixtures used: monkeypatch)" not in out, out
+
+
+# --- Spec 017 R2: hard per-attempt wall-clock cap (stall recovery) -------------
+
+
+def test_a_stalled_attempt_is_abandoned_and_retried() -> None:
+    """Attempt 1 stalls past its 10 s cap without raising; attempt 2 answers.
+
+    A `(seconds, message)` step advances the fake clock without raising — the
+    stand-in for a call that outlives `request_timeout_s` while httpx's
+    per-phase timeout never fires. `request_timeout_s=10`, `deadline_s=30`.
+    """
+    runner = FakeCapRunner()
+    generator, client, clock = _stall_generator([(99.0, _reply()), _reply()], runner)
+    output = generator.generate(rendered_prompt())
+    assert output.answerable is True
+    assert output.usage.attempts == 2
+    assert output.usage.abandoned_attempts == 1
+    # 10 s cap on attempt 1, then the 1 s backoff; attempt 2 finishes at 11 s.
+    assert client.timeouts == [10.0, 10.0]
+    assert clock.sleeps == [1.0]
+    assert clock.now == 11.0 and clock.now <= 30.0
+    # The abandoned attempt's thread is tracked until it (here: manually) ends.
+    assert generator.abandoned_attempts_in_flight == 1
+    runner.finish_all()
+    assert generator.abandoned_attempts_in_flight == 0
+
+
+def test_the_stall_test_fails_without_per_attempt_capping() -> None:
+    """Failing control: bypassing the cap means no abandonment and no retry."""
+    generator, _, clock = _stall_generator(
+        [(99.0, _reply()), _reply()], uncapped_runner
+    )
+    output = generator.generate(rendered_prompt())
+    # Without the cap the stalled call "returns" at 99 s as the first attempt.
+    assert clock.now == 99.0
+    assert output.usage.attempts == 1
+    assert output.usage.abandoned_attempts == 0
+
+
+def test_all_stalled_attempts_finish_ahead_of_the_outer_cap() -> None:
+    """All 3 attempts stall without raising: exact 10/1/10/2/6.75 = 29.75 s.
+
+    The adapter gives up 0.25 s before the 30 s outer request cap and raises
+    `timeout` (not `deadline`) carrying the exact counts.
+    """
+    runner = FakeCapRunner()
+    generator, client, clock = _stall_generator(
+        [(99.0, _reply()), (99.0, _reply()), (99.0, _reply())], runner
+    )
+    with pytest.raises(GeneratorUnavailableError) as caught:
+        generator.generate(rendered_prompt())
+    error = caught.value
+    assert error.reason == UnavailableReason.TIMEOUT
+    assert error.attempts == 3
+    assert error.abandoned_attempts == 3
+    assert client.timeouts == [10.0, 10.0, pytest.approx(6.75)]
+    assert runner.caps == [10.0, 10.0, pytest.approx(6.75)]
+    assert clock.sleeps == [1.0, 2.0]
+    assert clock.now == 29.75 and clock.now <= 30.0
+    assert generator.abandoned_attempts_in_flight == 3
+    runner.finish_all()
+    assert generator.abandoned_attempts_in_flight == 0
+
+
+def test_all_stalled_attempts_without_capping_is_the_failing_control() -> None:
+    """Failing control: uncapped, the first stalled call returns at 99 s."""
+    generator, _, clock = _stall_generator(
+        [(99.0, _reply()), (99.0, _reply()), (99.0, _reply())], uncapped_runner
+    )
+    output = generator.generate(rendered_prompt())
+    assert clock.now == 99.0  # well past the 30 s request cap: no recovery
+    assert output.usage.attempts == 1
+    assert output.usage.abandoned_attempts == 0
+
+
+class _BlockingStub:
+    """First `messages.create` blocks on `gate` without ever raising."""
+
+    def __init__(self, gate: threading.Event) -> None:
+        self.gate = gate
+        self.calls = 0
+        self._timeout: float | None = None
+        self.messages = SimpleNamespace(create=self._create)
+
+    def with_options(self, **options: Any) -> "_BlockingStub":
+        self._timeout = options["timeout"]
+        return self
+
+    def _create(self, **_request: Any) -> Any:
+        self.calls += 1
+        if self.calls == 1:
+            assert self.gate.wait(timeout=10.0)
+        return _reply()
+
+
+def test_a_real_stalled_attempt_thread_is_abandoned_and_tracked() -> None:
+    """Real threads: attempt 1 blocks past a 50 ms cap while attempt 2 answers."""
+    gate = threading.Event()
+    generator = AnthropicGenerator(
+        _config(request_timeout_s=0.05, retries=1, backoff_s=0.01),
+        MODEL,
+        "cli",
+        client=_BlockingStub(gate),
+    )
+    try:
+        output = generator.generate(rendered_prompt())
+        assert output.usage.attempts == 2
+        assert output.usage.abandoned_attempts == 1
+        # The blocked attempt-1 thread is still running after the call returned.
+        assert generator.abandoned_attempts_in_flight == 1
+    finally:
+        gate.set()
+    deadline = time.monotonic() + 5.0
+    while generator.abandoned_attempts_in_flight:
+        assert time.monotonic() < deadline
+        time.sleep(0.01)
+    assert generator.abandoned_attempts_in_flight == 0
+
+
+def test_a_client_raised_unavailable_error_is_not_an_abandoned_attempt() -> None:
+    """A `GeneratorUnavailableError` raised by the call itself propagates as
+    before (classify sees it as non-SDK); only the cap's own abandonment counts."""
+    stalled = GeneratorUnavailableError(UnavailableReason.CONNECTION)
+    clock = Clock()
+    clock.now = 0.0
+    client = OptionsStub([stalled, _reply()], clock)
+    generator = AnthropicGenerator(
+        _config(request_timeout_s=10),
+        MODEL,
+        "cli",
+        client=client,
+        clock=clock,
+        sleep=clock.sleep,
+        attempt_cap_runner=FakeCapRunner(),
+    )
+    with pytest.raises(GeneratorUnavailableError) as caught:
+        generator.generate(rendered_prompt())
+    assert caught.value is stalled
+    assert generator.abandoned_attempts_in_flight == 0
