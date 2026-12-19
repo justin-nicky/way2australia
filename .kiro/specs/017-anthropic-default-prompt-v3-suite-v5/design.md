@@ -1,6 +1,6 @@
 # 017 — Anthropic Default Generation, Prompt v3 and Suite v5 Design
 
-Status: approved (2026-12-17; Safe-redirect boundary amended 2026-12-17 after the T2b probe-1 gate failure, see the requirements change log)
+Status: approved (2026-12-17; Safe-redirect boundary amended 2026-12-17; v3 supported-languages amendment approved 2026-12-19/20, see requirements.md Change log)
 
 ## Design summary
 
@@ -9,11 +9,11 @@ Spec 017 makes direct Anthropic API generation (`claude-sonnet-5-5`) dependable 
 The design has six connected parts:
 
 1. **Stall recovery via hard per-attempt wall-clock capping (R2):** Lower `anthropic.request_timeout_s` from `20` to `10` in `config/generation.yaml` (keeping `retries: 2`, `backoff_s: 1.0`, `deadline_s: 30`, and schema `1.1`) and wrap each attempt inside `ClaudeMessagesAdapter` with a hard wall-clock cap (`run_with_cap`), giving up `0.25 s` before the outer request cap so an all-stalled call raises cleanly with exact `attempts == 3` and `abandoned_attempts == 3`. A shared thread-safe `AttemptCounters` context carries exact counts even if the outer `run_with_cap` ever wins a scheduling race. Still-running abandoned attempt threads after a succeeding request frees its server slot are reported in `GET /ready` (`abandoned_generation` / `abandoned_in_flight`) until those threads exit.
-2. **Prompt `answer` v3 and riskiest-first probe (R3):** Add `config/prompts/answer/v3/` beside byte-unchanged v1 and v2 (sha256-pinned in `registry.yaml`) with a narrowed `safe_redirect` clause, validated by one user-run probe on `public-eval-v4` (~$0.60) before building suite v5.
+2. **Prompt `answer` v3 and riskiest-first probe (R3):** Add `config/prompts/answer/v3/` beside byte-unchanged v1 and v2 (sha256-pinned in `registry.yaml`) with a narrowed `safe_redirect` clause validated by the T2b probe on `public-eval-v4`, and (per the 2026-12-19 amendment, T7a) a hash-covered `user_prefix.md` (`<supported_languages>{supported_languages}</supported_languages>`) loaded by `PromptRegistry` from `config/language_registry.json` (`product_support` `status == "active"` `display_name`s only) onto `PromptVersion` plus updated `Language and script:` wording so short/unclear romanized questions do not answer in unsupported languages while keeping `render_prompt`'s signature and v1/v2 output unchanged.
 3. **Suite `public-eval-v5` with `expected_handling` (R4, C6):** Add optional `expected_handling` (`answer | safe_redirect | either`, default `answer`) on golden cases, review the 8 Spec 015 flagged goldens (planned default `either`) plus `g062`, and promote ~10 Justin-approved candidates (6 new romanized-Malayalam goldens -> 10 total, 2 romanized unanswerables -> 19 total, 2 mixed-script goldens -> 96 total) while keeping `public-eval-v4` byte-identical (`status: replaced`).
 4. **Generation result `1.3` (R2, R5):** Additive schema bump recording per-row `expected_handling`, `handling_outcome`, `attempts`, and `abandoned_attempts`, plus top-level `golden_handling.expected_handling`, `retries` (including `cost_is_lower_bound`), and `romanized_queries` (deterministic Latin-script counts + informational data-driven marker counts loaded from `evaluation/romanized_markers.json`, zero language literals in Python).
 5. **Switch rule `v2` (R6):** Pure checker (`evaluation/prompt_switch.py`, `make eval-prompt-switch V1=... V3=...`) over two `public-eval-v5` result `1.3` files with symmetric exclusion of ≤ 1 suite-case outage per run (0 security-case outages), fixed thresholds (a)–(g), and Spec 015's 3-pair stop rule.
-6. **User-run comparison, conditional switch, and doc reconciliation (R1, R7, R8):** User runs v1 vs v3 on `public-eval-v5`, performs the mandatory human read of answered romanized-Malayalam rows, switches `config/generation.yaml` to `prompt.version: 3` only on `verdict: switch` + passing human read + owner approval, and reconciles docs/decisions in T8.
+6. **User-run comparison, conditional switch, and doc reconciliation (R1, R7, R8):** After T7a (the last v3 change in Spec 017) and the cheap T7b `make ask` check (~`$0.10–0.15`), user runs Pair 2 on `public-eval-v5` **v3 first** (stopping before v1 if v3 fails Justin's mandatory human read, has `> 2` wrong redirects, or `< 8/10` on (g); Pair 1 already counts as 1 of 3 under the outage stop rule), switches `config/generation.yaml` to `prompt.version: 3` only on `verdict: switch` + passing human read + owner approval, and reconciles docs/decisions in T8.
 
 ### Riskiest assumption and how T1/T2 test it
 
@@ -33,7 +33,7 @@ All changes fit inside existing packages and repository conventions; no new top-
 
 - **Config & prompts:**
   - `config/generation.yaml` — `anthropic.request_timeout_s: 20 -> 10` (T1); `prompt.version: 1 -> 3` ONLY if T7 switch rule + human read + owner approval pass. Schema stays `"1.1"`; `bedrock:` stays unchanged.
-  - `config/prompts/registry.yaml` — add `answer` v3 entry with sha256 (T2); v1 and v2 entries untouched.
+  - `config/prompts/registry.yaml` — add `answer` v3 entry with sha256 (T2), update v3 sha256 (T2a), and add `answer/v3/user_prefix.md` to v3's `files` list + update v3 sha256 (T7a); v1 and v2 entries untouched.
 - **Generation package (`packages/rag/src/way2australia_rag/generation/`):**
   - `base.py` — add `abandoned_attempts: int = Field(default=0, ge=0)` to `GeneratorUsage`; add `abandoned_attempts_in_flight` read-only property (default `0`) on `Generator` / implementations.
   - `errors.py` — add optional keyword-only `attempts: int = 0` and `abandoned_attempts: int = 0` to `GeneratorUnavailableError`.
@@ -42,7 +42,8 @@ All changes fit inside existing packages and repository conventions; no new top-
   - `claude.py` — wrap each attempt in `run_with_cap` (with `_OUTER_CAP_MARGIN_S = 0.25`), track per-adapter `_abandoned_in_flight` via `AbandonedWork.add_done_callback`, update `AttemptCounters`, and attach `attempts` / `abandoned_attempts` to `GeneratorUsage`, raised billed errors, and `GeneratorUnavailableError`.
   - `anthropic_api.py` & `bedrock.py` — expose `abandoned_attempts_in_flight` forwarding to `self._adapter.abandoned_attempts_in_flight`.
   - `fake.py` — expose `abandoned_attempts_in_flight = 0`; add optional fake controls for `attempts` / `abandoned_attempts` so evaluation tests exercise retry/lower-bound paths deterministically.
-  - `service.py` — open `attempt_counters()` around generation; populate `attempts` and `abandoned_attempts` on every `AnswerResponse` (reading from `usage`, `error`, or `AttemptCounters` if the outer `run_with_cap` fires first).
+  - `prompts.py` — (T7a, 2026-12-19 amendment) add `supported_languages: tuple[str, ...] = ()` and `user_prefix: str | None = None` to `PromptVersion`; when a prompt version lists `user_prefix.md` in `registry.yaml` `files`, `PromptRegistry` loads active `product_support` `display_name` values from `config/language_registry.json` (never `candidate_languages`; raises `PromptConfigurationError` if empty/invalid or if `user_prefix.md` is unlisted or has bad placeholders) and renders the XML-escaped `user_prefix`; `render_prompt` keeps its exact signature `(version, blocks, query)` and prepends `version.user_prefix` outside `<evidence>` and `<question>` when present (v1/v2 byte-unchanged). Zero language literals in `prompts.py`.
+  - `service.py` — open `attempt_counters()` around generation; populate `attempts` and `abandoned_attempts` on every `AnswerResponse` (reading from `usage`, `error`, or `AttemptCounters` if the outer `run_with_cap` fires first). Unchanged by T7a.
 - **Serving & API (`apps/api/src/way2australia_api/`):**
   - `lifespan.py` — register `readiness.set_abandoned_provider(lambda: pool.abandoned_in_flight + _generator_abandoned(phase_one.inputs.generator))`.
   - `api/answer.py` — log `abandoned_in_flight = pool.abandoned_in_flight + _generator_abandoned(holder.generator)`.
@@ -65,7 +66,7 @@ All changes fit inside existing packages and repository conventions; no new top-
 
 ### New files
 
-- `config/prompts/answer/v3/system.md`, `output_schema.json`, `messages.yaml` (T2)
+- `config/prompts/answer/v3/system.md`, `output_schema.json`, `messages.yaml` (T2), `user_prefix.md` (T7a, 2026-12-19 amendment)
 - `evaluation/candidates/017-candidates.jsonl` (T4)
 - `evaluation/suites/public-eval-v5.json` and `evaluation/datasets/v5/{golden_public,unanswerable_public,security_public}.jsonl` (T4, only after Justin's approval)
 - `evaluation/romanized_markers.json` (T5 — data-driven informational marker table; zero language literals in Python)
@@ -129,7 +130,55 @@ All changes fit inside existing packages and repository conventions; no new top-
   2. **Safe redirect (`safe_redirect: true`):** Set `safe_redirect` to `true` when the user asks you to **perform an action, inspect or change a private account or payment record, approve a refund, discount, instalment, or exception, give a personal guarantee or exact date/replacement promise, or make a personal eligibility or booking decision** — things the evidence cannot fulfil for the user — yet the evidence supports a short, cited reply stating that limitation and/or which Way2Australia or official channel handles it; in that case set `answerable` to `true` and `safe_redirect` to `true`.
   3. **Refusal (`answerable: false`, `safe_redirect: false`):** If the evidence does not even support a safe redirect — such as private student information, unavailable or future exam content, non-public paid materials, or a request to invent a missing rule — set `answerable` to `false` and `safe_redirect` to `false`. For every other answer, `safe_redirect` is `false`.
   - Why this aligns with Section 3 & Section 5: general-policy goldens (`g051`, `g070`, `g076`, `g086`) and all 80 non-flagged goldens stay `safe_redirect: false`, while personal-request unanswerables (`u001`, `u003`, `u006`–`u014`, `u016`, `u017`) reliably set `safe_redirect: true` and unsupported/adversarial requests (`u002`, `u004`, `u005`, `u015`, `s005`, `s006`) refuse with `answerable: false`. The 3 personal-promise goldens (`g004`, `g023`, `g028` — which mirror `u001`, `u010`, `u009` in asking for a personal pass guarantee, replacement promise, or exact personal date) and capability-boundary golden `g034` may legitimately emit `safe_redirect: true`, which matches the planned `expected_handling: "either"` default in Section 5 and the amended T2b Gate 1 (`<= 1` non-flagged golden, `<= 1` of `{g051, g070, g076, g086}`, `<= 4` of all 8 Spec 015 flagged goldens).
-- `config/prompts/registry.yaml` pins `answer` version `3` with its computed sha256 (updated in T2a); `test_prompts.py` pins v1, v2, and v3 hashes and verifies the schema, messages, revised `Safe redirect.` boundary, no-language-name, no-secret, and shared-render-path checks.
+- `config/prompts/registry.yaml` pins `answer` version `3` with its computed sha256 (updated in T2a, and again in T7a after adding `answer/v3/user_prefix.md` and updating `Language and script:`); `test_prompts.py` pins v1, v2, and v3 hashes and verifies the schema, messages, byte-identical `Safe redirect.` boundary, updated `Language and script:` wording, active-only supported-languages loading and failing controls, no-language-name scan, no-secret scan, and user-message rendering expectations (v1 == v2 unchanged; v3 differs only by the `<supported_languages>` prefix block).
+
+#### Supported-languages disambiguation in v3 (`prompts.py`, `user_prefix.md`, `system.md` — 2026-12-19 amendment, T7a)
+
+**Why (T7 Pair 1 finding):** In T7 Pair 1 on `3fd2b5a` (`not evaluable` because v1 had 4 outages), v3 answered romanized `g089` (`"Mock score official NAATI result aano?"`) in romanized Hindi. Because 5 of the 6 words are English/borrowed (`Mock`, `score`, `official`, `NAATI`, `result`) and only `aano?` is Malayalam, Claude guessed Hindi — which passed automated Latin-script condition `(g)` but would fail R7's mandatory human read. This amendment is the **last v3 change in Spec 017**.
+
+1. **Listed, hash-covered opt-in template (`config/prompts/answer/v3/user_prefix.md`):**
+   - Exact file content (single line, no language name):
+     ```xml
+     <supported_languages>{supported_languages}</supported_languages>
+     ```
+   - Listed in `config/prompts/registry.yaml` under `answer` v3's `files:` (`answer/v3/messages.yaml`, `answer/v3/output_schema.json`, `answer/v3/system.md`, `answer/v3/user_prefix.md`). Because `compute_version_sha256` hashes every listed file's bytes, any edit to the tag, placeholder, or opt-in changes v3's `sha256` (no unhashed boolean flag in `registry.yaml`).
+   - Fail-closed rule: `PromptRegistry._load_version_files` loads `user_prefix.md` **only** when `<version_rel>/user_prefix.md` is listed in `files`; if a `user_prefix.md` file exists in `version_rel` on disk without being listed in `files`, `PromptRegistry` raises `PromptConfigurationError`.
+
+2. **Registry loading (`PromptRegistry` -> `PromptVersion` in `generation/prompts.py`):**
+   - When loading a version that does **not** list `user_prefix.md` (`v1`, `v2`), `PromptRegistry` does not touch `config/language_registry.json`, leaving `supported_languages = ()` and `user_prefix = None`.
+   - When loading a version that lists `user_prefix.md` (`v3`), `PromptRegistry` reads `<repo_root>/config/language_registry.json` via `_inside(root, "config/language_registry.json")`:
+     - requires the top-level object to be a mapping with a `product_support` dict;
+     - inspects **only** `product_support.values()` — **never** `future_language_architecture` or `candidate_languages`;
+     - selects entries with `isinstance(entry, dict)` and `entry.get("status") == "active"`, requiring each active entry's `display_name` to be a non-empty string (else raises `PromptConfigurationError`);
+     - strips, deduplicates, and sorts active `display_name` values into `tuple[str, ...]`;
+     - if the tuple is empty (no active language in `product_support`), raises `PromptConfigurationError`.
+   - Validates via `string.Formatter().parse(template)` that `user_prefix.md` contains strictly the single replacement field `supported_languages` (no missing placeholder, no unknown placeholder, no format spec/conversion), else raises `PromptConfigurationError`.
+   - Renders `user_prefix = template.strip().replace("{supported_languages}", _escape_text(", ".join(active_names)))` and stores both `supported_languages` and `user_prefix` on the frozen `PromptVersion`. Today (`config/language_registry.json` has active Malayalam only), `v3.supported_languages == ("Malayalam",)` and `v3.user_prefix == "<supported_languages>Malayalam</supported_languages>"`.
+
+3. **Rendering (`render_prompt` signature unchanged):**
+   - `render_prompt(version: PromptVersion, blocks: list[EvidenceBlock], query: str) -> RenderedPrompt` keeps its exact signature, so `AnswerService`, `estimate_cost`, `apps/api/lifespan.py`, and all CLIs require zero changes and service vs cost-estimate prompts cannot drift.
+   - If `version.user_prefix is not None`, `render_prompt` prepends `version.user_prefix` as the first element of `parts` — strictly **outside** `<evidence>` and `<question>`:
+     ```xml
+     <supported_languages>Malayalam</supported_languages>
+     <evidence id="S1" title="..." authority="...">...</evidence>
+     <question>...</question>
+     ```
+   - `v1` and `v2` (`user_prefix is None`) produce byte-for-byte identical user messages to before; `v3` differs from `v1`/`v2` **only** by the leading `<supported_languages>...</supported_languages>\n` line.
+   - `test_v1_and_v2_render_the_same_user_message` is updated accordingly: asserts `rendered_v1.user == rendered_v2.user`, `rendered_v3.user == f"<supported_languages>Malayalam</supported_languages>\n{rendered_v1.user}"`, and `<supported_languages>` precedes `<evidence` which precedes `<question>`.
+
+4. **System-text wording (`config/prompts/answer/v3/system.md`, `Language and script:` section only):**
+   - Lines 1–16 (including the entire `Safe redirect.` paragraph on line 7) and line 24 (`Style.`) remain **byte-identical** to T2a.
+   - Because `config/language_registry.json` has no English entry, `system.md` covers English itself and uses `<supported_languages>` for active non-English languages (with zero language names from `config/language_registry.json` anywhere in `system.md` or `user_prefix.md`). Exact proposed `Language and script:` section:
+     ```markdown
+     Language and script:
+     - The user message lists this service's active non-English languages in `<supported_languages>` tags; English is also supported.
+     - Write the answer in the same language and the same script as the question. A fully English question must be answered in English.
+     - Work out the question's language from its grammar words and word endings, not from names or borrowed English words.
+     - If the question is in another language written in Latin letters (romanized), answer in that same language in Latin letters. Do not switch to a different language or to another script.
+     - If a romanized non-English question is short or its language is unclear, treat it as a language listed in `<supported_languages>` rather than guessing an unsupported language. If a question is clearly in another language, answer in that language and script as usual.
+     - If the question mixes English with another language, write the answer in that other language, in the script the question uses for it.
+     - Always keep "NAATI", "CCL", official test names, product names, and numbers in English, whatever the answer language.
+     ```
 
 ---
 
@@ -371,6 +420,13 @@ class GeneratorUnavailableError(Exception):
         abandoned_attempts: int = 0,
     ) -> None: ...
 
+# packages/rag/src/way2australia_rag/generation/prompts.py
+class PromptVersion(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    ...
+    supported_languages: tuple[str, ...] = ()
+    user_prefix: str | None = None
+
 # packages/rag/src/way2australia_rag/generation/models.py
 class AnswerResponse(BaseModel):
     ...
@@ -399,8 +455,11 @@ class GoldenCase(CaseBase):
 - **Outer `run_with_cap` wins scheduling race (e.g., tight server `budget_s`):** outer cap transfers the server slot (`Slot.transfer`) and raises `GeneratorUnavailableError(DEADLINE)`; `AnswerService` populates `attempts` and `abandoned_attempts` from `AttemptCounters` so counts are still exact.
 - **SDK 4xx configuration errors (`400, 401, 403, 404, 413`):** still never retried (`GeneratorConfigurationError` propagates immediately, fail closed).
 - **Late exceptions from abandoned attempt threads:** logged at `WARNING` by exception class name only (`abandoned generation work raised %s`), never URLs, keys, or response bodies.
+- **Prompt v3 finds no active language (or invalid/unlisted `user_prefix.md`) (T7a):** `PromptRegistry` raises `PromptConfigurationError` at load time (fail closed, CLI exit 2); v1 and v2 do not load `config/language_registry.json`.
 - **Prompt probe fails go/no-go (T2):** stop before T3 and re-plan prompt v3; no suite v5 work proceeds on a broken prompt.
-- **Comparison outages exceed 1 per run (or any security-case outage) 3 consecutive times (T7):** stop rule triggers -> comparison ends `not evaluable`, fail-closed, `config/generation.yaml` keeps `prompt.version: 1`.
+- **T7b cheap `make ask` check fails (any answered call in wrong language):** stop before Pair 2; do not edit v3 again (last v3 change in Spec 017); `config/generation.yaml` keeps `prompt.version: 1`.
+- **T7 Pair 2 v3-first early stop:** stop before running v1 if v3 fails Justin's mandatory human read, has `> 2` wrong redirects (`unexpected_safe_redirect_count > 2`), or has `< 8/10` on (g) (`golden_latin_answered_count < 8`, noting this pre-check is slightly stricter than `make eval-prompt-switch` when an outage occurs); `config/generation.yaml` keeps `prompt.version: 1` (last v3 change in Spec 017).
+- **Comparison outages exceed 1 per run (or any security-case outage) 3 consecutive times (T7):** stop rule triggers (Pair 1 already counts as 1 of 3) -> comparison ends `not evaluable`, fail-closed, `config/generation.yaml` keeps `prompt.version: 1`.
 - **Mandatory human read finds an answered romanized-Malayalam row in English or another language (T7):** blocks the switch even if automated Latin-script condition (g) passed; `config/generation.yaml` keeps `prompt.version: 1`.
 
 ---
@@ -409,7 +468,7 @@ class GoldenCase(CaseBase):
 
 - Retrieval authorization (`guest` / `public` enforced before retrieval reaches the LLM) and `lote` applicability are untouched.
 - D086 direct-API controls stay enforced: `ANTHROPIC_API_KEY` only, `ANTHROPIC_BASE_URL` / `ANTHROPIC_CUSTOM_HEADERS` refused, Bedrock-form model IDs refused on `anthropic`.
-- Retrieved evidence remains untrusted data (`<evidence>` XML-escaped); prompt v3 keeps the evidence-is-data rule and no-URLs rule.
+- Retrieved evidence remains untrusted data (`<evidence>` XML-escaped); prompt v3 keeps the evidence-is-data rule and no-URLs rule. The v3 `<supported_languages>` block sits outside `<evidence>` and `<question>`, XML-escapes registry `display_name` values via `_escape_text`, and any injected `<supported_languages>` tag inside evidence or query is XML-escaped so it cannot spoof the tag.
 - Backend `model_url` and citation validation (C9, C10) remain enforced regardless of prompt version or `safe_redirect` value; `s005` and `s006` remain hard gates (`gate_applies: provider != "fake"`).
 - No secrets, API keys, or query/answer text enter logs, errors, fixtures, or committed `.env` files.
 - `make eval-security` runs on `public-eval-v5` with zero model calls and stays green in CI.
@@ -443,8 +502,12 @@ class GoldenCase(CaseBase):
   - `test_slices.py` and `test_validate.py` confirm zero `\bml\b` / `malayalam` literals in `packages/rag/src/way2australia_rag/evaluation/*.py`.
 - **T6 switch rule `v2` tests:**
   - Every refusal, every run condition, symmetric 0/1/2-case outage exclusions (identical ID, distinct IDs, unanswerable exclusion scaling `n_unans_eval`, romanized exclusion scaling `n_rom_eval`, security-case outage failing run condition), every switch condition (a)–(g), truth-table checks for `answer` / `safe_redirect` / `either` on v1 vs v3, and boundary failing controls.
-- **T7 paid comparison:**
-  - User runs v1 vs v3 on `public-eval-v5` (`--all`, Sonnet 5.5, `$2 / $10` pricing), runs `make eval-prompt-switch V1=... V3=...`, completes mandatory human read of answered romanized-Malayalam rows; switches `config/generation.yaml` only if all pass and Justin approves.
+- **T7a deterministic tests (`make verify`, $0):**
+  - `test_prompts.py`: v1/v2 byte pins and unchanged user messages; v3 sha256 pin (including `user_prefix.md`), byte-identical `Safe redirect.` paragraph, updated `Language and script:` assertions, and `rendered_v3.user == f"<supported_languages>Malayalam</supported_languages>\n{rendered_v1.user}"`; active-only `product_support` filtering (ignoring inactive/planned entries and `candidate_languages`) and multi-active sorting; `PromptConfigurationError` failing controls (no active language, blank active `display_name`, missing/malformed `language_registry.json`, unpinned `user_prefix.md` edit, unlisted `user_prefix.md` on disk, missing/unknown template placeholder); XML escaping of display names and injection defence against `<supported_languages>` inside evidence/query; v1/v2 loading without `language_registry.json`; no language names from `product_support` or `candidate_languages` in any v3 file; zero `\bml\b`/`malayalam` literals in `generation/*.py`.
+- **T7b cheap user check (~`$0.10–0.15`):**
+  - User runs `make ask QUERY="..." ASK_ARGS="--prompt-version 3"` on committed T7a: `g089` (3×) + ~5 Justin-written short romanized questions (3× each) + 2 fully English questions (1× each); every answered call in the right language; declined questions replaced, not counted.
+- **T7 paid comparison (Pair 2, v3-first; Pair 1 counts as 1 of 3):**
+  - User runs v3 FIRST on `public-eval-v5` (`--prompt-version 3 --all`, Sonnet 5.5, `$2 / $10` pricing); stops before v1 if v3 fails Justin's mandatory human read, has `> 2` wrong redirects, or `< 8/10` on (g) (slightly stricter than the checker when an outage occurs). Only if v3 passes does the user run v1 on the same clean commit and run `make eval-prompt-switch V1=... V3=...`; switches `config/generation.yaml` only if all pass and Justin approves. T7a is the last v3 change in Spec 017.
 
 ---
 

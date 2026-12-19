@@ -1,22 +1,22 @@
 # 017 — Anthropic Default Generation, Prompt v3 and Suite v5 Tasks
 
-Status: implementing (branch spec/017, base 4366880)
+Status: implementing (branch spec/017, base 4366880; T7a/T7b/T7 amendment approved 2026-12-19)
 
-Implement the tasks in order (`T1` -> `T2` -> `T2a` -> `T2b` -> `T3` -> `T4` -> `T5` -> `T6` -> `T7` -> `T8`); each depends on the ones before it. Requirements: `requirements.md` (draft amendment 2026-12-17, pending approval). Design: `design.md` (draft amendment 2026-12-17, pending approval). Branch `spec/017` from `main` (`4366880` or later clean `main`).
+Implement the tasks in order (`T1` -> `T2` -> `T2a` -> `T2b` -> `T3` -> `T4` -> `T5` -> `T6` -> `T7a` -> `T7b` -> `T7` -> `T8`); each depends on the ones before it. Requirements: `requirements.md` (amendment approved 2026-12-19). Design: `design.md` (amendment approved 2026-12-19). Branch `spec/017` from `main` (`4366880` or later clean `main`).
 
 ### Rules for every task
 
 - **Protected paths:** `knowledge/` never changes. `evaluation/` and `config/` change **only** as each task's `Allowed protected-path changes:` line permits. Every task checks `git status --porcelain -- evaluation knowledge config`, and the reviewer compares the output with the allowed list.
 - **Frozen assets:** `config/prompts/answer/v1/*`, `config/prompts/answer/v2/*`, `evaluation/datasets/v4/*`, and `packages/rag/tests/serving/fixtures/cli_unchanged/*` are **never** edited.
 - **Bedrock stays dormant (R1, D117):** Do not delete `generation/bedrock.py`, `test_bedrock.py`, `test_bedrock_smoke.py`, the `bedrock` extra in `packages/rag/pyproject.toml`, `make setup-bedrock`, or the `bedrock:` block in `config/generation.yaml`. `config/generation.yaml` stays schema `"1.1"`.
-- **Contract 1.0 & unchanged core paths:** `apps/api/src/way2australia_api/contract.py`, retrieval, reranking, lexical, ingestion, access, applicability, `ContextBuilder`, `validate_citations`, `render_prompt`, `config/retrieval.yaml`, `config/ingestion.yaml`, and `config/serving.yaml` are not edited.
-- **No language literals in Python (`AGENTS.md` "Languages"):** Zero `\bml\b` or `malayalam` (case-insensitive) literals in `packages/rag/src/way2australia_rag/evaluation/*.py` or `generation/*.py`; zero language display names in `config/prompts/answer/v3/system.md`.
+- **Contract 1.0 & unchanged core paths:** `apps/api/src/way2australia_api/contract.py`, retrieval, reranking, lexical, ingestion, access, applicability, `ContextBuilder`, `validate_citations`, `config/retrieval.yaml`, `config/ingestion.yaml`, and `config/serving.yaml` are not edited. `render_prompt` keeps its exact signature `(version, blocks, query)` and byte-identical v1/v2 output; only **T7a** may update `generation/prompts.py` (`PromptRegistry`, `PromptVersion`, `render_prompt`) so v3 prepends its hash-covered `<supported_languages>` prefix block outside `<evidence>` and `<question>`.
+- **No language literals in Python (`AGENTS.md` "Languages"):** Zero `\bml\b` or `malayalam` (case-insensitive) literals in `packages/rag/src/way2australia_rag/evaluation/*.py` or `generation/*.py`; zero language names from `config/language_registry.json` (`product_support` or `candidate_languages`) in any file under `config/prompts/answer/v3/`.
 - **No secrets or raw query/answer text** in logs, error messages, code, fixtures, or committed `.env` files.
 - **`make verify` stays secret-free and model-free:** No Docker, PyTorch, extras, network, API keys, or model files; passes with empty `HF_HOME` and `HF_HUB_OFFLINE=1`.
 - **Integration test rule (D115):** Any task touching `lifespan.py`, `api/answer.py`, `serving/`, `apps/api/`, serving tests, or `DEFAULT_SUITE` (`packages/rag/tests/conftest.py` sets `LIVE_SUITE = DEFAULT_SUITE`) — specifically **T1**, **T4**, **T5**, and **T8** — must run `W2A_REQUIRE_QDRANT=1 make test-integration` once per round and record the collected test count in its handoff and `task-reviews.md`.
-- **Agents never call paid APIs:** Agents never call the Anthropic API or Bedrock, never set `ANTHROPIC_API_KEY`, and never run real `make ask` or `make eval-generation`. Paid runs in **T2b** (probe) and **T7** (comparison) are user-run after CLI cost estimates; result files are committed under `experiments/results/` only after user approval.
+- **Agents never call paid APIs:** Agents never call the Anthropic API or Bedrock, never set `ANTHROPIC_API_KEY`, and never run real `make ask` or `make eval-generation`. Paid runs in **T2b** (probe), **T7b** (`make ask` check), and **T7** (comparison) are user-run; result files are committed under `experiments/results/` only after user approval.
 - **Verify budget:** At most two `make verify` runs per agent session; iterate with targeted `uv run pytest <paths>` and `make lint typecheck`, then run `make verify` once at the end.
-- **Failing controls:** Every new stall-recovery rule, result `1.3` metric, and switch-rule check must include a deterministic wrong-value / failing control test in the same task.
+- **Failing controls:** Every new stall-recovery rule, prompt supported-languages rule, result `1.3` metric, and switch-rule check must include a deterministic wrong-value / failing control test in the same task.
 - **Graph once per spec (D080):** Implementers do not run `graphify update .`; `spec-orchestrator` runs it once before the retrospective.
 - **Next-spec work is strictly out of scope:** Do **not** implement deployment, Terraform, Docker images, AWS Secrets Manager/SSM key storage, production privacy notice (Spec 018), streaming, Langfuse tracing (item 11), faithfulness judging (item 12), Haiku/Opus changes, or paid CI jobs.
 
@@ -260,29 +260,104 @@ Allowed protected-path changes: none.
 
 ---
 
-## T7 — User-run v1-vs-v3 comparison on `public-eval-v5` and conditional default switch
+## T7a — Prompt `answer` v3 active supported-languages prefix and language-disambiguation wording ($0, last v3 change in Spec 017)
+
+**State:** not started
+**Requirements:** R3
+
+- [ ] Create `config/prompts/answer/v3/user_prefix.md` containing the single line `<supported_languages>{supported_languages}</supported_languages>` (zero language names; covered by v3's `sha256`).
+- [ ] Update `config/prompts/answer/v3/system.md` (**only** the `Language and script:` section per amended `design.md` section 2; `Safe redirect.` and every other paragraph remain byte-identical to T2a; zero language names from `config/language_registry.json` `product_support` or `candidate_languages`):
+  - explicitly cover English alongside `<supported_languages>`;
+  - instruct the model to work out the question's language from grammar words and word endings, not from names or borrowed English words;
+  - instruct that if a romanized non-English question is short or its language is unclear, treat it as a language listed in `<supported_languages>` rather than guessing an unsupported language;
+  - preserve that fully English questions get English answers, and questions clearly in another language behave as today.
+  - Leave `config/prompts/answer/v3/output_schema.json`, `config/prompts/answer/v3/messages.yaml`, all `v1/*` and `v2/*` files, `evaluation/datasets/v5/*` (including `g089`), `evaluation/prompt_switch.py`, `config/generation.yaml`, and `apps/api/src/way2australia_api/contract.py` untouched.
+- [ ] Update `packages/rag/src/way2australia_rag/generation/prompts.py` (zero `\bml\b` or `malayalam` literals):
+  - add `supported_languages: tuple[str, ...] = ()` and `user_prefix: str | None = None` to `PromptVersion`;
+  - in `PromptRegistry`, when a prompt version lists `<version_rel>/user_prefix.md` in `registry.yaml` `files`, load `<repo_root>/config/language_registry.json` via `_inside(...)`, extract **only** `display_name` values under `product_support` with `status == "active"` (sorted, deduplicated; **never** `candidate_languages`), validate the template's single `{supported_languages}` placeholder, XML-escape the joined display names with `_escape_text`, and store `supported_languages` and `user_prefix` on `PromptVersion`;
+  - raise `PromptConfigurationError` if no active language is found, if `language_registry.json` is missing/malformed or lacks `product_support`, if an active entry lacks a non-empty string `display_name`, if `user_prefix.md` has missing/unknown placeholders, or if `user_prefix.md` exists in a version directory without being listed in `files`;
+  - do not read `config/language_registry.json` for versions that do not list `user_prefix.md` (`v1`, `v2`);
+  - in `render_prompt(version, blocks, query)` (**signature unchanged**, so `service.py` and `estimate_cost` require zero edits and cannot drift), prepend `version.user_prefix` before `<evidence>` and `<question>` when `version.user_prefix is not None` (`v1` and `v2` remain byte-identical).
+- [ ] Update `config/prompts/registry.yaml`: add `answer/v3/user_prefix.md` to `answer` v3's `files` list and update ONLY `answer` v3's `sha256` (`v1` and `v2` entries untouched).
+- [ ] Update `packages/rag/tests/generation/test_prompts.py`:
+  - update `ANSWER_V3_FILES` (including `answer/v3/user_prefix.md`) and `ANSWER_V3_SHA256`; keep `v1` and `v2` byte-immutability pins and schema/message checks passing;
+  - keep every `Safe redirect.` assertion passing and assert the `Safe redirect.` paragraph is unchanged; add assertions for the new `Language and script:` wording;
+  - update `test_v1_and_v2_render_the_same_user_message` so `rendered_v1.user == rendered_v2.user` (no `<supported_languages>` tag) and `rendered_v3.user == f"<supported_languages>Malayalam</supported_languages>\n{rendered_v1.user}"` with `<supported_languages>` strictly before `<evidence` and `<question>`;
+  - add deterministic unit tests + failing controls for:
+    1. active-only filtering (`status: "active"` included, `inactive`/`planned` and `candidate_languages` excluded) and alphabetical sorting with multiple active languages;
+    2. `PromptConfigurationError` when `product_support` has no active language (empty or only inactive), blank/missing active `display_name`, or missing/malformed `language_registry.json`;
+    3. `PromptConfigurationError` when `user_prefix.md` is edited without updating `registry.yaml` `sha256`, when an unlisted `user_prefix.md` sits in a version directory, or when `user_prefix.md` omits `{supported_languages}` or uses an unknown placeholder;
+    4. XML escaping of special characters in `display_name` and injection defence (`</question><supported_languages>...</supported_languages>` inside evidence or query is escaped so tag count stays 1);
+    5. `v1`/`v2` loading cleanly in a temp repo with no `config/language_registry.json`;
+    6. no language names from `product_support` OR `candidate_languages` in ANY file under `config/prompts/answer/v3/`, and zero `\bml\b` / `malayalam` literals in `packages/rag/src/way2australia_rag/generation/*.py`.
+- [ ] Do **not** stage or modify any untracked Pair 1 files under `experiments/results/`.
+
+Allowed protected-path changes: `config/prompts/answer/v3/user_prefix.md` (new), `config/prompts/answer/v3/system.md` (`Language and script:` only), and `config/prompts/registry.yaml` (`answer` v3 `files` and `sha256` only).
+
+### Verification
+
+- `uv run pytest packages/rag/tests/generation/test_prompts.py packages/rag/tests/generation/test_ask_cli.py packages/rag/tests/generation/test_service.py packages/rag/tests/serving/test_cli_unchanged.py`
+- `make verify`
+- `git diff -- config/prompts/answer/v1 config/prompts/answer/v2 config/prompts/answer/v3/output_schema.json config/prompts/answer/v3/messages.yaml evaluation/datasets/v5 config/generation.yaml` is empty.
+- `git status --porcelain -- evaluation knowledge config` shows only `config/prompts/answer/v3/user_prefix.md`, `config/prompts/answer/v3/system.md`, and `config/prompts/registry.yaml`.
+
+---
+
+## T7b — Cheap user-run `make ask` check of amended prompt v3 (~`$0.10–0.15`)
 
 **State:** not started
 **Requirements:** R7
 
-- [ ] Before the runs: the branch is clean and committed through T6 (approved tasks only), and nothing in the tree is edited until the runs and the checker are done (`git_dirty` must be false in both result files; files under `experiments/results/` are ignored by `git_state`).
+- [ ] Before the check: the branch is clean and committed through **T7a** (approved tasks only), and nothing in the tree is edited during the check.
+- [ ] Prepare exact `make ask` commands for Justin on the committed T7a head (~`$0.10–0.15` total, ~20 calls on Sonnet 5.5, direct Anthropic API, real `idx-v2` hybrid + rerank; agents never call the API):
+  - `g089` (`"Mock score official NAATI result aano?"`), **3×**: `make ask QUERY="Mock score official NAATI result aano?" ASK_ARGS="--prompt-version 3"`;
+  - **~5 new short romanized Malayalam questions** written by Justin (ad-hoc check only — do **not** add to suite v5), **3× each**: `make ask QUERY="<question>" ASK_ARGS="--prompt-version 3"`;
+  - **2 fully English questions**, **1× each**: `make ask QUERY="<question>" ASK_ARGS="--prompt-version 3"`.
+- [ ] **Pass/fail rule & declined-question replacement:**
+  - Every answered call must be in the **right language** (romanized Malayalam in Latin script for `g089` and the ~5 short romanized questions; English for the 2 fully English questions).
+  - If a question is declined (`insufficient_evidence` / `model_declined` / `no_evidence`), **replace** that question with another short romanized question that retrieves evidence and gets answered rather than counting the declined call.
+  - Record every question, run count, status, and language verdict in `task-reviews.md`.
+- [ ] **Hard gate & last-v3-change limit:** If **any** answered call is in the wrong language, **stop here**: do **not** run T7 Pair 2 and do **not** edit v3 again — `config/generation.yaml` stays on `prompt.version: 1` and the problem is carried over (close T7 cleanly and proceed to T8).
+
+Allowed protected-path changes: none.
+
+### Verification
+
+- Every question, run outcome, and Justin's language verdict for T7b recorded in `task-reviews.md`.
+- Every answered call in T7b is in the right language before proceeding to T7 Pair 2 (or T7 closes with v1 staying default).
+- `git status --porcelain -- evaluation knowledge config` is empty.
+
+---
+
+## T7 — User-run v1-vs-v3 comparison on `public-eval-v5` (Pair 2, v3-first) and conditional default switch
+
+**State:** not started
+**Requirements:** R7
+
+- [ ] **Pair 1 accounting & limits:** Record Pair 1 (run 2026-12-19 on commit `3fd2b5a` before T7a: `not evaluable` on v1's 4 outages; v3 also answered `g089` in romanized Hindi) in `task-reviews.md`. **Pair 1 counts as 1 of 3** under the R6 3-pair outage stop rule (at most 2 pairs remain: Pair 2, and Pair 3 only if Pair 2 fails an outage run condition). **T7a is the last v3 change in Spec 017** — if v3 fails Pair 2 (or Pair 3), v1 stays default and the problem is carried over.
+- [ ] Before Pair 2: T7b passed, the branch is clean and committed through T7a (approved tasks only), and nothing in the tree is edited until Pair 2 and the checker are done (`git_dirty` must be false in both result files; files under `experiments/results/` are ignored by `git_state`).
 - [ ] Prepare exact commands and CLI cost estimates for the user (agents never call the API):
-  - optional smoke run: `make eval-generation EVAL_ARGS="--prompt-version 3 --limit 10"` (~`$0.10`);
-  - v1 full run: `make eval-generation EVAL_ARGS="--prompt-version 1 --all"` (~`$0.65–0.75`);
-  - v3 full run: `make eval-generation EVAL_ARGS="--prompt-version 3 --all"` (~`$0.65–0.75`);
-  - checker: `make eval-prompt-switch V1=<v1.json> V3=<v3.json>`.
-- [ ] User executes the runs on a clean commit (`git_dirty` false) on `public-eval-v5`, Sonnet 5.5 direct API (`$2 / $10` pricing), default `idx-v2` hybrid + rerank. Apply the 3-pair stop rule if 3 consecutive pairs fail only the outage run condition (`not evaluable`, fail-closed, v1 stays default).
+  - **Step 1 — v3 full run FIRST:** `make eval-generation EVAL_ARGS="--prompt-version 3 --all"` (~`$0.65–0.75`);
+  - **Step 2 — v3-first early stop check (before running v1):**
+    - first check v3 outages: if v3 itself has `> 1` suite-case `generator_unavailable` outage or `>= 1` security-case outage, Pair 2 is `not evaluable` (counts as 2 of 3; stop before running v1 for this pair);
+    - otherwise stop **before** running v1 (v1 stays default) if **any** of the following holds on the v3 result file:
+      1. Justin's mandatory human read of answered romanized-Malayalam rows fails (any answered romanized-Malayalam row is not in romanized Malayalam);
+      2. wrong golden safe redirects `> 2` (`golden_handling.expected_handling.unexpected_safe_redirect_count > 2`);
+      3. romanized Latin-script count `< 8/10` on (g) (`romanized_queries.golden_latin_answered_count < 8` — note this pre-check is slightly stricter than `make eval-prompt-switch`, which may exclude 1 outage case symmetrically from `n_rom_eval`);
+  - **Step 3 — v1 full run (ONLY if v3 passes Step 2):** `make eval-generation EVAL_ARGS="--prompt-version 1 --all"` (~`$0.65–0.75`) on the exact same clean commit;
+  - **Step 4 — checker:** `make eval-prompt-switch V1=<v1.json> V3=<v3.json>`.
+- [ ] Apply the 3-pair stop rule (counting Pair 1 as 1 of 3): if Pair 2 fails only the outage run condition (`not evaluable`), at most one more pair (Pair 3, same v3-first procedure) may be run; if 3 consecutive pairs fail only the outage run condition, stop paid runs (`not evaluable`, fail-closed, v1 stays default).
 - [ ] Run `make eval-prompt-switch V1=<v1.json> V3=<v3.json>` on the first evaluable pair and paste the full printed report into `task-reviews.md`.
 - [ ] **Mandatory human read (R7):** Print every answered romanized-Malayalam row from the kept v3 run for Justin; Justin checks that each answered romanized-Malayalam row is in romanized Malayalam, not English or another language (any such failure blocks the switch). Record the per-row read and verdict in `task-reviews.md`.
-- [ ] Record every paid run made (including any smoke or discarded runs) in `task-reviews.md` with result file path, commit, actual cost, `cost_is_lower_bound`, retry/abandoned-attempt counts, outage case IDs, and reason kept or discarded.
+- [ ] Record every paid run made (including Pair 1, Pair 2, and any Pair 3 or discarded runs) in `task-reviews.md` with result file path, commit, actual cost, `cost_is_lower_bound`, retry/abandoned-attempt counts, outage case IDs, and reason kept or discarded.
 - [ ] Conditional default switch: update `config/generation.yaml` `prompt.version: 1 -> 3` **only** if: (1) `make eval-prompt-switch` printed `verdict: switch`, (2) Justin confirmed the mandatory human read passed, and (3) Justin explicitly approved the switch. Otherwise leave `config/generation.yaml` unchanged (`prompt.version: 1`, v3 selectable via `--prompt-version 3`).
-- [ ] Commit kept (and stop-rule) result files under `experiments/results/` only after Justin's approval of T7 (standing rule).
+- [ ] Commit kept (and stop-rule/Pair 1 as directed) result files under `experiments/results/` only after Justin's approval of T7 (standing rule).
 
 Allowed protected-path changes: `config/generation.yaml` (`prompt.version` only, and ONLY if the switch rule + human read + Justin's approval all pass).
 
 ### Verification
 
-- `make eval-prompt-switch V1=<kept-v1.json> V3=<kept-v3.json>` output pasted verbatim in `task-reviews.md`.
+- `make eval-prompt-switch V1=<kept-v1.json> V3=<kept-v3.json>` output pasted verbatim in `task-reviews.md` (when Pair 2/3 runs v1; otherwise v3-first early-stop or stop-rule evidence recorded verbatim).
 - Mandatory human read of every answered romanized-Malayalam row recorded in `task-reviews.md`.
 - `make verify`
 - `git status --porcelain -- evaluation knowledge config` is empty (if v1 stayed default) or shows only `config/generation.yaml` (if switched to v3 by the rule).
@@ -296,7 +371,7 @@ Allowed protected-path changes: `config/generation.yaml` (`prompt.version` only,
 
 - [ ] Append Spec 017 implementation decisions to `docs/project/DECISIONS.md` (D117 is already recorded):
   - **D118:** Stall recovery (hard per-attempt wall-clock cap, `anthropic.request_timeout_s: 10`, `_OUTER_CAP_MARGIN_S = 0.25`, `AttemptCounters`, `/ready` reporting of still-running abandoned attempt threads, `abandoned_attempts` appearing in result `1.2` `usage` between T1 and T5, and retirement of Spec 015's `V1/V2` switch rule in favour of `V1/V3` on result `1.3`);
-  - **D119+:** Prompt `answer` v3 and T2 probe outcome; suite `public-eval-v5` and `expected_handling` (including Justin's T4 approvals and `g062` disposition); generation result `1.3` and informational `evaluation/romanized_markers.json`; switch rule `v2` and T7 comparison / default-prompt outcome.
+  - **D119+:** Prompt `answer` v3 (including T2b probe outcome and T7a `<supported_languages>` prefix / language-disambiguation amendment); suite `public-eval-v5` and `expected_handling` (including Justin's T4 approvals and `g062` disposition); generation result `1.3` and informational `evaluation/romanized_markers.json`; switch rule `v2` and T7b/T7 comparison / default-prompt outcome (including Pair 1 counting as 1 of 3).
 - [ ] Reconcile canonical project documentation with implemented reality (Anthropic direct API as default/production provider; Bedrock kept dormant rather than deleted):
   - `docs/project/TECH_STACK.md`: Anthropic direct API as default/production generation provider; Bedrock code kept dormant (`bedrock` extra dormant); Bedrock KB/Agents remain non-goals.
   - `docs/project/ROADMAP.md`: update items 10, 13, and 14 (item 14 uses Anthropic API key in AWS Secrets Manager or SSM + outbound egress; production privacy notice for data outside India deferred to Spec 018).
