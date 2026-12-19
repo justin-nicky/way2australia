@@ -115,6 +115,12 @@ def test_top_k_above_rerank_depth_is_accepted_when_reranking_is_off(
     root = tmp_path / "repo"
     (root / "config").mkdir(parents=True)
     shutil.copytree(REPO_ROOT / "config/prompts", root / "config/prompts")
+    # Spec 017 T7a: prompt answer v3 lists user_prefix.md, so the registry
+    # requires config/language_registry.json (fail-closed when absent).
+    shutil.copy(
+        REPO_ROOT / "config/language_registry.json",
+        root / "config/language_registry.json",
+    )
     retrieval = yaml.safe_load((REPO_ROOT / "config/retrieval.yaml").read_text())
     retrieval["rerank"]["enabled"] = False
     (root / "config/retrieval.yaml").write_text(yaml.safe_dump(retrieval))

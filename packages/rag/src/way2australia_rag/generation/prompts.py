@@ -1,9 +1,10 @@
-"""Versioned prompt registry and rendering (Spec 012 R2)."""
+"""Versioned prompt registry and rendering (Spec 012 R2; Spec 017 R3)."""
 
 from __future__ import annotations
 
 import hashlib
 import json
+import string
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,9 @@ from way2australia_rag.generation.models import PromptIdentity
 
 DEFAULT_PROMPTS_REGISTRY = "config/prompts/registry.yaml"
 DEFAULT_PROMPTS_ROOT = "config/prompts"
+LANGUAGE_REGISTRY = "config/language_registry.json"
+USER_PREFIX_FILENAME = "user_prefix.md"
+SUPPORTED_LANGUAGES_FIELD = "supported_languages"
 ANSWER_V1_SHA256 = "7284d3b35cbdd4e5ff18570b770ae1d8c54153e9be3e04bdec6e8be8a6d55c11"
 
 
@@ -52,6 +56,8 @@ class PromptVersion(BaseModel):
     system_text: str
     output_schema: dict[str, Any]
     messages: dict[str, str]
+    supported_languages: tuple[str, ...] = ()
+    user_prefix: str | None = None
 
     @property
     def identity(self) -> PromptIdentity:
@@ -103,6 +109,8 @@ def render_prompt(
 ) -> RenderedPrompt:
     """Build system text and a user message: evidence blocks, then the question."""
     parts: list[str] = []
+    if version.user_prefix is not None:
+        parts.append(version.user_prefix)
     for block in blocks:
         parts.append(
             '<evidence id="'
@@ -130,6 +138,7 @@ class PromptRegistry:
 
     def __init__(self, repo_root: Path | None = None) -> None:
         root = (repo_root or _repo_root_from_here()).resolve()
+        self._repo_root = root
         self._prompts_root = _inside(root, DEFAULT_PROMPTS_ROOT)
         registry_path = _inside(root, DEFAULT_PROMPTS_REGISTRY)
         raw = yaml.safe_load(registry_path.read_text(encoding="utf-8"))
@@ -216,6 +225,25 @@ class PromptRegistry:
                 "messages.yaml is not a mapping."
             )
         messages = {str(k): str(v) for k, v in messages_raw.items()}
+        prefix_rel = version_rel / USER_PREFIX_FILENAME
+        prefix_path = base / USER_PREFIX_FILENAME
+        prefix_listed = prefix_rel.as_posix() in files
+        if prefix_path.is_file() and not prefix_listed:
+            raise PromptConfigurationError(
+                f"prompt pair ({prompt_id!r}, {prompt_version}) has "
+                f"'{USER_PREFIX_FILENAME}' on disk but not listed in registry files."
+            )
+        supported_languages: tuple[str, ...] = ()
+        user_prefix: str | None = None
+        if prefix_listed:
+            if not prefix_path.is_file():
+                raise PromptConfigurationError(
+                    f"prompt pair ({prompt_id!r}, {prompt_version}) "
+                    f"missing file '{USER_PREFIX_FILENAME}'."
+                )
+            supported_languages, user_prefix = self._load_user_prefix(
+                prompt_id, prompt_version, prefix_path
+            )
         return PromptVersion(
             prompt_id=prompt_id,
             prompt_version=prompt_version,
@@ -223,7 +251,67 @@ class PromptRegistry:
             system_text=system_text,
             output_schema=output_schema,
             messages=messages,
+            supported_languages=supported_languages,
+            user_prefix=user_prefix,
         )
+
+    def _load_user_prefix(
+        self,
+        prompt_id: str,
+        prompt_version: int,
+        prefix_path: Path,
+    ) -> tuple[tuple[str, ...], str]:
+        """Render ``user_prefix.md`` with active product languages (Spec 017 R3).
+
+        Only ``product_support`` entries with ``status == "active"`` contribute
+        their ``display_name``; ``candidate_languages`` are never read.
+        """
+        registry_path = _inside(self._repo_root, LANGUAGE_REGISTRY)
+        registry_raw = _read_json(
+            registry_path, prompt_id=prompt_id, prompt_version=prompt_version
+        )
+        pair = f"prompt pair ({prompt_id!r}, {prompt_version})"
+        if not isinstance(registry_raw, dict) or not isinstance(
+            registry_raw.get("product_support"), dict
+        ):
+            raise PromptConfigurationError(
+                f"{pair}: '{registry_path.name}' has no 'product_support' mapping."
+            )
+        active_names: set[str] = set()
+        for entry in registry_raw["product_support"].values():
+            if not isinstance(entry, dict) or entry.get("status") != "active":
+                continue
+            name = entry.get("display_name")
+            if not isinstance(name, str) or not name.strip():
+                raise PromptConfigurationError(
+                    f"{pair}: an active 'product_support' entry has no "
+                    "non-empty 'display_name'."
+                )
+            active_names.add(name.strip())
+        supported = tuple(sorted(active_names))
+        if not supported:
+            raise PromptConfigurationError(
+                f"{pair}: '{registry_path.name}' has no active language in "
+                "'product_support'."
+            )
+        template = prefix_path.read_text(encoding="utf-8")
+        fields = [
+            (field_name, format_spec, conversion)
+            for _, field_name, format_spec, conversion in string.Formatter().parse(
+                template
+            )
+            if field_name is not None
+        ]
+        if fields != [(SUPPORTED_LANGUAGES_FIELD, "", None)]:
+            raise PromptConfigurationError(
+                f"{pair}: '{USER_PREFIX_FILENAME}' must contain exactly the "
+                "'{supported_languages}' placeholder."
+            )
+        rendered = template.strip().replace(
+            "{" + SUPPORTED_LANGUAGES_FIELD + "}",
+            _escape_text(", ".join(supported)),
+        )
+        return supported, rendered
 
     def get(self, prompt_id: str, prompt_version: int) -> PromptVersion:
         try:

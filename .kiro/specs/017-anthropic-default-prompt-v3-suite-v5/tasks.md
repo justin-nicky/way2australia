@@ -262,24 +262,24 @@ Allowed protected-path changes: none.
 
 ## T7a — Prompt `answer` v3 active supported-languages prefix and language-disambiguation wording ($0, last v3 change in Spec 017)
 
-**State:** not started
+**State:** approved (2026-12-20)
 **Requirements:** R3
 
-- [ ] Create `config/prompts/answer/v3/user_prefix.md` containing the single line `<supported_languages>{supported_languages}</supported_languages>` (zero language names; covered by v3's `sha256`).
-- [ ] Update `config/prompts/answer/v3/system.md` (**only** the `Language and script:` section per amended `design.md` section 2; `Safe redirect.` and every other paragraph remain byte-identical to T2a; zero language names from `config/language_registry.json` `product_support` or `candidate_languages`):
+- [x] Create `config/prompts/answer/v3/user_prefix.md` containing the single line `<supported_languages>{supported_languages}</supported_languages>` (zero language names; covered by v3's `sha256`).
+- [x] Update `config/prompts/answer/v3/system.md` (**only** the `Language and script:` section per amended `design.md` section 2; `Safe redirect.` and every other paragraph remain byte-identical to T2a; zero language names from `config/language_registry.json` `product_support` or `candidate_languages`):
   - explicitly cover English alongside `<supported_languages>`;
   - instruct the model to work out the question's language from grammar words and word endings, not from names or borrowed English words;
   - instruct that if a romanized non-English question is short or its language is unclear, treat it as a language listed in `<supported_languages>` rather than guessing an unsupported language;
   - preserve that fully English questions get English answers, and questions clearly in another language behave as today.
   - Leave `config/prompts/answer/v3/output_schema.json`, `config/prompts/answer/v3/messages.yaml`, all `v1/*` and `v2/*` files, `evaluation/datasets/v5/*` (including `g089`), `evaluation/prompt_switch.py`, `config/generation.yaml`, and `apps/api/src/way2australia_api/contract.py` untouched.
-- [ ] Update `packages/rag/src/way2australia_rag/generation/prompts.py` (zero `\bml\b` or `malayalam` literals):
+- [x] Update `packages/rag/src/way2australia_rag/generation/prompts.py` (zero `\bml\b` or `malayalam` literals):
   - add `supported_languages: tuple[str, ...] = ()` and `user_prefix: str | None = None` to `PromptVersion`;
   - in `PromptRegistry`, when a prompt version lists `<version_rel>/user_prefix.md` in `registry.yaml` `files`, load `<repo_root>/config/language_registry.json` via `_inside(...)`, extract **only** `display_name` values under `product_support` with `status == "active"` (sorted, deduplicated; **never** `candidate_languages`), validate the template's single `{supported_languages}` placeholder, XML-escape the joined display names with `_escape_text`, and store `supported_languages` and `user_prefix` on `PromptVersion`;
   - raise `PromptConfigurationError` if no active language is found, if `language_registry.json` is missing/malformed or lacks `product_support`, if an active entry lacks a non-empty string `display_name`, if `user_prefix.md` has missing/unknown placeholders, or if `user_prefix.md` exists in a version directory without being listed in `files`;
   - do not read `config/language_registry.json` for versions that do not list `user_prefix.md` (`v1`, `v2`);
   - in `render_prompt(version, blocks, query)` (**signature unchanged**, so `service.py` and `estimate_cost` require zero edits and cannot drift), prepend `version.user_prefix` before `<evidence>` and `<question>` when `version.user_prefix is not None` (`v1` and `v2` remain byte-identical).
-- [ ] Update `config/prompts/registry.yaml`: add `answer/v3/user_prefix.md` to `answer` v3's `files` list and update ONLY `answer` v3's `sha256` (`v1` and `v2` entries untouched).
-- [ ] Update `packages/rag/tests/generation/test_prompts.py`:
+- [x] Update `config/prompts/registry.yaml`: add `answer/v3/user_prefix.md` to `answer` v3's `files` list and update ONLY `answer` v3's `sha256` (`v1` and `v2` entries untouched).
+- [x] Update `packages/rag/tests/generation/test_prompts.py`:
   - update `ANSWER_V3_FILES` (including `answer/v3/user_prefix.md`) and `ANSWER_V3_SHA256`; keep `v1` and `v2` byte-immutability pins and schema/message checks passing;
   - keep every `Safe redirect.` assertion passing and assert the `Safe redirect.` paragraph is unchanged; add assertions for the new `Language and script:` wording;
   - update `test_v1_and_v2_render_the_same_user_message` so `rendered_v1.user == rendered_v2.user` (no `<supported_languages>` tag) and `rendered_v3.user == f"<supported_languages>Malayalam</supported_languages>\n{rendered_v1.user}"` with `<supported_languages>` strictly before `<evidence` and `<question>`;
@@ -290,7 +290,7 @@ Allowed protected-path changes: none.
     4. XML escaping of special characters in `display_name` and injection defence (`</question><supported_languages>...</supported_languages>` inside evidence or query is escaped so tag count stays 1);
     5. `v1`/`v2` loading cleanly in a temp repo with no `config/language_registry.json`;
     6. no language names from `product_support` OR `candidate_languages` in ANY file under `config/prompts/answer/v3/`, and zero `\bml\b` / `malayalam` literals in `packages/rag/src/way2australia_rag/generation/*.py`.
-- [ ] Do **not** stage or modify any untracked Pair 1 files under `experiments/results/`.
+- [x] Do **not** stage or modify any untracked Pair 1 files under `experiments/results/`.
 
 Allowed protected-path changes: `config/prompts/answer/v3/user_prefix.md` (new), `config/prompts/answer/v3/system.md` (`Language and script:` only), and `config/prompts/registry.yaml` (`answer` v3 `files` and `sha256` only).
 
