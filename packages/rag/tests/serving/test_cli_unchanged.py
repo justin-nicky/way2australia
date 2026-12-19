@@ -169,9 +169,9 @@ def _declared(description: str, path: str, **kwargs: Any) -> _Declared:
     return _Declared(description, re.compile(re.escape(path)), **kwargs)
 
 
-def _declared_row_key(key: str) -> _Declared:
+def _declared_row_key(key: str, *, version: str = "1.2") -> _Declared:
     return _Declared(
-        f"new row key {key!r} (result 1.2)",
+        f"new row key {key!r} (result {version})",
         re.compile(rf"\$\.cases\[\d+\]\.{re.escape(key)}"),
     )
 
@@ -189,11 +189,11 @@ _DECLARED_DIFFERENCES: dict[str, tuple[_Declared, ...]] = {
     ),
     GENERATION_NAME: (
         _declared(
-            "schema_version 1.1 -> 1.2 (R5)",
+            "schema_version 1.1 -> 1.3 (Spec 017 R5)",
             "$.schema_version",
             kind="changed",
             old="1.1",
-            new="1.2",
+            new="1.3",
         ),
         *(
             _declared(f"new block {name!r} (R5)", f"$.{name}")
@@ -255,7 +255,7 @@ _DECLARED_DIFFERENCES: dict[str, tuple[_Declared, ...]] = {
             new=0.13999,
         ),
         # Spec 017 R2 (T1): `GeneratorUsage.abandoned_attempts` is additive and
-        # already serialized in result 1.2 rows until T5 bumps the schema.
+        # already serialized in result 1.2 rows until T5 bumped the schema.
         _Declared(
             "new usage key 'abandoned_attempts' on suite/security rows "
             "(Spec 017 R2, additive at 1.2)",
@@ -264,6 +264,22 @@ _DECLARED_DIFFERENCES: dict[str, tuple[_Declared, ...]] = {
                 r"\.abandoned_attempts"
             ),
         ),
+        # Spec 017 R5 (T5, result 1.3): new suite-row keys and top-level
+        # blocks. `golden_handling.expected_handling` and the security-row
+        # `attempts`/`abandoned_attempts` keys sit inside blocks already
+        # declared as added (`$.golden_handling`, `$.security_cases`), so they
+        # never surface as their own diffs and need no declaration.
+        *(
+            _declared_row_key(key, version="1.3")
+            for key in (
+                "expected_handling",
+                "handling_outcome",
+                "attempts",
+                "abandoned_attempts",
+            )
+        ),
+        _declared("new block 'retries' (Spec 017 R5)", "$.retries"),
+        _declared("new block 'romanized_queries' (Spec 017 R5)", "$.romanized_queries"),
     ),
 }
 
@@ -449,17 +465,19 @@ def test_declared_differences_fail_both_ways() -> None:
     assert stale is not None and "did not occur" in stale
     # Exactly the declared differences pass.
     actual = {
-        "schema_version": "1.2",
+        "schema_version": "1.3",
         "safe_handling": {"unanswerable_count": 0},
-        "golden_handling": {},
+        "golden_handling": {"expected_handling": {}},
         "model_url": {},
         "script_match": {},
+        "retries": {},
+        "romanized_queries": {},
         "thresholds": {
             "min_answer_rate": None,
             "min_safe_handling_rate": None,
         },
         "case_selection": {"security_selected": 2},
-        "security_cases": {"rows": []},
+        "security_cases": {"rows": [{"attempts": 2, "abandoned_attempts": 1}]},
         "tokens": {
             "input_total": 67855,
             "output_total": 428,
@@ -475,6 +493,10 @@ def test_declared_differences_fail_both_ways() -> None:
                 "handling": "answer",
                 "query_script_mix": "latin",
                 "script_match": True,
+                "expected_handling": "answer",
+                "handling_outcome": "answered_as_expected",
+                "attempts": 2,
+                "abandoned_attempts": 1,
                 "usage": {"abandoned_attempts": 0},
             }
         ],

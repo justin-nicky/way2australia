@@ -659,6 +659,52 @@ def test_an_abandoned_attempt_thread_is_reported_until_it_exits(
     assert "abandoned_in_flight" not in body
 
 
+def test_the_answer_log_reports_an_abandoned_attempt_while_it_still_runs(
+    open_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """T1 review F2: while the stalled attempt-1 thread still runs, the
+    request's answer JSON log line reports `abandoned_in_flight == 1`."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    caplog.set_level(logging.INFO, logger="way2australia_api.answer")
+    gate = threading.Event()
+    generator = AnthropicGenerator(
+        AnthropicConfig(
+            model_id="claude-sonnet-5-5",
+            effort="low",
+            max_tokens=1024,
+            request_timeout_s=0.05,
+            retries=1,
+            backoff_s=0.01,
+            deadline_s=30,
+        ),
+        "claude-sonnet-5-5",
+        "config",
+        client=_StallClient(gate),
+    )
+    client = open_client(generator=generator)
+    try:
+        body = post(client, {"query": QUERY}).json()
+        assert body["status"] == "answered"
+        # The abandoned attempt thread is still blocked on `gate` when the
+        # log line was emitted.
+        assert generator.abandoned_attempts_in_flight == 1
+        lines = [
+            json.loads(r.getMessage())
+            for r in caplog.records
+            if r.name == "way2australia_api.answer"
+        ]
+        assert len(lines) == 1
+        assert lines[0]["status"] == "answered"
+        assert lines[0]["abandoned_in_flight"] == 1
+        # Wrong-value control: the stalled attempt must not read as finished.
+        assert lines[0]["abandoned_in_flight"] != 0
+    finally:
+        gate.set()
+    wait_for(lambda: generator.abandoned_attempts_in_flight == 0)
+
+
 # --- request ID, fake header, logging -----------------------------------------------
 
 

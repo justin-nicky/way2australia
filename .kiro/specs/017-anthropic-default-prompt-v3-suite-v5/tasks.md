@@ -197,23 +197,23 @@ Allowed protected-path changes: `evaluation/candidates/017-candidates.jsonl`, `e
 
 ## T5 — Generation result `1.3` and informational romanized markers
 
-**State:** not started
+**State:** approved (2026-12-19)
 **Requirements:** R2, R5
 
-- [ ] Create `evaluation/romanized_markers.json` (`schema_version: "1.0"`, keyed by LOTE code, containing informational romanized Malayalam marker tokens — versioned evaluation data, zero language literals in Python).
-- [ ] Create `packages/rag/src/way2australia_rag/evaluation/romanized.py`: generic loader & informational marker counter reading `evaluation/romanized_markers.json`:
+- [x] Create `evaluation/romanized_markers.json` (`schema_version: "1.0"`, keyed by LOTE code, containing informational romanized Malayalam marker tokens — versioned evaluation data, zero language literals in Python).
+- [x] Create `packages/rag/src/way2australia_rag/evaluation/romanized.py`: generic loader & informational marker counter reading `evaluation/romanized_markers.json`:
   - explicit `lote` -> uses `lote.code`;
   - `lote is None` -> reads `active_registry_languages(repo_root)` minus `"en"`: if exactly one active non-English language exists, uses it; if more than one (or zero) exists, **skips** informational markers and records `"lote_code": None`, `"skipped_reason": "multiple_active_lotes"` (or `"no_active_lote"`), `"answers_with_marker_hits": None`, `"hits_by_case_id": {}`;
   - zero `\bml\b` or `malayalam` literals in the module.
-- [ ] Update `packages/rag/src/way2australia_rag/evaluation/generation_eval.py`:
+- [x] Update `packages/rag/src/way2australia_rag/evaluation/generation_eval.py`:
   - bump `GENERATION_SCHEMA_VERSION = "1.3"` (every `1.2` field unchanged);
   - add per-row `expected_handling`, `handling_outcome` (`answered_as_expected | redirect_where_allowed | mismatch | None`), `attempts`, and `abandoned_attempts` on suite rows, and `attempts` and `abandoned_attempts` on `security_cases.rows`;
   - add `golden_handling.expected_handling` (`answered_as_expected_count`, `redirect_where_allowed_count`, `compliant_count`, `compliant_rate`, `mismatch_count`, `mismatch_case_ids`, `unexpected_safe_redirect_count`, `unexpected_safe_redirect_case_ids`, `compliant_count_by_query_language`);
   - add top-level `retries` (`retried_case_count`, `retried_case_ids`, `abandoned_attempt_total`, `abandoned_attempt_case_ids`, `cost_is_lower_bound`);
   - add top-level `romanized_queries` (hard Latin-script counts/IDs over generic `query_language != "en"` & `query_script_mix == "latin"` rows + `markers_informational` from `romanized.py`);
   - update `format_generation_summary` to print `expected_handling`, retry/abandoned-attempt/lower-bound-cost, and romanized-query lines.
-- [ ] Update `packages/rag/tests/serving/test_cli_unchanged.py` `_DECLARED_DIFFERENCES` for result `1.3` (Spec 014 base snapshots remain completely unedited; `test_declared_differences_fail_both_ways` updated and passing).
-- [ ] Tests (`test_generation_eval.py`, `test_romanized.py` or inside `test_generation_eval.py`):
+- [x] Update `packages/rag/tests/serving/test_cli_unchanged.py` `_DECLARED_DIFFERENCES` for result `1.3` (Spec 014 base snapshots remain completely unedited; `test_declared_differences_fail_both_ways` updated and passing).
+- [x] Tests (`test_generation_eval.py`, `test_romanized.py` or inside `test_generation_eval.py`):
   - crafted-case test asserting exact values for **every** new `1.3` metric (`answered_as_expected`, `redirect_where_allowed`, `mismatch`, `unexpected_safe_redirect`, `compliant_count_by_query_language`, `retried_case_count`, `abandoned_attempt_total`, `cost_is_lower_bound` both `True` and `False`, `romanized_queries` Latin-script counts, and `markers_informational`), with a **wrong-value control per metric**;
   - dedicated test verifying `romanized.py` skips markers with `"skipped_reason": "multiple_active_lotes"` when `lote is None` and a temporary `language_registry.json` has two active non-English languages (neither guessing nor failing);
   - `test_slices.py` and `test_validate.py` confirm zero language literals in `packages/rag/src/way2australia_rag/evaluation/*.py`.

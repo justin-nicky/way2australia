@@ -1,6 +1,6 @@
 """Prompt-switch checker tests (Spec 015 T7, R10).
 
-`evaluate` is pure over two crafted `generation_evaluation` 1.2 documents; the
+`evaluate` is pure over two crafted `generation_evaluation` 1.3 documents; the
 CLI maps refusals to exit 2, a failed run condition or `keep v1` to exit 1 and
 `switch` to exit 0. Every input check and run condition is tested failing
 alone, and every switch condition at its exact boundary (R10: a pair is re-run
@@ -46,12 +46,12 @@ def _security_rows(
 
 
 def _doc(prompt_version: int, **kw: Any) -> dict[str, Any]:
-    """A minimal `generation_evaluation` 1.2 document; kwargs override figures."""
+    """A minimal `generation_evaluation` 1.3 document; kwargs override figures."""
     ml_count = kw.pop("ml_count", 15)
     mixed_count = kw.pop("mixed_count", 5)
     return {
         "kind": kw.pop("kind", "generation_evaluation"),
-        "schema_version": kw.pop("schema_version", "1.2"),
+        "schema_version": kw.pop("schema_version", "1.3"),
         "git_commit": kw.pop("git_commit", _COMMIT),
         "git_dirty": kw.pop("git_dirty", False),
         "evaluation_suite_id": kw.pop("suite_id", "public-eval-v4"),

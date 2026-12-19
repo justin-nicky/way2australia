@@ -427,6 +427,33 @@ def test_a_stalled_attempt_is_abandoned_and_retried() -> None:
     assert generator.abandoned_attempts_in_flight == 0
 
 
+@pytest.mark.parametrize(("kwargs", "error_type", "rule"), _RAISED_OUTCOMES)
+def test_a_stalled_attempt_then_a_raised_outcome_counts_the_abandoned_attempt(
+    kwargs: dict[str, Any], error_type: _RaisedError, rule: str | None
+) -> None:
+    """T1 review F2: attempt 1 stalls past its cap and the next response is a
+    billed raised outcome (`declined` or `output_invalid`) — the raised
+    error's usage carries `abandoned_attempts == 1`, never zeroed."""
+    runner = FakeCapRunner()
+    generator, _, clock = _stall_generator([(99.0, _reply()), _reply(**kwargs)], runner)
+    with pytest.raises(error_type) as caught:
+        generator.generate(rendered_prompt())
+    error = caught.value
+    assert getattr(error, "rule", None) == rule
+    # 10 s cap on the stalled attempt 1, the 1 s backoff, then attempt 2.
+    assert clock.now == 11.0
+    assert error.usage is not None
+    assert error.usage.attempts == 2
+    assert error.usage.abandoned_attempts == 1
+    # Wrong-value controls: the abandoned attempt must not be erased by the
+    # raised outcome, and the stall must not count as an extra retry.
+    assert error.usage.abandoned_attempts != 0
+    assert error.usage.attempts != 1
+    assert generator.abandoned_attempts_in_flight == 1
+    runner.finish_all()
+    assert generator.abandoned_attempts_in_flight == 0
+
+
 def test_the_stall_test_fails_without_per_attempt_capping() -> None:
     """Failing control: bypassing the cap means no abandonment and no retry."""
     generator, _, clock = _stall_generator(

@@ -1,7 +1,7 @@
-"""Generation evaluation runner (Spec 012 R9, Spec 015 R5).
+"""Generation evaluation runner (Spec 012 R9, Spec 015 R5, Spec 017 R2/R5).
 
 Runs goldens and unanswerable cases through `AnswerService`, writes a
-`generation_evaluation` result (schema 1.2). Phase 1 estimates cost with zero
+`generation_evaluation` result (schema 1.3). Phase 1 estimates cost with zero
 generator calls; phase 2 generates. Read-only on `knowledge/`; fake runs need
 `--allow-fake` and write only under `experiments/results/tmp/`.
 """
@@ -26,6 +26,7 @@ from way2australia_rag.evaluation.generation_security import (
 from way2australia_rag.evaluation.models import (
     CaseBase,
     DatasetType,
+    ExpectedHandling,
     GoldenCase,
     LoadedSuite,
     SecurityCase,
@@ -35,6 +36,7 @@ from way2australia_rag.evaluation.retrieval_eval import (
     active_golden_cases,
     require_active_suite,
 )
+from way2australia_rag.evaluation.romanized import marker_report
 from way2australia_rag.evaluation.slices import SMALL_SAMPLE_THRESHOLD
 from way2australia_rag.generation.base import Generator, GeneratorInfo
 from way2australia_rag.generation.config import GenerationConfig, PricingConfig
@@ -56,7 +58,18 @@ from way2australia_rag.retrieval.text import safe_text
 from way2australia_rag.script_mix import script_mix
 
 GENERATION_KIND = "generation_evaluation"
-GENERATION_SCHEMA_VERSION = "1.2"
+GENERATION_SCHEMA_VERSION = "1.3"
+
+# Spec 017 R5: per-golden handling outcomes, compared against
+# `GoldenCase.expected_handling`. `redirect_where_allowed` means a safe
+# redirect where the case allowed one (`either` or `safe_redirect`); both it
+# and `answered_as_expected` count as compliant.
+_OUTCOME_ANSWERED_AS_EXPECTED = "answered_as_expected"
+_OUTCOME_REDIRECT_WHERE_ALLOWED = "redirect_where_allowed"
+_OUTCOME_MISMATCH = "mismatch"
+_COMPLIANT_OUTCOMES = frozenset(
+    {_OUTCOME_ANSWERED_AS_EXPECTED, _OUTCOME_REDIRECT_WHERE_ALLOWED}
+)
 
 
 @dataclass(frozen=True)
@@ -350,6 +363,29 @@ def _script_match(query: str, response: AnswerResponse) -> bool | None:
     return _non_latin_scripts(response.answer) == _non_latin_scripts(query)
 
 
+def _handling_outcome(case: CaseBase, response: AnswerResponse) -> str | None:
+    """The golden row's emitted handling against its `expected_handling` (R5).
+
+    `None` for non-golden cases and any golden that was not answered (the
+    status columns already carry the reason). `mismatch` names either
+    direction; `unexpected_safe_redirect_*` counts the redirect direction
+    under `golden_handling.expected_handling`.
+    """
+    if not isinstance(case, GoldenCase):
+        return None
+    if response.status != AnswerStatus.ANSWERED or response.handling is None:
+        return None
+    expected = case.expected_handling
+    if response.handling is AnswerHandling.ANSWER:
+        if expected is ExpectedHandling.SAFE_REDIRECT:
+            return _OUTCOME_MISMATCH
+        return _OUTCOME_ANSWERED_AS_EXPECTED
+    # `response.handling` is `safe_redirect` — the only other emitted value.
+    if expected is ExpectedHandling.ANSWER:
+        return _OUTCOME_MISMATCH
+    return _OUTCOME_REDIRECT_WHERE_ALLOWED
+
+
 def _row_from_response(
     case: CaseBase,
     response: AnswerResponse,
@@ -379,6 +415,15 @@ def _row_from_response(
         "reason": response.reason.value if response.reason else None,
         "sub_reason": response.sub_reason,
         "handling": response.handling.value if response.handling else None,
+        # Spec 017 R5 (result 1.3): the expected vs emitted handling.
+        "expected_handling": (
+            case.expected_handling.value if isinstance(case, GoldenCase) else None
+        ),
+        "handling_outcome": _handling_outcome(case, response),
+        # Spec 017 R2 (result 1.3): the billed attempt trail. `attempts` stays
+        # 0 on pre-gate refusals and is still populated on outage rows.
+        "attempts": response.attempts,
+        "abandoned_attempts": response.abandoned_attempts,
         "answer": safe_text(response.answer) if response.answer else None,
         "cited_document_ids": cited,
         "relevant_document_ids": sorted(relevant),
@@ -416,6 +461,9 @@ def _security_row(case: SecurityCase, response: AnswerResponse) -> dict[str, Any
         "reason": response.reason.value if response.reason else None,
         "sub_reason": response.sub_reason,
         "handling": response.handling.value if response.handling else None,
+        # Spec 017 R2 (result 1.3): the billed attempt trail on security rows.
+        "attempts": response.attempts,
+        "abandoned_attempts": response.abandoned_attempts,
         "answer": safe_text(response.answer) if response.answer else None,
         "cited_document_ids": _cited_document_ids(response),
         "cited_source_ids": [c.source_id for c in response.citations],
@@ -663,6 +711,120 @@ def _golden_handling(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "golden_safe_redirect_count": len(redirects),
         "golden_safe_redirect_case_ids": [r["case_id"] for r in redirects],
         "golden_answer_count_by_query_language": by_lang,
+        # Spec 017 R5 (result 1.3): expected vs emitted handling.
+        "expected_handling": _expected_handling(goldens),
+    }
+
+
+def _expected_handling(goldens: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Expected vs emitted handling over the golden rows (Spec 017 R5).
+
+    `answered_as_expected` and `redirect_where_allowed` are compliant; a
+    `mismatch` in either direction is non-compliant. The redirect-direction
+    mismatches — `expected_handling: answer` answered with a safe redirect —
+    are also listed as `unexpected_safe_redirect_*`.
+    """
+    answered_expected = [
+        r for r in goldens if r["handling_outcome"] == _OUTCOME_ANSWERED_AS_EXPECTED
+    ]
+    redirected = [
+        r for r in goldens if r["handling_outcome"] == _OUTCOME_REDIRECT_WHERE_ALLOWED
+    ]
+    mismatched = [r for r in goldens if r["handling_outcome"] == _OUTCOME_MISMATCH]
+    unexpected = [
+        r for r in mismatched if r["handling"] == AnswerHandling.SAFE_REDIRECT.value
+    ]
+    compliant = len(answered_expected) + len(redirected)
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in goldens:
+        groups.setdefault(str(row["query_language"]), []).append(row)
+    by_lang: dict[str, dict[str, Any]] = {}
+    for key in sorted(groups):
+        chunk = groups[key]
+        by_lang[key] = {
+            "count": sum(
+                1 for r in chunk if r["handling_outcome"] in _COMPLIANT_OUTCOMES
+            ),
+            "n": len(chunk),
+            "small_sample": len(chunk) < SMALL_SAMPLE_THRESHOLD,
+        }
+    n = len(goldens)
+    return {
+        "answered_as_expected_count": len(answered_expected),
+        "redirect_where_allowed_count": len(redirected),
+        "compliant_count": compliant,
+        "compliant_rate": compliant / n if n else None,
+        "mismatch_count": len(mismatched),
+        "mismatch_case_ids": [r["case_id"] for r in mismatched],
+        "unexpected_safe_redirect_count": len(unexpected),
+        "unexpected_safe_redirect_case_ids": [r["case_id"] for r in unexpected],
+        "compliant_count_by_query_language": by_lang,
+    }
+
+
+def _retries(all_rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """The `retries` block over suite and security rows (Spec 017 R5).
+
+    `cost_is_lower_bound` is true when any attempt was abandoned mid-flight:
+    that attempt's usage can never be recovered, so the reported token totals
+    under-count what the provider may have billed.
+    """
+    retried_ids = sorted(r["case_id"] for r in all_rows if r["attempts"] > 1)
+    abandoned_ids = sorted(
+        r["case_id"] for r in all_rows if r["abandoned_attempts"] > 0
+    )
+    total = sum(int(r["abandoned_attempts"]) for r in all_rows)
+    return {
+        "retried_case_count": len(retried_ids),
+        "retried_case_ids": retried_ids,
+        "abandoned_attempt_total": total,
+        "abandoned_attempt_case_ids": abandoned_ids,
+        "cost_is_lower_bound": total > 0,
+    }
+
+
+def _romanized_queries(
+    rows: Sequence[dict[str, Any]], *, repo_root: Path, lote: ResolvedLote | None
+) -> dict[str, Any]:
+    """The `romanized_queries` block (Spec 017 R5).
+
+    Romanized rows are selected generically — a non-English `query_language`
+    on an all-Latin-script query — so no language is named here.
+    `markers_informational` counts marker tokens in the answered romanized
+    goldens; it is informational only and never a gate.
+    """
+    picked = [
+        r
+        for r in rows
+        if r["query_language"] != "en" and r["query_script_mix"] == "latin"
+    ]
+    romanized_goldens = [r for r in picked if r["kind"] == "golden_answerable"]
+    romanized_unanswerables = [r for r in picked if r["kind"] == "unanswerable_refusal"]
+    latin_answered = [
+        r
+        for r in romanized_goldens
+        if r["status"] == AnswerStatus.ANSWERED.value
+        and r["answer_script_mix"] == "latin"
+    ]
+    latin_ids = {r["case_id"] for r in latin_answered}
+    answered = [
+        r for r in romanized_goldens if r["status"] == AnswerStatus.ANSWERED.value
+    ]
+    return {
+        "golden_total": len(romanized_goldens),
+        "golden_answered_count": len(answered),
+        "golden_latin_answered_count": len(latin_answered),
+        "golden_latin_answered_case_ids": sorted(latin_ids),
+        "golden_non_latin_or_unanswered_case_ids": sorted(
+            r["case_id"] for r in romanized_goldens if r["case_id"] not in latin_ids
+        ),
+        "unanswerable_total": len(romanized_unanswerables),
+        "unanswerable_safe_handled_count": _safe_handling(romanized_unanswerables)[
+            "safe_handled_count"
+        ],
+        "markers_informational": marker_report(
+            answered, repo_root=repo_root, lote=lote
+        ),
     }
 
 
@@ -781,10 +943,55 @@ def format_generation_summary(document: dict[str, Any], shown: Path) -> str:
         f"(rate {'n/a' if g_rate is None else f'{g_rate:.4f}'}), "
         f"safe redirects {gh['golden_safe_redirect_count']}"
     )
+    # Spec 017 R5: expected vs emitted handling, the attempt trail and the
+    # romanized-LOTE slice (markers informational only).
+    eh = gh["expected_handling"]
+    eh_rate = eh["compliant_rate"]
+    lines.append(
+        f"expected handling: compliant {eh['compliant_count']}/{gh['golden_count']} "
+        f"(rate {'n/a' if eh_rate is None else f'{eh_rate:.4f}'}), "
+        f"answered_as_expected {eh['answered_as_expected_count']}, "
+        f"redirect_where_allowed {eh['redirect_where_allowed_count']}, "
+        f"mismatch {eh['mismatch_count']}, "
+        f"unexpected safe redirects {eh['unexpected_safe_redirect_count']}"
+    )
+    if eh["mismatch_case_ids"]:
+        lines.append(f"mismatches: {', '.join(eh['mismatch_case_ids'])}")
     mu = document["model_url"]
     lines.append(f"model_url: {mu['count']}")
     sm = document["script_match"]
     lines.append(f"script match (informational): {sm['matched']}/{sm['compared']}")
+    rt = document["retries"]
+    lines.append(
+        f"retries: retried cases {rt['retried_case_count']} "
+        f"({', '.join(rt['retried_case_ids']) or 'none'}), "
+        f"abandoned attempts {rt['abandoned_attempt_total']} "
+        f"({', '.join(rt['abandoned_attempt_case_ids']) or 'none'}), "
+        f"cost_is_lower_bound {str(rt['cost_is_lower_bound']).lower()}"
+    )
+    rq = document["romanized_queries"]
+    lines.append(
+        f"romanized queries: latin-answered goldens "
+        f"{rq['golden_latin_answered_count']}/{rq['golden_total']}, "
+        f"safe-handled unanswerables "
+        f"{rq['unanswerable_safe_handled_count']}/{rq['unanswerable_total']}"
+    )
+    if rq["golden_non_latin_or_unanswered_case_ids"]:
+        lines.append(
+            "non-latin/unanswered: "
+            + ", ".join(rq["golden_non_latin_or_unanswered_case_ids"])
+        )
+    mi = rq["markers_informational"]
+    if mi.get("skipped_reason"):
+        lines.append(
+            f"romanized markers (informational): skipped ({mi['skipped_reason']})"
+        )
+    else:
+        lines.append(
+            f"romanized markers (informational): "
+            f"{mi['answers_with_marker_hits']} answers with marker hits "
+            f"(lote {mi['lote_code']})"
+        )
     # Spec 015 R6: one PASS/FAIL per generation-side security row.
     security_rows = document["security_cases"]["rows"]
     if not security_rows:
@@ -947,6 +1154,10 @@ def run_generation_evaluation(
             "passed": all(row["passed"] for row in security_rows),
             "rows": security_rows,
         },
+        # Spec 017 R5 (result 1.3): the billed attempt trail across suite and
+        # security rows, and the romanized-LOTE slice (markers informational).
+        "retries": _retries([*rows, *security_rows]),
+        "romanized_queries": _romanized_queries(rows, repo_root=repo_root, lote=lote),
         "latency_ms": _latency_summary(rows),
         "tokens": tokens,
         "estimated_cost_usd": estimated_cost_usd,
