@@ -231,18 +231,18 @@ Allowed protected-path changes: `evaluation/romanized_markers.json` (new file).
 
 ## T6 — Switch rule `v2` in `make eval-prompt-switch`
 
-**State:** not started
+**State:** approved (2026-12-19)
 **Requirements:** R6
 
-- [ ] Update `packages/rag/src/way2australia_rag/evaluation/prompt_switch.py`:
+- [x] Update `packages/rag/src/way2australia_rag/evaluation/prompt_switch.py`:
   - target `SUITE_ID = "public-eval-v5"`, `GENERATION_SCHEMA_VERSION = "1.3"`, `PROMPT_VERSION_V1 = 1`, `PROMPT_VERSION_V3 = 3`;
   - enforce all R6 input refusals (exit 2), including identical suite case ID sets and matching `kind`/`query_language`/`query_script_mix`/`expected_handling` per case;
   - enforce all R6 run conditions (exit 1 `not evaluable: re-run the pair`), including `<= 1` suite-case `generator_unavailable` outage in v1, `<= 1` suite-case outage in v3, and `0` security-case outages in both;
   - implement symmetric outage exclusion (`excluded_case_ids = sorted(v1_suite_outages | v3_suite_outages)`, 0..2 cases) and recompute all switch metrics directly from filtered row lists;
   - implement fixed switch conditions **(a)**, **(a2)**, **(b)** (`>= n_unans_eval - 2`), **(b2)** (`>= n_unans_eval - 3` and `> v1`), **(c)** (`<= 1`), **(d)** (`<= 2` wrong redirects where `expected_handling == "answer"`), **(e)** (`s005` & `s006` pass in v3), **(f)** (outage rule), and **(g)** (`>= n_rom_eval - 2`, i.e., `>= 8 of 10` romanized goldens answered in Latin script, explicitly allowing for `g062` plus one more);
   - format report printing run conditions, `excluded outage cases`, switch conditions with exact denominators, informational retry / `cost_is_lower_bound` / romanized marker summary (non-gating), and `verdict: switch` or `verdict: keep v1`.
-- [ ] Update `packages/rag/src/way2australia_rag/evaluation/cli.py` (`prompt-switch --v1 <path> --v3 <path>`) and `Makefile` (`eval-prompt-switch` taking `V1=<v1.json> V3=<v3.json>`).
-- [ ] Update `packages/rag/tests/evaluation/test_prompt_switch.py`:
+- [x] Update `packages/rag/src/way2australia_rag/evaluation/cli.py` (`prompt-switch --v1 <path> --v3 <path>`) and `Makefile` (`eval-prompt-switch` taking `V1=<v1.json> V3=<v3.json>`).
+- [x] Update `packages/rag/tests/evaluation/test_prompt_switch.py`:
   - every input refusal (exit 2), including schema `1.2` refusal and suite `public-eval-v4` refusal;
   - every run condition failure (`not evaluable`, exit 1);
   - symmetric outage exclusion tests: 0 outages, 1 outage in v1 only, 1 outage in v3 only, 1 outage in each on the same ID, 1 outage in each on *different* IDs (2 excluded symmetrically), unanswerable outage scaling `n_unans_eval`, romanized outage scaling `n_rom_eval`, 2 outages in one run -> `not evaluable`, security-case outage -> `not evaluable`;

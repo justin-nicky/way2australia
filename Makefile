@@ -124,14 +124,15 @@ eval-compare:
 		echo "usage: make eval-compare BASE=<result.json> CANDIDATE=<result.json> [COMPARE_ARGS=--cross-index]" >&2; exit 2; fi
 	@$(UV_ENV) $(UV) run python -m way2australia_rag.evaluation.cli compare --base "$(BASE)" --candidate "$(CANDIDATE)" $(COMPARE_ARGS)
 
-# Prompt-switch checker on two committed generation result files (Spec 015 R10).
-# Pure: no model call, nothing written. Exit 0 verdict `switch`, 1 `keep v1` or
-# not evaluable, 2 refused input. Both variables are required:
-# make eval-prompt-switch V1=<v1 result.json> V2=<v2 result.json>
+# Prompt-switch checker v2 on two committed generation result 1.3 files
+# (Spec 017 R6, prompt answer v1 vs v3 on public-eval-v5). Pure: no model call,
+# nothing written. Exit 0 verdict `switch`, 1 `keep v1` or not evaluable, 2
+# refused input. Both variables are required:
+# make eval-prompt-switch V1=<v1 result.json> V3=<v3 result.json>
 eval-prompt-switch:
-	@if [ -z "$(V1)" ] || [ -z "$(V2)" ]; then \
-		echo "usage: make eval-prompt-switch V1=<v1 result.json> V2=<v2 result.json>" >&2; exit 2; fi
-	@$(UV_ENV) $(UV) run python -m way2australia_rag.evaluation.cli prompt-switch --v1 "$(V1)" --v2 "$(V2)"
+	@if [ -z "$(V1)" ] || [ -z "$(V3)" ]; then \
+		echo "usage: make eval-prompt-switch V1=<v1 result.json> V3=<v3 result.json>" >&2; exit 2; fi
+	@$(UV_ENV) $(UV) run python -m way2australia_rag.evaluation.cli prompt-switch --v1 "$(V1)" --v3 "$(V3)"
 
 # Golden continuity on shared cases (exit 0 equal, 1 differs, 2 not comparable):
 # make eval-continuity BASE=<file> CANDIDATE=<file>

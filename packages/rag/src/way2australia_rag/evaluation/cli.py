@@ -829,19 +829,19 @@ def _generation(
 
 
 def _prompt_switch(args: argparse.Namespace) -> int:
-    """The R10 switch checker: pure, no model call, nothing written.
+    """The R6 switch checker: pure, no model call, nothing written.
 
     Exit 2 on refused input, 1 when the pair is not evaluable or the verdict
     is `keep v1`, 0 on `switch`.
     """
     try:
         v1 = json.loads(args.v1.read_text(encoding="utf-8"))
-        v2 = json.loads(args.v2.read_text(encoding="utf-8"))
+        v3 = json.loads(args.v3.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         # File paths the caller passed are safe to echo; class name first.
         print(f"ERROR {type(error).__name__}: {safe_text(error)}", file=sys.stderr)
         return EXIT_ERROR
-    report = evaluate(v1, v2)
+    report = evaluate(v1, v3)
     for line in format_switch_report(report):
         print(line)
     if report.refusals:
@@ -1030,10 +1030,10 @@ def main(
     )
     prompt_switch = commands.add_parser(
         "prompt-switch",
-        help="evaluate the v1->v2 prompt-switch rule on two result files (R10)",
+        help="evaluate the v1->v3 prompt-switch rule on two result files (R6)",
     )
     prompt_switch.add_argument("--v1", type=Path, required=True)
-    prompt_switch.add_argument("--v2", type=Path, required=True)
+    prompt_switch.add_argument("--v3", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "compare":
         return _compare(args)
