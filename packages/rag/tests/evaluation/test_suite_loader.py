@@ -31,6 +31,13 @@ def copy_suite(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def live_dataset_path(root: Path, dataset_type: str) -> Path:
+    """The live suite's dataset file of `dataset_type` under `root`."""
+    manifest = json.loads((root / SUITE).read_text())
+    ref = next(d["path"] for d in manifest["datasets"] if d["type"] == dataset_type)
+    return root / ref
+
+
 def test_real_suite_loads_every_declared_case_and_is_read_only() -> None:
     before = tree_hashes()
     suite = load_suite(REPO_ROOT, SUITE)
@@ -69,9 +76,7 @@ def test_escaping_path_refused(tmp_path: Path) -> None:
 
 def test_malformed_line_names_file_and_line_only(tmp_path: Path) -> None:
     root = copy_suite(tmp_path)
-    (root / "evaluation/datasets/v4/security_public.jsonl").write_text(
-        '{"case_id": "SECRET-QUERY"}\n'
-    )
+    live_dataset_path(root, "security").write_text('{"case_id": "SECRET-QUERY"}\n')
     with pytest.raises(EvaluationConfigurationError, match="line 1") as info:
         load_suite(root, SUITE)
     message = str(info.value)
@@ -92,7 +97,7 @@ def test_access_context_is_loaded_but_ignored() -> None:
 
 def test_extra_fields_tolerated(tmp_path: Path) -> None:
     root = copy_suite(tmp_path)
-    path = root / "evaluation/datasets/v4/unanswerable_public.jsonl"
+    path = live_dataset_path(root, "unanswerable_refusal")
     rows = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
     rows[0]["brand_new_field"] = {"a": 1}
     path.write_text("\n".join(json.dumps(r) for r in rows) + "\n")

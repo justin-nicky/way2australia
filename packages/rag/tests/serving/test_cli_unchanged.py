@@ -28,6 +28,7 @@ carry an `inference_*` reason.
 import json
 import os
 import re
+import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,6 +51,44 @@ SNAPSHOT_ENV = "W2A_WRITE_CLI_SNAPSHOTS"
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "cli_unchanged"
 RETRIEVAL_NAME = "retrieval_eval.json"
 GENERATION_NAME = "generation_eval.json"
+# The snapshots were generated while `public-eval-v4` was the active suite. Spec
+# 017 made v5 the default and marked v4 `replaced`, and the eval CLIs refuse a
+# non-active suite, so the snapshot runs point `--repo-root` at a `tmp_path`
+# copy (`_snapshot_repo`) holding an `active` `public-eval-v4.json` over the
+# same frozen v4 datasets.
+SNAPSHOT_SUITE = "evaluation/suites/public-eval-v4.json"
+
+
+def _snapshot_repo(tmp_path: Path) -> Path:
+    """A temporary repo root whose `public-eval-v4` copy is still `active`.
+
+    Only what `inside()` and the suite loader need is copied (Spec 017 design):
+    `config/`, `knowledge/`, `evaluation/schemas/`, `evaluation/datasets/v4/`,
+    the security fixture corpus, and `evaluation/suites/public-eval-v4.json`
+    re-declared `active` over the frozen v4 datasets. The Spec 014 base
+    snapshots stay unedited and `require_active_suite` is not monkeypatched.
+    """
+    root = tmp_path / "snapshot-repo"
+    for name in (
+        "config",
+        "knowledge",
+        "evaluation/schemas",
+        "evaluation/datasets/v4",
+        "tests/fixtures/security",
+    ):
+        shutil.copytree(REPO_ROOT / name, root / name)
+    manifest = json.loads((REPO_ROOT / SNAPSHOT_SUITE).read_text(encoding="utf-8"))
+    manifest["status"] = "active"
+    suite = root / SNAPSHOT_SUITE
+    suite.parent.mkdir(parents=True, exist_ok=True)
+    suite.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    # Spec 017 T5 adds `evaluation/romanized_markers.json`; copy it when present
+    # so the snapshot repo keeps matching the real one.
+    markers = REPO_ROOT / "evaluation" / "romanized_markers.json"
+    if markers.is_file():
+        shutil.copy2(markers, root / "evaluation" / markers.name)
+    return root
+
 
 # Exact keys dropped at any depth, plus every key ending in `_ms`.
 _DROP_EXACT = frozenset({"created_at", "git_commit", "git_dirty"})
@@ -290,12 +329,14 @@ def _check_document(
     return None
 
 
-def _retrieval_eval(output: Path) -> int:
+def _retrieval_eval(output: Path, repo_root: Path) -> int:
     return evaluation_cli.main(
         [
             "retrieval",
             "--repo-root",
-            str(REPO_ROOT),
+            str(repo_root),
+            "--suite",
+            SNAPSHOT_SUITE,
             "--strategy",
             "dense",
             "--no-rerank",
@@ -307,12 +348,14 @@ def _retrieval_eval(output: Path) -> int:
     )
 
 
-def _generation_eval(output: Path) -> int:
+def _generation_eval(output: Path, repo_root: Path) -> int:
     return evaluation_cli.main(
         [
             "generation",
             "--repo-root",
-            str(REPO_ROOT),
+            str(repo_root),
+            "--suite",
+            SNAPSHOT_SUITE,
             "--generator",
             "fake",
             "--allow-fake",
@@ -360,11 +403,23 @@ def _run_or_compare(
 
 
 def test_eval_retrieval_result_matches_the_base_snapshot(tmp_path: Path) -> None:
-    _run_or_compare("eval-retrieval", _retrieval_eval, RETRIEVAL_NAME, tmp_path)
+    repo = _snapshot_repo(tmp_path)
+    _run_or_compare(
+        "eval-retrieval",
+        lambda out: _retrieval_eval(out, repo),
+        RETRIEVAL_NAME,
+        tmp_path,
+    )
 
 
 def test_eval_generation_result_matches_the_base_snapshot(tmp_path: Path) -> None:
-    _run_or_compare("eval-generation", _generation_eval, GENERATION_NAME, tmp_path)
+    repo = _snapshot_repo(tmp_path)
+    _run_or_compare(
+        "eval-generation",
+        lambda out: _generation_eval(out, repo),
+        GENERATION_NAME,
+        tmp_path,
+    )
 
 
 def test_declared_differences_fail_both_ways() -> None:
@@ -492,11 +547,11 @@ def _ask(tmp_path: Path) -> int:
 
 
 def _eval_retrieval_run(tmp_path: Path) -> int:
-    return _retrieval_eval(tmp_path / RETRIEVAL_NAME)
+    return _retrieval_eval(tmp_path / RETRIEVAL_NAME, _snapshot_repo(tmp_path))
 
 
 def _eval_generation_run(tmp_path: Path) -> int:
-    return _generation_eval(tmp_path / GENERATION_NAME)
+    return _generation_eval(tmp_path / GENERATION_NAME, _snapshot_repo(tmp_path))
 
 
 def _eval_security(tmp_path: Path) -> int:
@@ -504,7 +559,9 @@ def _eval_security(tmp_path: Path) -> int:
         [
             "security",
             "--repo-root",
-            str(REPO_ROOT),
+            str(_snapshot_repo(tmp_path)),
+            "--suite",
+            SNAPSHOT_SUITE,
             "--output",
             str(tmp_path / "security_eval.json"),
         ]

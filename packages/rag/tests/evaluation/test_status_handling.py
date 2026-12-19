@@ -17,7 +17,12 @@ def golden_count() -> int:
 
 def suite_with_statuses(tmp_path: Path, statuses: list[str]):  # noqa: ANN201
     shutil.copytree(REPO_ROOT / "evaluation", tmp_path / "evaluation")
-    path = tmp_path / "evaluation/datasets/v4/golden_public.jsonl"
+    # The golden dataset path of the live suite (v4, v5, ...) — never hardcoded.
+    manifest = json.loads((tmp_path / SUITE).read_text())
+    golden_ref = next(
+        d["path"] for d in manifest["datasets"] if d["type"] == "golden_answerable"
+    )
+    path = tmp_path / golden_ref
     rows = [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
     for row, status in zip(rows, statuses, strict=False):
         row["status"] = status

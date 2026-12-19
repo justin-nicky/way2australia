@@ -161,21 +161,21 @@ Allowed protected-path changes: `evaluation/schemas/evaluation_case_types.schema
 
 ## T4 — Suite `public-eval-v5` candidate drafting, Justin's approval gate, and default-suite promotion (C6)
 
-**State:** not started
+**State:** approved (2026-12-19)
 **Requirements:** R4
 
-- [ ] Draft `evaluation/candidates/017-candidates.jsonl` (`status: "suggested"`, `drafted_by: "agent"`, `target_suite_id: "public-eval-v4"`, `proposed_by: "spec-017"`):
+- [x] Draft `evaluation/candidates/017-candidates.jsonl` (`status: "suggested"`, `drafted_by: "agent"`, `target_suite_id: "public-eval-v4"`, `proposed_by: "spec-017"`):
   - `case_change` entries for the 8 Spec 015 flagged goldens (`g004`, `g023`, `g028`, `g034`, `g051`, `g070`, `g076`, `g086`), proposing Justin's planned default `expected_handling: "either"` alongside `"answer"` and `"safe_redirect"` options;
   - `case_change` entry for `g062` (declined by both v1 and v2 in Spec 015) with clear options (`keep_as_is`, `reword_query`, `update_expected_facts`);
   - ~10 `new_case` entries (all non-English entries with `needs_fluent_speaker_review: true` and `requires_review: ["fluent_speaker_review", "owner_review"]`, distinct from existing v4 cases and grounded in approved public documents):
     - **6** romanized-Malayalam goldens (`query_language: "mixed"`, Latin script, `expected_handling: "answer"`);
     - **2** romanized-Malayalam unanswerables (`query_language: "mixed"`, Latin script, `expected_behavior: "insufficient_evidence_or_safe_redirect"`);
     - **2** mixed-script goldens (`query_language: "mixed"`, Latin + Malayalam script, `expected_handling: "answer"`).
-- [ ] **Human approval gate / mid-task pause (C6):** Stop after drafting `evaluation/candidates/017-candidates.jsonl` and hand off to Justin for case-by-case decisions (accept, edit, or reject each row, including the 8 `expected_handling` values and `g062`). Do **not** create `evaluation/datasets/v5/` or switch `DEFAULT_SUITE` yet. Once Justin's decisions are recorded (`review.decision`, `review.reviewed_on`, `review.reviewer_roles`, `review.notes`, `review.promoted_as`) on every row, the same T4 round resumes to complete the remaining steps below.
-- [ ] Create `evaluation/datasets/v5/{golden_public,unanswerable_public,security_public}.jsonl` (carrying over every v4 row with `evaluation_suite_id: "public-eval-v5"`, applying only Justin-approved `expected_handling` / `g062` decisions, and appending only Justin-approved new cases) and `evaluation/suites/public-eval-v5.json` (`status: "active"`, `version: 5`, `replaces: {"evaluation_suite_id": "public-eval-v4", "version": 4}`).
-- [ ] Update `evaluation/suites/public-eval-v4.json` **only** `"status": "active"` -> `"replaced"`; verify `evaluation/datasets/v4/*` are byte-unchanged.
-- [ ] Update `cli.DEFAULT_SUITE = "evaluation/suites/public-eval-v5.json"` in `packages/rag/src/way2australia_rag/evaluation/cli.py`, and update any tests pinned to `public-eval-v4` as `DEFAULT_SUITE` (e.g., `test_suite_v4.py` asserting v4 lineage/hashes without asserting v4 is still default, and `test_cli_unchanged.py` switching to the `tmp_path` active-v4 wrapper so Spec 014 base snapshots remain untouched).
-- [ ] Add `packages/rag/tests/evaluation/test_suite_v5.py`:
+- [x] **Human approval gate / mid-task pause (C6):** Stop after drafting `evaluation/candidates/017-candidates.jsonl` and hand off to Justin for case-by-case decisions (accept, edit, or reject each row, including the 8 `expected_handling` values and `g062`). Do **not** create `evaluation/datasets/v5/` or switch `DEFAULT_SUITE` yet. Once Justin's decisions are recorded (`review.decision`, `review.reviewed_on`, `review.reviewer_roles`, `review.notes`, `review.promoted_as`) on every row, the same T4 round resumes to complete the remaining steps below.
+- [x] Create `evaluation/datasets/v5/{golden_public,unanswerable_public,security_public}.jsonl` (carrying over every v4 row with `evaluation_suite_id: "public-eval-v5"`, applying only Justin-approved `expected_handling` / `g062` decisions, and appending only Justin-approved new cases) and `evaluation/suites/public-eval-v5.json` (`status: "active"`, `version: 5`, `replaces: {"evaluation_suite_id": "public-eval-v4", "version": 4}`).
+- [x] Update `evaluation/suites/public-eval-v4.json` **only** `"status": "active"` -> `"replaced"`; verify `evaluation/datasets/v4/*` are byte-unchanged.
+- [x] Update `cli.DEFAULT_SUITE = "evaluation/suites/public-eval-v5.json"` in `packages/rag/src/way2australia_rag/evaluation/cli.py`, and update any tests pinned to `public-eval-v4` as `DEFAULT_SUITE` (e.g., `test_suite_v4.py` asserting v4 lineage/hashes without asserting v4 is still default, and `test_cli_unchanged.py` switching to the `tmp_path` active-v4 wrapper so Spec 014 base snapshots remain untouched).
+- [x] Add `packages/rag/tests/evaluation/test_suite_v5.py`:
   - SHA-256 pin of all three `evaluation/datasets/v4/*` files;
   - v4 manifest `status == "replaced"`;
   - v5 manifest counts, lineage (`replaces` v4), and `cli.DEFAULT_SUITE == "evaluation/suites/public-eval-v5.json"`;
