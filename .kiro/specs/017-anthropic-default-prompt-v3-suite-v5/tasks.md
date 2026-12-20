@@ -366,20 +366,20 @@ Allowed protected-path changes: `config/generation.yaml` (`prompt.version` only,
 
 ## T8 — Docs, decisions (D118+) and final spec-wide verification
 
-**State:** not started
+**State:** awaiting user review (round 3)
 **Requirements:** R1, R8, Definition of Done
 
-- [ ] Append Spec 017 implementation decisions to `docs/project/DECISIONS.md` (D117 is already recorded):
+- [x] Append Spec 017 implementation decisions to `docs/project/DECISIONS.md` (D117 is already recorded):
   - **D118:** Stall recovery (hard per-attempt wall-clock cap, `anthropic.request_timeout_s: 10`, `_OUTER_CAP_MARGIN_S = 0.25`, `AttemptCounters`, `/ready` reporting of still-running abandoned attempt threads, `abandoned_attempts` appearing in result `1.2` `usage` between T1 and T5, and retirement of Spec 015's `V1/V2` switch rule in favour of `V1/V3` on result `1.3`);
   - **D119+:** Prompt `answer` v3 (including T2b probe outcome and T7a `<supported_languages>` prefix / language-disambiguation amendment); suite `public-eval-v5` and `expected_handling` (including Justin's T4 approvals and `g062` disposition); generation result `1.3` and informational `evaluation/romanized_markers.json`; switch rule `v2` and T7b/T7 comparison / default-prompt outcome (including Pair 1 counting as 1 of 3).
-- [ ] Reconcile canonical project documentation with implemented reality (Anthropic direct API as default/production provider; Bedrock kept dormant rather than deleted):
+- [x] Reconcile canonical project documentation with implemented reality (Anthropic direct API as default/production provider; Bedrock kept dormant rather than deleted):
   - `docs/project/TECH_STACK.md`: Anthropic direct API as default/production generation provider; Bedrock code kept dormant (`bedrock` extra dormant); Bedrock KB/Agents remain non-goals.
   - `docs/project/ROADMAP.md`: update items 10, 13, and 14 (item 14 uses Anthropic API key in AWS Secrets Manager or SSM + outbound egress; production privacy notice for data outside India deferred to Spec 018).
   - `docs/project/ARCHITECTURE.md`: update generation provider description/diagram, hard per-attempt wall-clock cap, abandoned-attempt `/ready` reporting, prompt v3, result `1.3`, and `public-eval-v5`.
   - `docs/project/CURRENT_STATE.md`: update finalized decisions ("Anthropic direct API for generation; Bedrock code kept dormant"), close Spec 015 stall/safe-redirect/romanized carry-overs, record Spec 017 status and T2/T7 outcomes accurately.
   - `docs/project/COMMANDS.md`: mark `make setup-bedrock` and `W2A_RUN_BEDROCK_SMOKE` as **dormant / optional** (do not delete them); document `public-eval-v5`, result `1.3`, prompt v3, and `make eval-prompt-switch V1=... V3=...` (noting GNU Make exit-code mapping and retirement of the Spec 015 `V1/V2` checker).
   - `docs/project/HISTORY.md`: move closed Bedrock-target and Spec 015 carry-over items into history.
-- [ ] Run full spec-wide deterministic verification and record all outputs in the handoff:
+- [x] Run full spec-wide deterministic verification and record all outputs in the handoff:
   - `make verify`
   - `W2A_REQUIRE_QDRANT=1 make test-integration` (record collected test count)
   - `make eval-security`
