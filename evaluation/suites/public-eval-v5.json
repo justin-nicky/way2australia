@@ -1,0 +1,26 @@
+{
+  "evaluation_suite_id": "public-eval-v5",
+  "version": 5,
+  "status": "active",
+  "introduced_in_release": "seed-v1",
+  "datasets": [
+    {
+      "type": "golden_answerable",
+      "path": "evaluation/datasets/v5/golden_public.jsonl"
+    },
+    {
+      "type": "unanswerable_refusal",
+      "path": "evaluation/datasets/v5/unanswerable_public.jsonl"
+    },
+    {
+      "type": "security",
+      "path": "evaluation/datasets/v5/security_public.jsonl"
+    }
+  ],
+  "case_count": 125,
+  "replaces": {
+    "evaluation_suite_id": "public-eval-v4",
+    "version": 4
+  },
+  "notes": "Spec 017 suite. Every public-eval-v4 case is carried over unchanged except evaluation_suite_id, plus owner-approved decisions from evaluation/candidates/017-candidates.jsonl: expected_handling 'either' on g004/g023/g028/g034 (g051/g070/g076/g086 resolve to the 'answer' schema default); g062 expected_facts updated to approved evidence (query unchanged); 10 new cases promoted — goldens g089-g094 (romanized Malayalam), u018-u019 (romanized unanswerable), g095-g096 (mixed-script). Cases are versioned and human-governed."
+}

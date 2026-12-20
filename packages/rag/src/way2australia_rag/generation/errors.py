@@ -22,11 +22,24 @@ class UnavailableReason(StrEnum):
 
 
 class GeneratorUnavailableError(Exception):
-    """The generator could not answer in time or at all: serve evidence only."""
+    """The generator could not answer in time or at all: serve evidence only.
 
-    def __init__(self, reason: UnavailableReason, message: str | None = None) -> None:
+    Spec 017 R2: `attempts` and `abandoned_attempts` carry the exact counts so
+    an outage row records them even when no billed response succeeded.
+    """
+
+    def __init__(
+        self,
+        reason: UnavailableReason,
+        message: str | None = None,
+        *,
+        attempts: int = 0,
+        abandoned_attempts: int = 0,
+    ) -> None:
         super().__init__(message or f"generator unavailable ({reason.value})")
         self.reason = reason
+        self.attempts = attempts
+        self.abandoned_attempts = abandoned_attempts
 
 
 class GeneratorConfigurationError(Exception):

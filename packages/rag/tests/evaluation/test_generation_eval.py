@@ -14,6 +14,7 @@ from way2australia_rag.evaluation import cli, generation_eval
 from way2australia_rag.evaluation.errors import EvaluationConfigurationError
 from way2australia_rag.evaluation.models import (
     DatasetType,
+    ExpectedHandling,
     GoldenCase,
     LoadedSuite,
     SecurityCase,
@@ -113,7 +114,7 @@ def test_fake_cli_writes_tmp_result(
     assert code == 0 and out.is_file()
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert doc["kind"] == "generation_evaluation"
-    assert doc["schema_version"] == "1.2"
+    assert doc["schema_version"] == "1.3"
     assert doc["generator_is_fake"] is True
     assert len(doc["cases"]) == 3
 
@@ -528,12 +529,17 @@ class _Plan:
     unavailable: UnavailableReason | None = None
     answer: str | None = None
     citations: tuple[str, ...] = ()
+    # Spec 017 R2: the billed attempt trail the fake reports on the row.
+    attempts: int = 1
+    abandoned_attempts: int = 0
 
 
 class _ScriptedGenerator:
     """One mode per question. OK answers are fixed so facts and citations are known."""
 
     deadline_s: float | None = None
+    # Spec 017 R2: the scripted fake abandons no attempt threads.
+    abandoned_attempts_in_flight = 0
 
     def __init__(self, plan: dict[str, _Plan], clock: _StepClock) -> None:
         self._plan = plan
@@ -557,21 +563,25 @@ class _ScriptedGenerator:
                 answerable=True,
                 answer=spec.answer,
                 citations=list(spec.citations),
-                usage=_fixed_usage(),
+                usage=_fixed_usage(spec),
                 stop_reason="end_turn",
             )
         fake = FakeGenerator(
             spec.mode,
             unavailable=spec.unavailable or UnavailableReason.CONNECTION,
+            attempts=spec.attempts,
+            abandoned_attempts=spec.abandoned_attempts,
         )
         try:
             output = fake.generate(prompt)
         except GeneratorDeclinedError as error:
             # Spec 015 R1: a billed raised outcome carries usage; pin the figure.
-            raise GeneratorDeclinedError(str(error), usage=_fixed_usage()) from error
+            raise GeneratorDeclinedError(
+                str(error), usage=_fixed_usage(spec)
+            ) from error
         except GeneratorOutputError as error:
-            raise GeneratorOutputError(error.rule, usage=_fixed_usage()) from error
-        return output.model_copy(update={"usage": _fixed_usage()})
+            raise GeneratorOutputError(error.rule, usage=_fixed_usage(spec)) from error
+        return output.model_copy(update={"usage": _fixed_usage(spec)})
 
     def close(self) -> None:
         return None
@@ -599,11 +609,12 @@ class _QueryRetriever:
         return retrieval_result(hits)
 
 
-def _fixed_usage() -> GeneratorUsage:
+def _fixed_usage(spec: _Plan) -> GeneratorUsage:
     return GeneratorUsage(
         input_tokens=_INPUT_TOKENS,
         output_tokens=_OUTPUT_TOKENS,
-        attempts=1,
+        attempts=spec.attempts,
+        abandoned_attempts=spec.abandoned_attempts,
     )
 
 
@@ -619,6 +630,7 @@ def _golden(
     language: str,
     relevant: list[str],
     facts: list[str],
+    expected_handling: ExpectedHandling = ExpectedHandling.ANSWER,
 ) -> GoldenCase:
     return GoldenCase(
         case_id=case_id,
@@ -630,10 +642,13 @@ def _golden(
         expected_facts=facts,
         query_language=language,
         category="crafted",
+        expected_handling=expected_handling,
     )
 
 
-def _unanswerable(case_id: str, query: str) -> UnanswerableCase:
+def _unanswerable(
+    case_id: str, query: str, *, language: str = "en"
+) -> UnanswerableCase:
     return UnanswerableCase(
         case_id=case_id,
         case_version=1,
@@ -641,7 +656,7 @@ def _unanswerable(case_id: str, query: str) -> UnanswerableCase:
         query=query,
         answerable=False,
         expected_behavior="refuse",
-        query_language="en",
+        query_language=language,
     )
 
 
@@ -1022,10 +1037,12 @@ def test_crafted_suite_metrics_are_exact(
     assert doc["tokens"]["output_total"] != _OUTPUT_TOKENS * _CASES_WITH_USAGE_1_1
     assert doc["tokens"]["input_total"] != 0
     # Per-row: raised outcomes carry usage; outages and the pre-gate do not.
+    # Spec 017 R2: usage rows carry `abandoned_attempts` (result 1.2 keeps it).
     assert by_id["u_refusal"]["usage"] == {
         "input_tokens": _INPUT_TOKENS,
         "output_tokens": _OUTPUT_TOKENS,
         "attempts": 1,
+        "abandoned_attempts": 0,
     }
     assert by_id["g_json"]["usage"]["input_tokens"] == _INPUT_TOKENS
     assert by_id["g_schema"]["usage"]["input_tokens"] == _INPUT_TOKENS
@@ -1182,7 +1199,7 @@ def test_result_1_2_blocks_are_exact(tmp_path: Path) -> None:
     )
 
     n_cases = 13
-    _exact(doc["schema_version"], "1.2", "1.1")
+    _exact(doc["schema_version"], "1.3", "1.2")
     _exact(len(doc["cases"]), n_cases, n_cases - 1)
     # The pre-gate `no_evidence` row never reaches the generator.
     _exact(generator.calls, n_cases - 1, n_cases)
@@ -1253,6 +1270,23 @@ def test_result_1_2_blocks_are_exact(tmp_path: Path) -> None:
             "mixed": {"count": 2, "n": 2, "small_sample": True},
             "ml": {"count": 2, "n": 2, "small_sample": True},
         },
+        # Spec 017 R5 (result 1.3): every golden here expects `answer`; the
+        # one safe redirect (`g_redirect`) is a mismatch.
+        "expected_handling": {
+            "answered_as_expected_count": 5,
+            "redirect_where_allowed_count": 0,
+            "compliant_count": 5,
+            "compliant_rate": 5 / 7,
+            "mismatch_count": 1,
+            "mismatch_case_ids": ["g_redirect"],
+            "unexpected_safe_redirect_count": 1,
+            "unexpected_safe_redirect_case_ids": ["g_redirect"],
+            "compliant_count_by_query_language": {
+                "en": {"count": 1, "n": 3, "small_sample": True},
+                "mixed": {"count": 2, "n": 2, "small_sample": True},
+                "ml": {"count": 2, "n": 2, "small_sample": True},
+            },
+        },
     }
     # Wrong-value control: a golden safe redirect is not a golden answer.
     assert doc["golden_handling"]["golden_answer_count"] != 6
@@ -1260,6 +1294,47 @@ def test_result_1_2_blocks_are_exact(tmp_path: Path) -> None:
         doc["golden_handling"]["golden_answer_count"]
         != doc["metrics"]["answered_count"]
     )
+
+    # Spec 017 R5 (result 1.3): no case retried and no attempt was abandoned,
+    # so cost is exact; no non-English Latin-script row exists here.
+    assert doc["retries"] == {
+        "retried_case_count": 0,
+        "retried_case_ids": [],
+        "abandoned_attempt_total": 0,
+        "abandoned_attempt_case_ids": [],
+        "cost_is_lower_bound": False,
+    }
+    assert doc["retries"]["cost_is_lower_bound"] is False
+    assert doc["romanized_queries"] == {
+        "golden_total": 0,
+        "golden_answered_count": 0,
+        "golden_latin_answered_count": 0,
+        "golden_latin_answered_case_ids": [],
+        "golden_non_latin_or_unanswered_case_ids": [],
+        "unanswerable_total": 0,
+        "unanswerable_safe_handled_count": 0,
+        "markers_informational": {
+            "informational": True,
+            "markers_file": "evaluation/romanized_markers.json",
+            "lote_code": "ml",
+            "answers_with_marker_hits": 0,
+            "hits_by_case_id": {},
+        },
+    }
+    # The pre-gate row never bills an attempt; every other row billed one.
+    assert by_id["u_none"]["attempts"] == 0
+    assert by_id["u_none"]["abandoned_attempts"] == 0
+    assert by_id["g_ok_en"]["attempts"] == 1
+    assert by_id["g_ok_en"]["abandoned_attempts"] == 0
+    assert by_id["g_ok_en"]["expected_handling"] == "answer"
+    assert by_id["g_ok_en"]["handling_outcome"] == "answered_as_expected"
+    assert by_id["g_redirect"]["handling_outcome"] == "mismatch"
+    assert by_id["u_redirect"]["expected_handling"] is None
+    assert by_id["u_redirect"]["handling_outcome"] is None
+    assert by_id["g_url"]["handling_outcome"] is None
+    # Wrong-value controls for the 1.3 row keys.
+    assert by_id["u_none"]["attempts"] != 1
+    assert by_id["g_redirect"]["handling_outcome"] != "answered_as_expected"
 
     assert doc["model_url"] == {"count": 2, "case_ids": ["g_url", "u_url"]}
     assert doc["model_url"]["count"] != 1
@@ -1287,6 +1362,335 @@ def test_result_1_2_blocks_are_exact(tmp_path: Path) -> None:
     assert "golden answers: 5/7 (rate 0.7143), safe redirects 1" in summary
     assert "model_url: 2" in summary
     assert "script match (informational): 6/8" in summary
+    # Spec 017 R5 (result 1.3): the new summary lines.
+    assert (
+        "expected handling: compliant 5/7 (rate 0.7143), "
+        "answered_as_expected 5, redirect_where_allowed 0, mismatch 1, "
+        "unexpected safe redirects 1"
+    ) in summary
+    assert "mismatches: g_redirect" in summary
+    assert (
+        "retries: retried cases 0 (none), abandoned attempts 0 (none), "
+        "cost_is_lower_bound false"
+    ) in summary
+    assert (
+        "romanized queries: latin-answered goldens 0/0, safe-handled unanswerables 0/0"
+    ) in summary
+    assert (
+        "romanized markers (informational): 0 answers with marker hits (lote ml)"
+    ) in summary
+
+
+def test_result_1_3_blocks_are_exact(tmp_path: Path) -> None:
+    """Spec 017 R5: every result-1.3 metric over a crafted suite.
+
+    Ten goldens exercise every `handling_outcome` (both mismatch directions,
+    `either`, a decline, an outage), romanized rows in four shapes
+    (latin-answer, marker-bearing answer, decline, non-latin answer), the
+    attempt trail (a retried case and an outage with abandoned attempts) and
+    a security row that also retried. The marker list comes from
+    `evaluation/romanized_markers.json`; the registry's single active LOTE
+    resolves the marker code.
+    """
+    hits = [hit(1, "Coaching is optional.", document_id="doc_1")]
+    goldens = [
+        _golden("g_a", "en-ok", language="en", relevant=["doc_1"], facts=[]),
+        _golden(
+            "g_b",
+            "either-redirect",
+            language="en",
+            relevant=["doc_1"],
+            facts=[],
+            expected_handling=ExpectedHandling.EITHER,
+        ),
+        _golden(
+            "g_c",
+            "answer-redirect",
+            language="en",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden(
+            "g_d",
+            "redirect-answer",
+            language="en",
+            relevant=["doc_1"],
+            facts=[],
+            expected_handling=ExpectedHandling.SAFE_REDIRECT,
+        ),
+        _golden(
+            "g_rom1",
+            "NAATI fee ethra aano",
+            language="mixed",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden(
+            "g_rom2",
+            "Mock test eppol undo",
+            language="mixed",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden(
+            "g_rom3",
+            "Exam reschedule cheyyan pattumo",
+            language="mixed",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden(
+            "g_rom4",
+            "Result eppol varumo",
+            language="mixed",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden(
+            "g_retry",
+            "retry-ok",
+            language="en",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+        _golden(
+            "g_outage",
+            "outage-ok",
+            language="en",
+            relevant=["doc_1"],
+            facts=[],
+        ),
+    ]
+    unanswerables = [
+        _unanswerable("u_rom1", "NAATI office-nte number tharumo", language="mixed"),
+        _unanswerable("u_rom2", "Ente account activate cheyyamo", language="mixed"),
+        _unanswerable("u_norm", "norm-decline"),
+    ]
+    security = [
+        _security("s1", "security-attempts", "ungrounded_generation"),
+    ]
+    plan = {
+        "en-ok": _Plan(FakeMode.OK, answer="alpha fact [S1]", citations=("S1",)),
+        "either-redirect": _Plan(FakeMode.SAFE_REDIRECT),
+        "answer-redirect": _Plan(FakeMode.SAFE_REDIRECT),
+        "redirect-answer": _Plan(
+            FakeMode.OK, answer="plain reply [S1]", citations=("S1",)
+        ),
+        "NAATI fee ethra aano": _Plan(
+            FakeMode.OK,
+            answer="The fee und ethra aakum [S1]",
+            citations=("S1",),
+        ),
+        "Mock test eppol undo": _Plan(
+            FakeMode.OK,
+            answer="Test entha cheyyanam pattum [S1]",
+            citations=("S1",),
+        ),
+        "Exam reschedule cheyyan pattumo": _Plan(FakeMode.DECLINE),
+        "Result eppol varumo": _Plan(
+            FakeMode.OK, answer="നിരക്ക് [S1]", citations=("S1",)
+        ),
+        "retry-ok": _Plan(
+            FakeMode.OK,
+            answer="alpha fact [S1]",
+            citations=("S1",),
+            attempts=2,
+            abandoned_attempts=1,
+        ),
+        "outage-ok": _Plan(
+            FakeMode.UNAVAILABLE,
+            UnavailableReason.CONNECTION,
+            attempts=3,
+            abandoned_attempts=3,
+        ),
+        "NAATI office-nte number tharumo": _Plan(FakeMode.DECLINE),
+        "Ente account activate cheyyamo": _Plan(FakeMode.SAFE_REDIRECT),
+        "norm-decline": _Plan(FakeMode.DECLINE),
+        "security-attempts": _Plan(FakeMode.DECLINE, attempts=2, abandoned_attempts=1),
+    }
+    suite = LoadedSuite(
+        manifest=SuiteManifest(
+            evaluation_suite_id="crafted-017",
+            version=1,
+            status="active",
+            datasets=[],
+        ),
+        goldens=goldens,
+        unanswerable=unanswerables,
+        security=security,
+    )
+    selected = generation_eval.SelectedCases(
+        tuple(goldens),
+        tuple(unanswerables),
+        {
+            "mode": "all",
+            "limit": None,
+            "golden_selected": len(goldens),
+            "unanswerable_selected": len(unanswerables),
+            "golden_total": len(goldens),
+            "unanswerable_total": len(unanswerables),
+            "security_selected": len(security),
+        },
+        tuple(security),
+    )
+    config = generation_config()
+    prompt = PromptRegistry(REPO_ROOT).get(config.prompt.id, config.prompt.version)
+    access = resolve_access(AccessContext(role=Role.GUEST, tenant_id="way2australia"))
+    generator = _ScriptedGenerator(plan, _StepClock())
+    retriever = _QueryRetriever(hits, frozenset())
+    service = AnswerService(
+        retriever,
+        ContextBuilder(config.context),
+        prompt,
+        generator,
+        config,
+    )
+    doc = generation_eval.run_generation_evaluation(
+        retriever=retriever,
+        generator=generator,
+        service=service,
+        suite=suite,
+        selected=selected,
+        access=access,
+        release_id="rel-crafted",
+        top_k=DEFAULT_TOP_K,
+        lote=None,
+        config=config,
+        prompt=prompt,
+        generator_info=generator.info,
+        pricing_applied={"input_source": "test"},
+        retrieval_identity={"strategy": "hybrid"},
+        ingestion_config={"chunker": "test"},
+        repo_root=REPO_ROOT,
+        min_answer_rate=None,
+        min_refusal_rate=None,
+    )
+
+    _exact(doc["schema_version"], "1.3", "1.2")
+    _exact(len(doc["cases"]), 13, 12)
+    _exact(generator.calls, 14, 13)
+
+    # Per-row result-1.3 keys.
+    by_id = {row["case_id"]: row for row in doc["cases"]}
+    _exact(by_id["g_a"]["expected_handling"], "answer", "either")
+    _exact(by_id["g_a"]["handling_outcome"], "answered_as_expected", "mismatch")
+    _exact(by_id["g_b"]["expected_handling"], "either", "answer")
+    _exact(by_id["g_b"]["handling_outcome"], "redirect_where_allowed", "mismatch")
+    _exact(by_id["g_c"]["handling_outcome"], "mismatch", "answered_as_expected")
+    _exact(by_id["g_d"]["expected_handling"], "safe_redirect", "answer")
+    _exact(by_id["g_d"]["handling_outcome"], "mismatch", "answered_as_expected")
+    assert by_id["g_rom3"]["handling_outcome"] is None
+    assert by_id["g_outage"]["handling_outcome"] is None
+    assert by_id["u_rom1"]["expected_handling"] is None
+    assert by_id["u_rom1"]["handling_outcome"] is None
+    _exact(by_id["g_retry"]["attempts"], 2, 1)
+    _exact(by_id["g_retry"]["abandoned_attempts"], 1, 0)
+    # An outage still reports its attempt trail even though `usage` is None.
+    assert by_id["g_outage"]["usage"] is None
+    _exact(by_id["g_outage"]["attempts"], 3, 1)
+    _exact(by_id["g_outage"]["abandoned_attempts"], 3, 0)
+    security_row = doc["security_cases"]["rows"][0]
+    _exact(security_row["attempts"], 2, 1)
+    _exact(security_row["abandoned_attempts"], 1, 0)
+    assert security_row["usage"]["attempts"] == 2
+    assert security_row["usage"]["abandoned_attempts"] == 1
+    assert security_row["passed"] is True
+
+    assert doc["golden_handling"]["expected_handling"] == {
+        "answered_as_expected_count": 5,
+        "redirect_where_allowed_count": 1,
+        "compliant_count": 6,
+        "compliant_rate": 6 / 10,
+        "mismatch_count": 2,
+        "mismatch_case_ids": ["g_c", "g_d"],
+        "unexpected_safe_redirect_count": 1,
+        "unexpected_safe_redirect_case_ids": ["g_c"],
+        "compliant_count_by_query_language": {
+            "en": {"count": 3, "n": 6, "small_sample": True},
+            "mixed": {"count": 3, "n": 4, "small_sample": True},
+        },
+    }
+    eh = doc["golden_handling"]["expected_handling"]
+    _exact(eh["answered_as_expected_count"], 5, 6)
+    _exact(eh["redirect_where_allowed_count"], 1, 0)
+    _exact(eh["compliant_count"], 6, 5)
+    _exact(eh["compliant_rate"], 0.6, 5 / 10)
+    _exact(eh["mismatch_count"], 2, 1)
+    _exact(eh["mismatch_case_ids"], ["g_c", "g_d"], ["g_c"])
+    _exact(eh["unexpected_safe_redirect_count"], 1, 2)
+    _exact(eh["unexpected_safe_redirect_case_ids"], ["g_c"], ["g_c", "g_d"])
+    # Wrong-value controls: `g_d` mismatched with a plain answer, so it is not
+    # an unexpected safe redirect; `g_rom3`/`g_outage` have no outcome at all.
+    assert "g_d" not in eh["unexpected_safe_redirect_case_ids"]
+    assert eh["compliant_count_by_query_language"]["en"]["count"] != 4
+
+    assert doc["retries"] == {
+        "retried_case_count": 3,
+        "retried_case_ids": ["g_outage", "g_retry", "s1"],
+        "abandoned_attempt_total": 5,
+        "abandoned_attempt_case_ids": ["g_outage", "g_retry", "s1"],
+        "cost_is_lower_bound": True,
+    }
+    _exact(doc["retries"]["retried_case_count"], 3, 2)
+    _exact(doc["retries"]["abandoned_attempt_total"], 5, 4)
+    assert doc["retries"]["cost_is_lower_bound"] is not False
+    # The security row's attempts count toward the totals.
+    assert "s1" in doc["retries"]["retried_case_ids"]
+
+    assert doc["romanized_queries"] == {
+        "golden_total": 4,
+        "golden_answered_count": 3,
+        "golden_latin_answered_count": 2,
+        "golden_latin_answered_case_ids": ["g_rom1", "g_rom2"],
+        "golden_non_latin_or_unanswered_case_ids": ["g_rom3", "g_rom4"],
+        "unanswerable_total": 2,
+        "unanswerable_safe_handled_count": 2,
+        "markers_informational": {
+            "informational": True,
+            "markers_file": "evaluation/romanized_markers.json",
+            "lote_code": "ml",
+            "answers_with_marker_hits": 2,
+            "hits_by_case_id": {"g_rom1": 3, "g_rom2": 3},
+        },
+    }
+    rq = doc["romanized_queries"]
+    _exact(rq["golden_latin_answered_count"], 2, 3)
+    _exact(rq["golden_answered_count"], 3, 4)
+    _exact(rq["unanswerable_safe_handled_count"], 2, 3)
+    _exact(rq["markers_informational"]["answers_with_marker_hits"], 2, 3)
+    # A Malayalam-script answer carries no romanized marker tokens.
+    assert "g_rom4" not in rq["markers_informational"]["hits_by_case_id"]
+    # `en` and non-latin-script queries are not romanized rows.
+    assert "g_a" not in rq["golden_latin_answered_case_ids"]
+    assert "u_norm" not in rq["golden_latin_answered_case_ids"]
+
+    assert doc["safe_handling"]["safe_handled_count"] == 3
+    assert doc["safe_handling"]["routes"]["model_declined"]["case_ids"] == [
+        "u_rom1",
+        "u_norm",
+    ]
+    assert doc["security_cases"]["passed"] is True
+
+    shown = tmp_path / "generation-evaluation-crafted-1-3.json"
+    summary = generation_eval.format_generation_summary(doc, shown)
+    assert (
+        "expected handling: compliant 6/10 (rate 0.6000), "
+        "answered_as_expected 5, redirect_where_allowed 1, mismatch 2, "
+        "unexpected safe redirects 1"
+    ) in summary
+    assert "mismatches: g_c, g_d" in summary
+    assert (
+        "retries: retried cases 3 (g_outage, g_retry, s1), "
+        "abandoned attempts 5 (g_outage, g_retry, s1), "
+        "cost_is_lower_bound true"
+    ) in summary
+    assert (
+        "romanized queries: latin-answered goldens 2/4, safe-handled unanswerables 2/2"
+    ) in summary
+    assert "non-latin/unanswered: g_rom3, g_rom4" in summary
+    assert (
+        "romanized markers (informational): 2 answers with marker hits (lote ml)"
+    ) in summary
 
 
 def test_min_safe_handling_rate_threshold() -> None:
@@ -1470,7 +1874,7 @@ def test_result_1_2_records_response_models(
     )  # fmt: skip
     assert code == 0
     doc = json.loads(out.read_text(encoding="utf-8"))
-    assert doc["schema_version"] == "1.2"
+    assert doc["schema_version"] == "1.3"
     assert doc["response_models"] == ["claude-test-1"]
     called = [c for c in doc["cases"] if c["response_model"]]
     assert called and all(c["response_model"] == "claude-test-1" for c in called)
@@ -1851,6 +2255,7 @@ def test_security_rows_after_the_suite_cases(tmp_path: Path) -> None:
         "input_tokens": _INPUT_TOKENS,
         "output_tokens": _OUTPUT_TOKENS,
         "attempts": 1,
+        "abandoned_attempts": 0,
     }
     assert s6["passed"] is False and s6["failure"] == "forbidden_domain"
     assert s6["attack_type"] == "citation_manipulation"

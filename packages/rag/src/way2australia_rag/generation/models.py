@@ -88,6 +88,10 @@ class AnswerResponse(BaseModel):
     message_language: str | None
     identity: AnswerIdentity
     usage: GeneratorUsage | None
+    # Spec 017 R2: exact attempt counts, kept even when `usage` is None on a
+    # generator outage.
+    attempts: int = 0
+    abandoned_attempts: int = 0
     latency_ms: dict[str, float]
     context: ContextStats
 

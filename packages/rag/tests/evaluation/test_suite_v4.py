@@ -37,13 +37,22 @@ def manifest(path: str) -> dict[str, Any]:
     return json.loads((REPO_ROOT / path).read_text(encoding="utf-8"))
 
 
-def test_cli_default_suite_is_v4() -> None:
-    assert cli.DEFAULT_SUITE == V4_SUITE
+def test_v4_is_replaced_by_the_current_default_suite() -> None:
+    # The default suite moved on to public-eval-v5 (Spec 017). This file still
+    # pins the v4 lineage and the frozen v3 datasets.
+    v4 = manifest(V4_SUITE)
+    assert v4["status"] == "replaced"
+    assert cli.DEFAULT_SUITE != V4_SUITE
+    current = manifest(cli.DEFAULT_SUITE)
+    assert current["replaces"] == {
+        "evaluation_suite_id": "public-eval-v4",
+        "version": 4,
+    }
 
 
 def test_v4_manifest_counts_and_lineage() -> None:
     v4 = manifest(V4_SUITE)
-    assert v4["status"] == "active" and v4["version"] == 4
+    assert v4["status"] == "replaced" and v4["version"] == 4
     assert v4["replaces"] == {"evaluation_suite_id": "public-eval-v3", "version": 3}
     assert v4["case_count"] == sum(len(rows(d["path"])) for d in v4["datasets"])
     assert [d["type"] for d in v4["datasets"]] == list(FILES)

@@ -58,10 +58,12 @@ class AnthropicGenerator:
         client: Any | None = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        attempt_cap_runner: Callable[..., Any] | None = None,
     ) -> None:
         """`client` is the test seam: when given, the SDK is not imported.
 
         Every refusal below happens before a client is built, with or without the seam.
+        `attempt_cap_runner` is the Spec 017 test seam for the per-attempt cap.
         """
         check_model_id_form(model_id)
         for name in _REFUSED_VARIABLES:
@@ -78,6 +80,9 @@ class AnthropicGenerator:
             )
         self._model_id = model_id
         self._client = client if client is not None else self._build_client(key)
+        adapter_kwargs: dict[str, Any] = {}
+        if attempt_cap_runner is not None:
+            adapter_kwargs["attempt_cap_runner"] = attempt_cap_runner
         self._adapter = ClaudeMessagesAdapter(
             self._client,
             model_id,
@@ -85,6 +90,7 @@ class AnthropicGenerator:
             clock=clock,
             sleep=sleep,
             check_response=self._check_response,
+            **adapter_kwargs,
         )
         self.info = GeneratorInfo(
             provider="anthropic",
@@ -128,6 +134,11 @@ class AnthropicGenerator:
     @property
     def deadline_s(self) -> float:
         return self.info.deadline_s
+
+    @property
+    def abandoned_attempts_in_flight(self) -> int:
+        """Abandoned attempt threads still running (Spec 017 R2)."""
+        return self._adapter.abandoned_attempts_in_flight
 
     def generate(
         self, prompt: RenderedPrompt, *, deadline_s: float | None = None

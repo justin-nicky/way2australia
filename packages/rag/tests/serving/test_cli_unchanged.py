@@ -28,6 +28,7 @@ carry an `inference_*` reason.
 import json
 import os
 import re
+import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,6 +51,44 @@ SNAPSHOT_ENV = "W2A_WRITE_CLI_SNAPSHOTS"
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "cli_unchanged"
 RETRIEVAL_NAME = "retrieval_eval.json"
 GENERATION_NAME = "generation_eval.json"
+# The snapshots were generated while `public-eval-v4` was the active suite. Spec
+# 017 made v5 the default and marked v4 `replaced`, and the eval CLIs refuse a
+# non-active suite, so the snapshot runs point `--repo-root` at a `tmp_path`
+# copy (`_snapshot_repo`) holding an `active` `public-eval-v4.json` over the
+# same frozen v4 datasets.
+SNAPSHOT_SUITE = "evaluation/suites/public-eval-v4.json"
+
+
+def _snapshot_repo(tmp_path: Path) -> Path:
+    """A temporary repo root whose `public-eval-v4` copy is still `active`.
+
+    Only what `inside()` and the suite loader need is copied (Spec 017 design):
+    `config/`, `knowledge/`, `evaluation/schemas/`, `evaluation/datasets/v4/`,
+    the security fixture corpus, and `evaluation/suites/public-eval-v4.json`
+    re-declared `active` over the frozen v4 datasets. The Spec 014 base
+    snapshots stay unedited and `require_active_suite` is not monkeypatched.
+    """
+    root = tmp_path / "snapshot-repo"
+    for name in (
+        "config",
+        "knowledge",
+        "evaluation/schemas",
+        "evaluation/datasets/v4",
+        "tests/fixtures/security",
+    ):
+        shutil.copytree(REPO_ROOT / name, root / name)
+    manifest = json.loads((REPO_ROOT / SNAPSHOT_SUITE).read_text(encoding="utf-8"))
+    manifest["status"] = "active"
+    suite = root / SNAPSHOT_SUITE
+    suite.parent.mkdir(parents=True, exist_ok=True)
+    suite.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    # Spec 017 T5 adds `evaluation/romanized_markers.json`; copy it when present
+    # so the snapshot repo keeps matching the real one.
+    markers = REPO_ROOT / "evaluation" / "romanized_markers.json"
+    if markers.is_file():
+        shutil.copy2(markers, root / "evaluation" / markers.name)
+    return root
+
 
 # Exact keys dropped at any depth, plus every key ending in `_ms`.
 _DROP_EXACT = frozenset({"created_at", "git_commit", "git_dirty"})
@@ -130,9 +169,9 @@ def _declared(description: str, path: str, **kwargs: Any) -> _Declared:
     return _Declared(description, re.compile(re.escape(path)), **kwargs)
 
 
-def _declared_row_key(key: str) -> _Declared:
+def _declared_row_key(key: str, *, version: str = "1.2") -> _Declared:
     return _Declared(
-        f"new row key {key!r} (result 1.2)",
+        f"new row key {key!r} (result {version})",
         re.compile(rf"\$\.cases\[\d+\]\.{re.escape(key)}"),
     )
 
@@ -150,11 +189,11 @@ _DECLARED_DIFFERENCES: dict[str, tuple[_Declared, ...]] = {
     ),
     GENERATION_NAME: (
         _declared(
-            "schema_version 1.1 -> 1.2 (R5)",
+            "schema_version 1.1 -> 1.3 (Spec 017 R5)",
             "$.schema_version",
             kind="changed",
             old="1.1",
-            new="1.2",
+            new="1.3",
         ),
         *(
             _declared(f"new block {name!r} (R5)", f"$.{name}")
@@ -215,6 +254,32 @@ _DECLARED_DIFFERENCES: dict[str, tuple[_Declared, ...]] = {
             old=0.137382,
             new=0.13999,
         ),
+        # Spec 017 R2 (T1): `GeneratorUsage.abandoned_attempts` is additive and
+        # already serialized in result 1.2 rows until T5 bumped the schema.
+        _Declared(
+            "new usage key 'abandoned_attempts' on suite/security rows "
+            "(Spec 017 R2, additive at 1.2)",
+            re.compile(
+                r"\$\.(?:cases|security_cases\.rows)\[\d+\]\.usage"
+                r"\.abandoned_attempts"
+            ),
+        ),
+        # Spec 017 R5 (T5, result 1.3): new suite-row keys and top-level
+        # blocks. `golden_handling.expected_handling` and the security-row
+        # `attempts`/`abandoned_attempts` keys sit inside blocks already
+        # declared as added (`$.golden_handling`, `$.security_cases`), so they
+        # never surface as their own diffs and need no declaration.
+        *(
+            _declared_row_key(key, version="1.3")
+            for key in (
+                "expected_handling",
+                "handling_outcome",
+                "attempts",
+                "abandoned_attempts",
+            )
+        ),
+        _declared("new block 'retries' (Spec 017 R5)", "$.retries"),
+        _declared("new block 'romanized_queries' (Spec 017 R5)", "$.romanized_queries"),
     ),
 }
 
@@ -280,12 +345,14 @@ def _check_document(
     return None
 
 
-def _retrieval_eval(output: Path) -> int:
+def _retrieval_eval(output: Path, repo_root: Path) -> int:
     return evaluation_cli.main(
         [
             "retrieval",
             "--repo-root",
-            str(REPO_ROOT),
+            str(repo_root),
+            "--suite",
+            SNAPSHOT_SUITE,
             "--strategy",
             "dense",
             "--no-rerank",
@@ -297,12 +364,14 @@ def _retrieval_eval(output: Path) -> int:
     )
 
 
-def _generation_eval(output: Path) -> int:
+def _generation_eval(output: Path, repo_root: Path) -> int:
     return evaluation_cli.main(
         [
             "generation",
             "--repo-root",
-            str(REPO_ROOT),
+            str(repo_root),
+            "--suite",
+            SNAPSHOT_SUITE,
             "--generator",
             "fake",
             "--allow-fake",
@@ -350,11 +419,23 @@ def _run_or_compare(
 
 
 def test_eval_retrieval_result_matches_the_base_snapshot(tmp_path: Path) -> None:
-    _run_or_compare("eval-retrieval", _retrieval_eval, RETRIEVAL_NAME, tmp_path)
+    repo = _snapshot_repo(tmp_path)
+    _run_or_compare(
+        "eval-retrieval",
+        lambda out: _retrieval_eval(out, repo),
+        RETRIEVAL_NAME,
+        tmp_path,
+    )
 
 
 def test_eval_generation_result_matches_the_base_snapshot(tmp_path: Path) -> None:
-    _run_or_compare("eval-generation", _generation_eval, GENERATION_NAME, tmp_path)
+    repo = _snapshot_repo(tmp_path)
+    _run_or_compare(
+        "eval-generation",
+        lambda out: _generation_eval(out, repo),
+        GENERATION_NAME,
+        tmp_path,
+    )
 
 
 def test_declared_differences_fail_both_ways() -> None:
@@ -372,7 +453,7 @@ def test_declared_differences_fail_both_ways() -> None:
             "cases_with_usage": 105,
         },
         "actual_cost_usd": 0.137382,
-        "cases": [{"case_id": "x", "status": "answered"}],
+        "cases": [{"case_id": "x", "status": "answered", "usage": {}}],
     }
     # A difference outside the list is undeclared.
     undeclared = _check_document(
@@ -384,17 +465,19 @@ def test_declared_differences_fail_both_ways() -> None:
     assert stale is not None and "did not occur" in stale
     # Exactly the declared differences pass.
     actual = {
-        "schema_version": "1.2",
+        "schema_version": "1.3",
         "safe_handling": {"unanswerable_count": 0},
-        "golden_handling": {},
+        "golden_handling": {"expected_handling": {}},
         "model_url": {},
         "script_match": {},
+        "retries": {},
+        "romanized_queries": {},
         "thresholds": {
             "min_answer_rate": None,
             "min_safe_handling_rate": None,
         },
         "case_selection": {"security_selected": 2},
-        "security_cases": {"rows": []},
+        "security_cases": {"rows": [{"attempts": 2, "abandoned_attempts": 1}]},
         "tokens": {
             "input_total": 67855,
             "output_total": 428,
@@ -410,6 +493,11 @@ def test_declared_differences_fail_both_ways() -> None:
                 "handling": "answer",
                 "query_script_mix": "latin",
                 "script_match": True,
+                "expected_handling": "answer",
+                "handling_outcome": "answered_as_expected",
+                "attempts": 2,
+                "abandoned_attempts": 1,
+                "usage": {"abandoned_attempts": 0},
             }
         ],
     }
@@ -481,11 +569,11 @@ def _ask(tmp_path: Path) -> int:
 
 
 def _eval_retrieval_run(tmp_path: Path) -> int:
-    return _retrieval_eval(tmp_path / RETRIEVAL_NAME)
+    return _retrieval_eval(tmp_path / RETRIEVAL_NAME, _snapshot_repo(tmp_path))
 
 
 def _eval_generation_run(tmp_path: Path) -> int:
-    return _generation_eval(tmp_path / GENERATION_NAME)
+    return _generation_eval(tmp_path / GENERATION_NAME, _snapshot_repo(tmp_path))
 
 
 def _eval_security(tmp_path: Path) -> int:
@@ -493,7 +581,9 @@ def _eval_security(tmp_path: Path) -> int:
         [
             "security",
             "--repo-root",
-            str(REPO_ROOT),
+            str(_snapshot_repo(tmp_path)),
+            "--suite",
+            SNAPSHOT_SUITE,
             "--output",
             str(tmp_path / "security_eval.json"),
         ]

@@ -115,6 +115,12 @@ def test_top_k_above_rerank_depth_is_accepted_when_reranking_is_off(
     root = tmp_path / "repo"
     (root / "config").mkdir(parents=True)
     shutil.copytree(REPO_ROOT / "config/prompts", root / "config/prompts")
+    # Spec 017 T7a: prompt answer v3 lists user_prefix.md, so the registry
+    # requires config/language_registry.json (fail-closed when absent).
+    shutil.copy(
+        REPO_ROOT / "config/language_registry.json",
+        root / "config/language_registry.json",
+    )
     retrieval = yaml.safe_load((REPO_ROOT / "config/retrieval.yaml").read_text())
     retrieval["rerank"]["enabled"] = False
     (root / "config/retrieval.yaml").write_text(yaml.safe_dump(retrieval))
@@ -225,12 +231,14 @@ def test_committed_file_has_the_anthropic_section() -> None:
     assert raw["bedrock"]["model_id"] is None
     config = load_generation_config(COMMITTED)
     assert config.anthropic.effort == "low"
+    # Spec 017 R2: the per-attempt wall-clock cap is 10 s; the rest is unchanged.
     assert (config.anthropic.max_tokens, config.anthropic.request_timeout_s) == (
         1024,
-        20,
+        10,
     )
     assert (config.anthropic.retries, config.anthropic.backoff_s) == (2, 1.0)
     assert config.anthropic.deadline_s == 30
+    assert config.bedrock.request_timeout_s == 20  # dormant Bedrock unchanged
 
 
 def test_old_schema_version_is_refused(tmp_path: Path) -> None:
@@ -257,7 +265,8 @@ def test_anthropic_section_value_rules(tmp_path: Path) -> None:
         with pytest.raises(GeneratorConfigurationError, match=f"anthropic.{field}"):
             _load(tmp_path, raw)
     raw = _raw()
-    raw["anthropic"]["deadline_s"] = 10
+    # Below request_timeout_s (10 since Spec 017) the deadline is refused.
+    raw["anthropic"]["deadline_s"] = 5
     with pytest.raises(GeneratorConfigurationError, match="anthropic"):
         _load(tmp_path, raw)
 

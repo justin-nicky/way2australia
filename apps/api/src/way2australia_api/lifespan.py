@@ -116,6 +116,13 @@ def _safe_message(error: Exception) -> str:
     return f"startup failed: {type(error).__name__}"
 
 
+def _generator_abandoned(generator: Generator | None) -> int:
+    """Abandoned attempt threads still running (Spec 017 R2; 0 when absent)."""
+    if generator is None:
+        return 0
+    return int(getattr(generator, "abandoned_attempts_in_flight", 0))
+
+
 def _close_generator(generator: Generator) -> None:
     try:
         generator.close()
@@ -292,7 +299,14 @@ def make_lifespan(
         app.state.top_k = phase_one.inputs.generation_config.retrieval.top_k
         pool = SlotPool(phase_one.inputs.serving_config.concurrency.max_in_flight)
         app.state.slots = pool
-        readiness.set_abandoned_provider(lambda: pool.abandoned_in_flight)
+        # Abandoned slots plus still-running abandoned attempt threads feed
+        # `abandoned_generation` in `/ready` (Spec 017 R2).
+        readiness.set_abandoned_provider(
+            lambda: (
+                pool.abandoned_in_flight
+                + _generator_abandoned(phase_one.inputs.generator)
+            )
+        )
         if settings.api_fake:
             logger.warning(FAKE_WARNING)
         loader = _Loader(phase_one.inputs, readiness, factory, fatal)

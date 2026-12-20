@@ -90,7 +90,10 @@ def post_answer(body: AnswerRequest, request: Request) -> JSONResponse:
             fake=state.settings.api_fake,
             query_chars=len(query),
             script_mix=script_mix(query),
-            abandoned_in_flight=pool.abandoned_in_flight,
+            # Abandoned slots plus still-running abandoned attempt threads
+            # (Spec 017 R2).
+            abandoned_in_flight=pool.abandoned_in_flight
+            + int(getattr(holder.generator, "abandoned_attempts_in_flight", 0)),
             stages=stages,
         )
         log_answer(record)

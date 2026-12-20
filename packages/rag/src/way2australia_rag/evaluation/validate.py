@@ -467,6 +467,12 @@ def _promotion_problems(
     for name in fields:
         if case.get(name) != proposed.get(name):
             yield problem(f"{field}.{name}", "differs from the promoted case")
+    if proposed.get("answerable") is not False and "expected_handling" in proposed:
+        # A missing field on the promoted case means the schema default.
+        if case.get("expected_handling", "answer") != proposed.get("expected_handling"):
+            yield problem(
+                f"{field}.expected_handling", "differs from the promoted case"
+            )
 
 
 def validate_evaluation(

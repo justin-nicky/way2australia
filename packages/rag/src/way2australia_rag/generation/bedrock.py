@@ -39,15 +39,20 @@ class BedrockGenerator:
         client: Any | None = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        attempt_cap_runner: Callable[..., Any] | None = None,
     ) -> None:
         """`client` is the test seam: when given, the SDK is not imported."""
         self._client = client if client is not None else self._build_client(config)
+        adapter_kwargs: dict[str, Any] = {}
+        if attempt_cap_runner is not None:
+            adapter_kwargs["attempt_cap_runner"] = attempt_cap_runner
         self._adapter = ClaudeMessagesAdapter(
             self._client,
             config.inference_profile or model_id,
             config,
             clock=clock,
             sleep=sleep,
+            **adapter_kwargs,
         )
         self.info = GeneratorInfo(
             provider="bedrock",
@@ -88,6 +93,11 @@ class BedrockGenerator:
     @property
     def deadline_s(self) -> float:
         return self.info.deadline_s
+
+    @property
+    def abandoned_attempts_in_flight(self) -> int:
+        """Abandoned attempt threads still running (Spec 017 R2)."""
+        return self._adapter.abandoned_attempts_in_flight
 
     def generate(
         self, prompt: RenderedPrompt, *, deadline_s: float | None = None

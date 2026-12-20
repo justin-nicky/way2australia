@@ -14,7 +14,12 @@ from way2australia_rag.generation.anthropic_api import AnthropicGenerator
 from way2australia_rag.generation.base import GeneratorOutput
 from way2australia_rag.generation.bedrock import BedrockGenerator
 from way2australia_rag.generation.config import AnthropicConfig
-from way2australia_rag.generation.deadline import AbandonedWork, run_with_cap
+from way2australia_rag.generation.deadline import (
+    AbandonedWork,
+    active_attempt_counters,
+    attempt_counters,
+    run_with_cap,
+)
 from way2australia_rag.generation.errors import (
     GeneratorUnavailableError,
     UnavailableReason,
@@ -178,7 +183,8 @@ def test_no_attempt_starts_after_the_per_call_deadline(
             generator.generate(rendered_prompt(), deadline_s=4.0)
         assert caught.value.reason == UnavailableReason.TIMEOUT
         assert len(client.requests) == 1
-        assert client.timeouts == [pytest.approx(4.0)]
+        # Spec 017 R2: the attempt loop ends 0.25 s ahead of the outer cap.
+        assert client.timeouts == [pytest.approx(3.75)]
         assert clock.sleeps == []
 
 
@@ -224,6 +230,32 @@ def test_run_with_cap_returns_or_reraises_when_the_work_finishes(
         with pytest.raises(RuntimeError, match="boom"):
             run_with_cap(fail, 1.0)
     assert "abandoned generation work" not in caplog.text
+
+
+def test_attempt_counters_scope_resets_and_no_scope_reads_none() -> None:
+    """Spec 017 R2: `attempt_counters()` is active only inside its scope."""
+    assert active_attempt_counters() is None
+    with attempt_counters() as counters:
+        assert active_attempt_counters() is counters
+        assert counters.snapshot() == (0, 0)
+    assert active_attempt_counters() is None
+
+
+def test_the_worker_records_into_the_callers_attempt_counters() -> None:
+    """Spec 017 R2: `run_with_cap` copies the context, so a capped worker's
+    nested recordings land in the caller's `AttemptCounters` — the mechanism
+    that keeps counts exact when an outer cap wins a scheduling race."""
+    with attempt_counters() as counters:
+
+        def work() -> None:
+            active = active_attempt_counters()
+            assert active is not None
+            assert active is counters
+            active.record_attempt()
+            active.record_abandoned()
+
+        assert run_with_cap(work, 1.0) is None
+    assert counters.snapshot() == (1, 1)
 
 
 def test_abandoned_work_logs_the_class_and_a_late_callback_runs_at_once(

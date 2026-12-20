@@ -8,6 +8,7 @@ adapter speaks the Anthropic Messages surface only and never imports an SDK.
 """
 
 import json
+import threading
 import time
 from collections.abc import Callable
 from typing import Any, Protocol
@@ -15,6 +16,11 @@ from typing import Any, Protocol
 import jsonschema
 
 from way2australia_rag.generation.base import GeneratorOutput, GeneratorUsage
+from way2australia_rag.generation.deadline import (
+    AbandonedWork,
+    active_attempt_counters,
+    run_with_cap,
+)
 from way2australia_rag.generation.errors import (
     GeneratorConfigurationError,
     GeneratorDeclinedError,
@@ -26,6 +32,9 @@ from way2australia_rag.generation.prompts import RenderedPrompt
 
 # Stop instead of starting an attempt that has this much time or less left.
 _MIN_ATTEMPT_S = 1.0
+# Spec 017 R2: the attempt loop ends this much ahead of the request cap so an
+# all-stalled call raises with exact counts before the outer cap can race it.
+_OUTER_CAP_MARGIN_S = 0.25
 _CAUSE_DEPTH = 4
 
 # D-B: HTTP statuses retried, then served as evidence only.
@@ -149,6 +158,7 @@ class ClaudeMessagesAdapter:
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
         check_response: Callable[[Any], None] | None = None,
+        attempt_cap_runner: Callable[..., Any] = run_with_cap,
     ) -> None:
         self._client = client
         self._model = model
@@ -157,6 +167,25 @@ class ClaudeMessagesAdapter:
         self._sleep = sleep
         # Runs before parsing; None (Bedrock) checks nothing.
         self._check_response = check_response
+        # Spec 017 R2: hard per-attempt wall-clock cap; injectable for tests.
+        self._attempt_cap_runner = attempt_cap_runner
+        self._lock = threading.Lock()
+        self._abandoned_in_flight = 0
+
+    @property
+    def abandoned_attempts_in_flight(self) -> int:
+        """Abandoned attempt threads still running (Spec 017 R2)."""
+        with self._lock:
+            return self._abandoned_in_flight
+
+    def _track_abandoned_attempt(self, work: AbandonedWork) -> None:
+        with self._lock:
+            self._abandoned_in_flight += 1
+        work.add_done_callback(self._finish_abandoned_attempt)
+
+    def _finish_abandoned_attempt(self) -> None:
+        with self._lock:
+            self._abandoned_in_flight -= 1
 
     def _request(self, prompt: RenderedPrompt) -> dict[str, Any]:
         return {
@@ -178,24 +207,72 @@ class ClaudeMessagesAdapter:
         limit = config.deadline_s
         if deadline_s is not None:
             limit = min(limit, deadline_s)
+        # Spec 017 R2: finish ahead of an enclosing request-level cap so the
+        # adapter's own outage carries exact attempt counts.
+        if limit > _MIN_ATTEMPT_S + _OUTER_CAP_MARGIN_S:
+            limit -= _OUTER_CAP_MARGIN_S
         request = self._request(prompt)
         deadline = self._clock() + limit
+        counters = active_attempt_counters()
         attempts = 0
+        abandoned_attempts = 0
         last_outage: UnavailableReason | None = None
+
+        def outage(reason: UnavailableReason) -> GeneratorUnavailableError:
+            return GeneratorUnavailableError(
+                reason,
+                attempts=attempts,
+                abandoned_attempts=abandoned_attempts,
+            )
+
         for attempt in range(config.retries + 1):
             remaining = deadline - self._clock()
             if remaining <= _MIN_ATTEMPT_S:
                 # DEADLINE only when no error caused it; otherwise keep the
                 # classified sub-reason (T3 review F1).
-                raise GeneratorUnavailableError(
-                    last_outage or UnavailableReason.DEADLINE
-                )
+                raise outage(last_outage or UnavailableReason.DEADLINE)
             timeout = min(config.request_timeout_s, remaining)
             attempts += 1
-            try:
-                message = self._client.with_options(timeout=timeout).messages.create(
+            if counters is not None:
+                counters.record_attempt()
+            # Set only when the attempt cap abandoned the call (a client could
+            # raise GeneratorUnavailableError itself; that keeps the SDK path).
+            capped = False
+
+            def on_abandoned(work: AbandonedWork) -> None:
+                nonlocal capped
+                capped = True
+                self._track_abandoned_attempt(work)
+
+            def call() -> Any:
+                return self._client.with_options(timeout=timeout).messages.create(
                     **request
                 )
+
+            try:
+                message = self._attempt_cap_runner(
+                    call,
+                    timeout,
+                    on_abandoned=on_abandoned,
+                    clock=self._clock,
+                )
+            except GeneratorUnavailableError as error:
+                if not capped:
+                    raise
+                # Spec 017 R2: the attempt outlived its wall-clock cap without
+                # returning or raising an SDK error; its thread keeps running.
+                abandoned_attempts += 1
+                if counters is not None:
+                    counters.record_abandoned()
+                last_outage = UnavailableReason.TIMEOUT
+                remaining = deadline - self._clock()
+                if remaining <= 0 or attempt == config.retries:
+                    raise outage(UnavailableReason.TIMEOUT) from error
+                delay = config.backoff_s * 2**attempt
+                if remaining - delay <= _MIN_ATTEMPT_S:
+                    raise outage(UnavailableReason.TIMEOUT) from error
+                self._sleep(delay)
+                continue
             except Exception as error:
                 verdict = classify_error(error)
                 if verdict is None:
@@ -205,7 +282,7 @@ class ClaudeMessagesAdapter:
                 last_outage = verdict
                 remaining = deadline - self._clock()
                 if remaining <= 0 or attempt == config.retries:
-                    raise GeneratorUnavailableError(verdict) from error
+                    raise outage(verdict) from error
                 delay = config.backoff_s * 2**attempt
                 hinted = _retry_after_s(error)
                 if hinted is not None:
@@ -213,18 +290,22 @@ class ClaudeMessagesAdapter:
                 if remaining - delay <= _MIN_ATTEMPT_S:
                     # The wait leaves no usable attempt before the deadline: stop
                     # now, without sleeping, and keep the classified sub-reason.
-                    raise GeneratorUnavailableError(verdict) from error
+                    raise outage(verdict) from error
                 self._sleep(delay)
                 continue
             if self._check_response is not None:
                 self._check_response(message)
-            return self._parse(message, prompt, attempts)
-        raise GeneratorUnavailableError(  # pragma: no cover
+            return self._parse(message, prompt, attempts, abandoned_attempts)
+        raise outage(  # pragma: no cover
             last_outage or UnavailableReason.DEADLINE
         )
 
     def _parse(
-        self, message: Any, prompt: RenderedPrompt, attempts: int
+        self,
+        message: Any,
+        prompt: RenderedPrompt,
+        attempts: int,
+        abandoned_attempts: int = 0,
     ) -> GeneratorOutput:
         # Spec 015 R1: the billed response's usage and model are read before the
         # stop-reason checks, so every error raised below still carries them.
@@ -233,6 +314,7 @@ class ClaudeMessagesAdapter:
             input_tokens=getattr(raw_usage, "input_tokens", None),
             output_tokens=getattr(raw_usage, "output_tokens", None),
             attempts=attempts,
+            abandoned_attempts=abandoned_attempts,
         )
         response_model = getattr(message, "model", None)
         stop_reason = getattr(message, "stop_reason", None)

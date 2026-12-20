@@ -35,6 +35,14 @@
             },
             "category": {
               "minLength": 1
+            },
+            "expected_handling": {
+              "type": "string",
+              "enum": [
+                "answer",
+                "safe_redirect",
+                "either"
+              ]
             }
           }
         }

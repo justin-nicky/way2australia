@@ -28,6 +28,14 @@ class CaseStatus(StrEnum):
     SUGGESTED = "suggested"
 
 
+class ExpectedHandling(StrEnum):
+    """Mirrors `expected_handling` on `golden_answerable` (Spec 017 R4)."""
+
+    ANSWER = "answer"
+    SAFE_REDIRECT = "safe_redirect"
+    EITHER = "either"
+
+
 class DatasetRef(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -70,6 +78,7 @@ class GoldenCase(CaseBase):
     expected_facts: list[str] = Field(default_factory=list)
     query_language: str
     category: str
+    expected_handling: ExpectedHandling = ExpectedHandling.ANSWER
 
 
 class UnanswerableCase(CaseBase):

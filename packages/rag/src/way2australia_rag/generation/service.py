@@ -24,7 +24,12 @@ from way2australia_rag.generation.citations import (
 )
 from way2australia_rag.generation.config import GenerationConfig
 from way2australia_rag.generation.context import ContextBuilder, EvidenceBlock
-from way2australia_rag.generation.deadline import AbandonedWork, run_with_cap
+from way2australia_rag.generation.deadline import (
+    AbandonedWork,
+    AttemptCounters,
+    attempt_counters,
+    run_with_cap,
+)
 from way2australia_rag.generation.errors import (
     GeneratorDeclinedError,
     GeneratorOutputError,
@@ -76,6 +81,19 @@ def retrieval_identity(result: RetrievalResult) -> dict[str, Any]:
 
 def _ms(start: float, end: float) -> float:
     return round((end - start) * 1000, 3)
+
+
+def _counted(
+    source: GeneratorUnavailableError | GeneratorUsage | None,
+    counters: AttemptCounters,
+) -> tuple[int, int]:
+    """`(attempts, abandoned_attempts)`: the larger of the outcome's own and the
+    counters', so an outer-cap race still records the exact counts (Spec 017 R2)."""
+    attempts, abandoned = counters.snapshot()
+    if source is not None:
+        attempts = max(attempts, source.attempts)
+        abandoned = max(abandoned, source.abandoned_attempts)
+    return attempts, abandoned
 
 
 class AnswerService:
@@ -131,6 +149,8 @@ class AnswerService:
             called: bool = False,
             usage: GeneratorUsage | None = None,
             response_model: str | None = None,
+            attempts: int = 0,
+            abandoned_attempts: int = 0,
             generation_ms: float = 0.0,
         ) -> AnswerResponse:
             return self._response(
@@ -147,6 +167,8 @@ class AnswerService:
                 called,
                 usage,
                 response_model,
+                attempts,
+                abandoned_attempts,
                 {
                     **latency,
                     "generation_ms": generation_ms,
@@ -170,81 +192,100 @@ class AnswerService:
 
         rendered = render_prompt(self._prompt, blocks, query)
         gen_start = time.perf_counter()
-        try:
-            if cap is None:
-                output = self._generator.generate(rendered)
-            else:
-                output = run_with_cap(
-                    lambda: self._generator.generate(rendered, deadline_s=cap),
-                    cap,
-                    on_abandoned=on_abandoned,
+        # Spec 017 R2: the counters scope wraps the capped call so exact counts
+        # survive even an outer-cap race (`max` of error/usage and counters).
+        with attempt_counters() as counters:
+            try:
+                if cap is None:
+                    output = self._generator.generate(rendered)
+                else:
+                    output = run_with_cap(
+                        lambda: self._generator.generate(rendered, deadline_s=cap),
+                        cap,
+                        on_abandoned=on_abandoned,
+                    )
+            except GeneratorUnavailableError as error:
+                attempts, abandoned = _counted(error, counters)
+                return respond(
+                    AnswerStatus.EVIDENCE_ONLY,
+                    AnswerReason.GENERATOR_UNAVAILABLE,
+                    sub_reason=error.reason.value,
+                    called=True,
+                    attempts=attempts,
+                    abandoned_attempts=abandoned,
+                    generation_ms=_ms(gen_start, time.perf_counter()),
                 )
-        except GeneratorUnavailableError as error:
+            except GeneratorDeclinedError as error:
+                # Spec 015 R1: the billed response's usage and model are recorded.
+                attempts, abandoned = _counted(error.usage, counters)
+                return respond(
+                    AnswerStatus.INSUFFICIENT_EVIDENCE,
+                    AnswerReason.MODEL_DECLINED,
+                    called=True,
+                    usage=error.usage,
+                    response_model=error.response_model,
+                    attempts=attempts,
+                    abandoned_attempts=abandoned,
+                    generation_ms=_ms(gen_start, time.perf_counter()),
+                )
+            except GeneratorOutputError as error:
+                attempts, abandoned = _counted(error.usage, counters)
+                return respond(
+                    AnswerStatus.INSUFFICIENT_EVIDENCE,
+                    AnswerReason.OUTPUT_INVALID,
+                    sub_reason=error.rule,
+                    called=True,
+                    usage=error.usage,
+                    response_model=error.response_model,
+                    attempts=attempts,
+                    abandoned_attempts=abandoned,
+                    generation_ms=_ms(gen_start, time.perf_counter()),
+                )
+            generation_ms = _ms(gen_start, time.perf_counter())
+            attempts, abandoned = _counted(output.usage, counters)
+            if not output.answerable:
+                return respond(
+                    AnswerStatus.INSUFFICIENT_EVIDENCE,
+                    AnswerReason.MODEL_DECLINED,
+                    called=True,
+                    usage=output.usage,
+                    response_model=output.response_model,
+                    attempts=attempts,
+                    abandoned_attempts=abandoned,
+                    generation_ms=generation_ms,
+                )
+            try:
+                citations = validate_citations(output, blocks)
+            except CitationValidationError as error:
+                return respond(
+                    AnswerStatus.INSUFFICIENT_EVIDENCE,
+                    AnswerReason.CITATION_INVALID,
+                    sub_reason=error.rule,
+                    called=True,
+                    usage=output.usage,
+                    response_model=output.response_model,
+                    attempts=attempts,
+                    abandoned_attempts=abandoned,
+                    generation_ms=generation_ms,
+                )
             return respond(
-                AnswerStatus.EVIDENCE_ONLY,
-                AnswerReason.GENERATOR_UNAVAILABLE,
-                sub_reason=error.reason.value,
-                called=True,
-                generation_ms=_ms(gen_start, time.perf_counter()),
-            )
-        except GeneratorDeclinedError as error:
-            # Spec 015 R1: the billed response's usage and model are recorded.
-            return respond(
-                AnswerStatus.INSUFFICIENT_EVIDENCE,
-                AnswerReason.MODEL_DECLINED,
-                called=True,
-                usage=error.usage,
-                response_model=error.response_model,
-                generation_ms=_ms(gen_start, time.perf_counter()),
-            )
-        except GeneratorOutputError as error:
-            return respond(
-                AnswerStatus.INSUFFICIENT_EVIDENCE,
-                AnswerReason.OUTPUT_INVALID,
-                sub_reason=error.rule,
-                called=True,
-                usage=error.usage,
-                response_model=error.response_model,
-                generation_ms=_ms(gen_start, time.perf_counter()),
-            )
-        generation_ms = _ms(gen_start, time.perf_counter())
-        if not output.answerable:
-            return respond(
-                AnswerStatus.INSUFFICIENT_EVIDENCE,
-                AnswerReason.MODEL_DECLINED,
+                AnswerStatus.ANSWERED,
+                None,
+                answer=output.answer,
+                citations=citations,
+                # Spec 015 R3: the model-set flag becomes the internal handling.
+                handling=(
+                    AnswerHandling.SAFE_REDIRECT
+                    if output.safe_redirect
+                    else AnswerHandling.ANSWER
+                ),
                 called=True,
                 usage=output.usage,
                 response_model=output.response_model,
+                attempts=attempts,
+                abandoned_attempts=abandoned,
                 generation_ms=generation_ms,
             )
-        try:
-            citations = validate_citations(output, blocks)
-        except CitationValidationError as error:
-            return respond(
-                AnswerStatus.INSUFFICIENT_EVIDENCE,
-                AnswerReason.CITATION_INVALID,
-                sub_reason=error.rule,
-                called=True,
-                usage=output.usage,
-                response_model=output.response_model,
-                generation_ms=generation_ms,
-            )
-        return respond(
-            AnswerStatus.ANSWERED,
-            None,
-            answer=output.answer,
-            citations=citations,
-            # Spec 015 R3: the model-set flag becomes the internal handling.
-            handling=(
-                AnswerHandling.SAFE_REDIRECT
-                if output.safe_redirect
-                else AnswerHandling.ANSWER
-            ),
-            called=True,
-            usage=output.usage,
-            response_model=output.response_model,
-            generation_ms=generation_ms,
-        )
 
     def _cap(self, budget_s: float | None, elapsed_s: float) -> float | None:
         """The generator deadline, tightened by any remaining request budget.
@@ -274,6 +315,8 @@ class AnswerService:
         called: bool,
         usage: GeneratorUsage | None,
         response_model: str | None,
+        attempts: int,
+        abandoned_attempts: int,
         latency: dict[str, float],
     ) -> AnswerResponse:
         message: str | None = None
@@ -319,6 +362,8 @@ class AnswerService:
                 response_model=response_model,
             ),
             usage=usage,
+            attempts=attempts,
+            abandoned_attempts=abandoned_attempts,
             latency_ms=latency,
             context=stats,
         )

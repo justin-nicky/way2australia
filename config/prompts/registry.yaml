@@ -14,3 +14,11 @@ versions:
       - answer/v2/messages.yaml
       - answer/v2/output_schema.json
       - answer/v2/system.md
+  - prompt_id: answer
+    prompt_version: 3
+    sha256: 2aa2aff5f0ac281725c8aecec0afe520debbacec3da7960aef8dec1f06b87a40
+    files:
+      - answer/v3/messages.yaml
+      - answer/v3/output_schema.json
+      - answer/v3/system.md
+      - answer/v3/user_prefix.md

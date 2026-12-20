@@ -3,12 +3,19 @@
 The worker is a daemon thread. A pool worker is joined at interpreter exit and
 would make a CLI hang after the cap. Abandoned work keeps running; its result
 is discarded and a late exception is logged by class name only.
+
+Spec 017 R2: `AttemptCounters` counts attempts started and abandoned inside the
+capped call. `run_with_cap` runs the worker inside a copied context, so nested
+`run_with_cap` calls (per-attempt caps) record into the same counters; even if
+an outer cap wins a scheduling race, the exact counts stay readable.
 """
 
+import contextlib
+import contextvars
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import TypeVar
 
 from way2australia_rag.generation.errors import (
@@ -19,6 +26,49 @@ from way2australia_rag.generation.errors import (
 T = TypeVar("T")
 
 _log = logging.getLogger(__name__)
+
+
+class AttemptCounters:
+    """Attempts started and abandoned in the active generation call (Spec 017)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._attempts = 0
+        self._abandoned = 0
+
+    def record_attempt(self) -> None:
+        with self._lock:
+            self._attempts += 1
+
+    def record_abandoned(self) -> None:
+        with self._lock:
+            self._abandoned += 1
+
+    def snapshot(self) -> tuple[int, int]:
+        """`(attempts, abandoned_attempts)` recorded so far, exact at any race."""
+        with self._lock:
+            return self._attempts, self._abandoned
+
+
+_COUNTERS: contextvars.ContextVar[AttemptCounters | None] = contextvars.ContextVar(
+    "w2a_generation_attempt_counters", default=None
+)
+
+
+def active_attempt_counters() -> AttemptCounters | None:
+    """The counters of the enclosing `attempt_counters()` scope, if any."""
+    return _COUNTERS.get()
+
+
+@contextlib.contextmanager
+def attempt_counters() -> Iterator[AttemptCounters]:
+    """Open a fresh `AttemptCounters` for the enclosed generation call."""
+    counters = AttemptCounters()
+    token = _COUNTERS.set(counters)
+    try:
+        yield counters
+    finally:
+        _COUNTERS.reset(token)
 
 
 class AbandonedWork:
@@ -94,7 +144,10 @@ def run_with_cap(
             finally:
                 done.set()
 
-    threading.Thread(target=worker, daemon=True).start()
+    # The worker inherits the caller's context so nested attempts record into
+    # the active `AttemptCounters` (Spec 017 R2).
+    context = contextvars.copy_context()
+    threading.Thread(target=context.run, args=(worker,), daemon=True).start()
     started = clock()
     remaining = cap_s - (clock() - started)
     if remaining < 0:

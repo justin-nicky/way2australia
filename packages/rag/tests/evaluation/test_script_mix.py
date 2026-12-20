@@ -6,7 +6,8 @@ import pytest
 from conftest import live_suite_rows
 from way2australia_rag.script_mix import script_mix
 
-_LATIN = "ABCDEFHIKLMNOPRSTWabcdefghijklmnopqrstuvwxyz"
+# 'G' joined in Spec 017: g091's romanized query ("General vocabulary-il ...").
+_LATIN = "ABCDEFGHIKLMNOPRSTWabcdefghijklmnopqrstuvwxyz"
 _MALAYALAM = "അആഇഉഎഏഒകഖഗങചജഞടഡണതഥദധനപബഭമയരറലളഴവശഷസൻർൽൾ"
 
 # Letters from v3 golden queries: Unicode name prefix (Script property) per letter.
