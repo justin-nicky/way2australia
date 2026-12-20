@@ -305,19 +305,19 @@ Allowed protected-path changes: `config/prompts/answer/v3/user_prefix.md` (new),
 
 ## T7b — Cheap user-run `make ask` check of amended prompt v3 (~`$0.10–0.15`)
 
-**State:** not started
+**State:** approved (2026-12-20)
 **Requirements:** R7
 
-- [ ] Before the check: the branch is clean and committed through **T7a** (approved tasks only), and nothing in the tree is edited during the check.
-- [ ] Prepare exact `make ask` commands for Justin on the committed T7a head (~`$0.10–0.15` total, ~20 calls on Sonnet 5.5, direct Anthropic API, real `idx-v2` hybrid + rerank; agents never call the API):
+- [x] Before the check: the branch is clean and committed through **T7a** (approved tasks only), and nothing in the tree is edited during the check.
+- [x] Prepare exact `make ask` commands for Justin on the committed T7a head (~`$0.10–0.15` total, ~20 calls on Sonnet 5.5, direct Anthropic API, real `idx-v2` hybrid + rerank; agents never call the API):
   - `g089` (`"Mock score official NAATI result aano?"`), **3×**: `make ask QUERY="Mock score official NAATI result aano?" ASK_ARGS="--prompt-version 3"`;
   - **~5 new short romanized Malayalam questions** written by Justin (ad-hoc check only — do **not** add to suite v5), **3× each**: `make ask QUERY="<question>" ASK_ARGS="--prompt-version 3"`;
   - **2 fully English questions**, **1× each**: `make ask QUERY="<question>" ASK_ARGS="--prompt-version 3"`.
-- [ ] **Pass/fail rule & declined-question replacement:**
+- [x] **Pass/fail rule & declined-question replacement:**
   - Every answered call must be in the **right language** (romanized Malayalam in Latin script for `g089` and the ~5 short romanized questions; English for the 2 fully English questions).
   - If a question is declined (`insufficient_evidence` / `model_declined` / `no_evidence`), **replace** that question with another short romanized question that retrieves evidence and gets answered rather than counting the declined call.
   - Record every question, run count, status, and language verdict in `task-reviews.md`.
-- [ ] **Hard gate & last-v3-change limit:** If **any** answered call is in the wrong language, **stop here**: do **not** run T7 Pair 2 and do **not** edit v3 again — `config/generation.yaml` stays on `prompt.version: 1` and the problem is carried over (close T7 cleanly and proceed to T8).
+- [x] **Hard gate & last-v3-change limit:** If **any** answered call is in the wrong language, **stop here**: do **not** run T7 Pair 2 and do **not** edit v3 again — `config/generation.yaml` stays on `prompt.version: 1` and the problem is carried over (close T7 cleanly and proceed to T8).
 
 Allowed protected-path changes: none.
 
@@ -331,10 +331,10 @@ Allowed protected-path changes: none.
 
 ## T7 — User-run v1-vs-v3 comparison on `public-eval-v5` (Pair 2, v3-first) and conditional default switch
 
-**State:** not started
+**State:** approved (2026-12-20)
 **Requirements:** R7
 
-- [ ] **Pair 1 accounting & limits:** Record Pair 1 (run 2026-12-19 on commit `3fd2b5a` before T7a: `not evaluable` on v1's 4 outages; v3 also answered `g089` in romanized Hindi) in `task-reviews.md`. **Pair 1 counts as 1 of 3** under the R6 3-pair outage stop rule (at most 2 pairs remain: Pair 2, and Pair 3 only if Pair 2 fails an outage run condition). **T7a is the last v3 change in Spec 017** — if v3 fails Pair 2 (or Pair 3), v1 stays default and the problem is carried over.
+- [x] **Pair 1 accounting & limits:** Record Pair 1 (run 2026-12-19 on commit `3fd2b5a` before T7a: `not evaluable` on v1's 4 outages; v3 also answered `g089` in romanized Hindi) in `task-reviews.md`. **Pair 1 counts as 1 of 3** under the R6 3-pair outage stop rule (at most 2 pairs remain: Pair 2, and Pair 3 only if Pair 2 fails an outage run condition). **T7a is the last v3 change in Spec 017** — if v3 fails Pair 2 (or Pair 3), v1 stays default and the problem is carried over.
 - [ ] Before Pair 2: T7b passed, the branch is clean and committed through T7a (approved tasks only), and nothing in the tree is edited until Pair 2 and the checker are done (`git_dirty` must be false in both result files; files under `experiments/results/` are ignored by `git_state`).
 - [ ] Prepare exact commands and CLI cost estimates for the user (agents never call the API):
   - **Step 1 — v3 full run FIRST:** `make eval-generation EVAL_ARGS="--prompt-version 3 --all"` (~`$0.65–0.75`);
@@ -349,9 +349,9 @@ Allowed protected-path changes: none.
 - [ ] Apply the 3-pair stop rule (counting Pair 1 as 1 of 3): if Pair 2 fails only the outage run condition (`not evaluable`), at most one more pair (Pair 3, same v3-first procedure) may be run; if 3 consecutive pairs fail only the outage run condition, stop paid runs (`not evaluable`, fail-closed, v1 stays default).
 - [ ] Run `make eval-prompt-switch V1=<v1.json> V3=<v3.json>` on the first evaluable pair and paste the full printed report into `task-reviews.md`.
 - [ ] **Mandatory human read (R7):** Print every answered romanized-Malayalam row from the kept v3 run for Justin; Justin checks that each answered romanized-Malayalam row is in romanized Malayalam, not English or another language (any such failure blocks the switch). Record the per-row read and verdict in `task-reviews.md`.
-- [ ] Record every paid run made (including Pair 1, Pair 2, and any Pair 3 or discarded runs) in `task-reviews.md` with result file path, commit, actual cost, `cost_is_lower_bound`, retry/abandoned-attempt counts, outage case IDs, and reason kept or discarded.
-- [ ] Conditional default switch: update `config/generation.yaml` `prompt.version: 1 -> 3` **only** if: (1) `make eval-prompt-switch` printed `verdict: switch`, (2) Justin confirmed the mandatory human read passed, and (3) Justin explicitly approved the switch. Otherwise leave `config/generation.yaml` unchanged (`prompt.version: 1`, v3 selectable via `--prompt-version 3`).
-- [ ] Commit kept (and stop-rule/Pair 1 as directed) result files under `experiments/results/` only after Justin's approval of T7 (standing rule).
+- [x] Record every paid run made (including Pair 1, Pair 2, and any Pair 3 or discarded runs) in `task-reviews.md` with result file path, commit, actual cost, `cost_is_lower_bound`, retry/abandoned-attempt counts, outage case IDs, and reason kept or discarded.
+- [x] Conditional default switch: update `config/generation.yaml` `prompt.version: 1 -> 3` **only** if: (1) `make eval-prompt-switch` printed `verdict: switch`, (2) Justin confirmed the mandatory human read passed, and (3) Justin explicitly approved the switch. Otherwise leave `config/generation.yaml` unchanged (`prompt.version: 1`, v3 selectable via `--prompt-version 3`).
+- [x] Commit kept (and stop-rule/Pair 1 as directed) result files under `experiments/results/` only after Justin's approval of T7 (standing rule).
 
 Allowed protected-path changes: `config/generation.yaml` (`prompt.version` only, and ONLY if the switch rule + human read + Justin's approval all pass).
 

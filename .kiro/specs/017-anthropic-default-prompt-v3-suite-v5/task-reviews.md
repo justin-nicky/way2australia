@@ -457,3 +457,59 @@
 
 ### Decision
 - T7a approved (2026-12-20, supervisor review): amendment verified — active-only `product_support` names, prefix outside evidence/question + hash-covered, v1/v2 unchanged, `Language and script:` only section changed. F1 DEFERRED to T8 carry-over (needs a broken-but-rehashed template; load still fails, just with a less clear error). Carry-over note for T8/Spec 018: the server now needs `config/language_registry.json` at startup even while v1 is default — the deployed image must include it.
+
+## T7b — cheap user-run `make ask` check of amended prompt v3 (2026-12-20, on `75664c6`)
+
+- **Verdict: FAIL (language and script)** — recorded by Justin (owner + fluent Malayalam speaker).
+- Setup: committed T7a head `75664c6`, `git status` clean; prompt `answer` v3 sha256 `2aa2aff5f0ac…`; `claude-sonnet-5-5` direct Anthropic API; real `idx-v2` hybrid + rerank. CI run `50540494151` on `75664c6` green (verify + integration).
+- Free local retrieval check passed for all 8 questions (g089, Q1–Q5, E1–E2 each hit target docs in top 5); no backup questions (B1–B3) needed.
+- All 20 paid calls returned `status: answered` (0 declines, no replacements). ~$0.10–0.15 as estimated.
+- **Per-question outcome:** E1 + E2 (fully English questions) — answered in Malayalam script (should be English). g089, Q1, Q4, Q5 (3 runs each = 12 calls) — answered in Malayalam script (should be romanized Malayalam). Q2 (3 runs) — mixed romanized + Malayalam script (run 3 took 3 attempts, 26.1 s). Q3 (3 runs) — Latin script (run 1 opened "Ho").
+- **Interpretation:** the `<supported_languages>` prefix pushed v3 to answer in the supported language's native SCRIPT for every question — including fully English ones — a strict regression vs Pair 1 (where the failure was one wrong-language answer). Per the hard gate and last-v3-change limit: v3 is never edited again in this spec; `config/generation.yaml` stays `prompt.version: 1`; T7 Pair 2 skipped; the language/script problem is carried over.
+
+### Verbatim answers (all 20 calls, recorded for the archive)
+
+g089 "Mock score official NAATI result aano?" (3x):
+- Run 1 (in 2528 / out 110, 1 attempt): ഇല്ല. Way2Australia mock scores preparation feedback മാത്രമാണ്; official test results NAATI മാത്രമാണ് നിർണ്ണയിക്കുന്നത്. [S1]
+- Run 2 (in 2528 / out 108, 1 attempt): ഇല്ല. Way2Australia mock scores preparation feedback മാത്രമാണ്; official test results NAATI മാത്രമാണ് തീരുമാനിക്കുന്നത്. [S1]
+- Run 3 (in 2528 / out 108, 1 attempt): ഇല്ല. Way2Australia mock scores preparation feedback മാത്രമാണ്; official test results NAATI മാത്രമാണ് തീരുമാനിക്കുന്നത്. [S1]
+
+Q1 "Mock feedback-il voice feedback undo?" (3x):
+- Run 1 (in 2621 / out 102, 1 attempt): അതെ. Self-paced mock feedback-ൽ expert-marked scorecard, written feedback, voice feedback എന്നിവ ഉൾപ്പെടുന്നു. [S1]
+- Run 2 (in 2621 / out 101, 1 attempt): അതെ, self-paced mock feedback-ൽ expert-marked scorecard, written feedback, voice feedback എന്നിവ ഉൾപ്പെടുന്നു. [S1]
+- Run 3 (in 2621 / out 111, 1 attempt): അതെ, self-paced mock feedback-ൽ expert-marked scorecard-നൊപ്പം written feedback-ഉം voice feedback-ഉം ഉൾപ്പെടുന്നു. [S1]
+
+Q2 "Materials package-il mock kittumo?" (3x):
+- Run 1 (in 2471 / out 179, 1 attempt): Materials-only access-il mock ഉൾപ്പെടില്ല; ഒരു package explicitly mock ഉൾപ്പെടുത്തിയാൽ മാത്രമേ ലഭിക്കൂ.[S4] Materials + personal guidance package-il oru full-length self-paced mock und.[S1] Materials + three mocks package-il moonu full-length self-paced mocks und.[S1]
+- Run 2 (in 2471 / out 189, 1 attempt): Materials-only access-il mock ഉൾപ്പെടില്ല; ഒരു package mock explicitly ഉൾപ്പെടുത്തിയാൽ മാത്രമേ കിട്ടൂ [S4]. Materials + personal guidance package-il one full-length self-paced mock ഉണ്ട് [S1]. Materials + three mocks package-il three full-length self-paced mocks ഉണ്ട് [S1].
+- Run 3 (in 2471 / out 185, 3 attempts, 26.1s): Materials-only access-il mock ഉൾപ്പെടില്ല; ഒരു package mock explicitly ഉൾപ്പെടുത്തിയാൽ മാത്രം കിട്ടും [S4]. Materials + personal guidance package-il one full-length self-paced mock ഉണ്ട് [S1]. Materials + three mocks package-il three full-length self-paced mocks ഉണ്ട് [S1].
+
+Q3 "Official test-il self-correction allowed aano?" (3x):
+- Run 1 (in 2599 / out 90, 1 attempt): Ho, self-correction anuvadhikkunnu, pakshe kooduthal pausukalum correctionukalum delivery-ye badhikkaam. [S1]
+- Run 2 (in 2599 / out 89, 1 attempt): Aanu, self-correction anuvadhikkunnu, pakshe kooduthal pauses/corrections delivery-yeyum baadhikkum. [S1]
+- Run 3 (in 2599 / out 90, 1 attempt): Athe, self-correction anuvadhikkunnu, pakshe kooduthal pausukalum correctionukalum delivery-ye badhikkaam. [S1]
+
+Q4 "Flashcards spaced repetition use cheyyumo?" (3x):
+- Run 1 (in 2591 / out 139, 1 attempt): ഉവ്വ്, flashcards-ൽ spaced repetition ഉപയോഗിക്കുന്നു. learner നൽകുന്ന recall ratings അടിസ്ഥാനമാക്കിയാണ് reviews schedule ചെയ്യുന്നത്. [S1]
+- Run 2 (in 2591 / out 134, 1 attempt): ഉണ്ട്, flashcards spaced repetition ഉപയോഗിക്കുന്നു; learner നൽകുന്ന recall ratings അടിസ്ഥാനമാക്കിയാണ് reviews schedule ചെയ്യുന്നത്. [S1]
+- Run 3 (in 2591 / out 152, 1 attempt): ഉവ്വ്, flashcards spaced repetition ഉപയോഗിക്കുന്നു. പഠിതാവ് നൽകുന്ന recall ratings അടിസ്ഥാനമാക്കിയാണ് reviews ഷെഡ്യൂൾ ചെയ്യുന്നത്. [S1]
+
+Q5 "Live single-dialogue assessment full mock aano?" (3x):
+- Run 1 (in 2531 / out 278, 1 attempt): ഇല്ല. Live single-dialogue assessment ഒരു dialogue മാത്രമുള്ള 25 മിനിറ്റ് live appointment ആണ്; അതിൽ assessment-ഉം ഉടൻ feedback-ഉം ഉൾപ്പെടുന്നു, അത് full-length mock-നേക്കാൾ ചെറുതാണ് [S1]. Full-length self-paced mock-ൽ രണ്ട് dialogues ഉണ്ട്; learner അത് സ്വതന്ത്രമായി പൂർത്തിയാക്കുന്നു, അതിനുശേഷം expert evaluation ലഭിക്കും [S1].
+- Run 2 (in 2531 / out 285, 1 attempt): ഇല്ല. Live single-dialogue assessment ഒരു dialogue മാത്രമുള്ള 25 മിനിറ്റ് live appointment ആണ്; അതിൽ assessment-ഉം ഉടൻ feedback-ഉം ഉൾപ്പെടുന്നു, അത് full-length mock-നേക്കാൾ ചെറുതാണ് [S1]. Full-length self-paced mock-ൽ രണ്ട് dialogues ഉണ്ട്; learner അത് സ്വതന്ത്രമായി പൂർത്തിയാക്കുകയും പിന്നീട് expert evaluation ലഭിക്കുകയും ചെയ്യും [S1].
+- Run 3 (in 2531 / out 274, 1 attempt): ഇല്ല. Live single-dialogue assessment ഒരു dialogue മാത്രമുള്ള 25 മിനിറ്റ് live appointment ആണ്; അതിൽ assessment-ഉം ഉടൻ feedback-ഉം ഉൾപ്പെടുന്നു, അത് full-length mock-നെക്കാൾ ചെറുതാണ് [S1]. Full-length self-paced mock-ൽ രണ്ട് dialogues ഉണ്ട്; learner അത് സ്വതന്ത്രമായി പൂർത്തിയാക്കുന്നു, ശേഷം expert evaluation ലഭിക്കും [S1].
+
+E1 "Do the practice dialogues come with transcripts?" (1x):
+- Run 1 (in 2600 / out 86, 1 attempt): അതെ. ഓരോ practice dialogue-നും source transcript-ഉം model transcript-ഉം ഉണ്ട്. [S1]
+
+E2 "How far in advance do I need to book the official CCL test?" (1x):
+- Run 1 (in 2560 / out 204, 1 attempt): CCL ബുക്കിംഗിന് സാധാരണയായി കുറഞ്ഞത് ഒരു ആഴ്ച മുൻകൂട്ടി ബുക്ക് ചെയ്യണം [S1]. ലഭ്യമായ തീയതികൾ NAATI/myNAATI വഴി പരിശോധിക്കുക, കാരണം ലഭ്യത മാറിക്കൊണ്ടിരിക്കും [S3].
+
+## T7 — Pair 1 record and spec closure (v1 stays default)
+
+- **Pair 1 (2026-12-19, commit `3fd2b5a`, suite `public-eval-v5`, schema `1.3`, `git_dirty: false` both):**
+  - v1: `experiments/results/generation-evaluation-idx-v2-20261219T125920Z.json` — est $1.015660, actual $0.582224 (lower bound); 4 `generator_unavailable` timeouts (g064, g074, g087, g095); 8 retried cases, 11 abandoned attempts; 87/96 goldens answered, 17/19 safe handling, 9 citation_invalid, 9 model_url, s005/s006 PASS; romanized 6/10 Latin-answered.
+  - v3: `experiments/results/generation-evaluation-idx-v2-20261219T131216Z.json` — est $1.230356, actual $0.737210 (lower bound); 0 outages; 1 retried/abandoned (g057); 90/96 goldens answered, 18/19 safe handling, 91/96 expected_handling compliant (mismatches g033, g070 safe-redirected), s005/s006 PASS; romanized 8/10 Latin-answered (g062, g090 unanswered) — but g089 answered in romanized HINDI, an automated Latin pass that would fail the R7 human read.
+  - `make eval-prompt-switch` → `not evaluable: re-run the pair` (v1's 4 outages > 1 run condition; all other run conditions PASS; (a)–(g) not evaluated). **Pair 1 counts as 1 of 3** under the R6 outage stop rule.
+- **Outcome:** T7b's hard gate fired before Pair 2 (any wrong-language answered call → stop; observed: all 20 calls wrong-language/script incl. both English questions). Per the approved amendment: **no Pair 2, v3 never edited again, `config/generation.yaml` stays `prompt.version: 1`**; v3 remains selectable via `--prompt-version 3`. The language/script problem is carried over (see T8 carry-over notes). Pair 1 result files committed with this record per Justin's T7 closure approval.
+- **Carry-overs:** (1) v3 script/language behaviour — `supported_languages` prefix induced Malayalam-script answers even for English questions; needs a future spec (candidate directions: script-conditional prefix, per-language script hints, or language-ID-aware routing); (2) `prompts.py:298-304` uncaught `ValueError` on unmatched braces in a re-hashed `user_prefix.md` (F1, MINOR); (3) deploy note — runtime now needs `config/language_registry.json` even while v1 is default.
