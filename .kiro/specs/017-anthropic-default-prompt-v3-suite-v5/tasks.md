@@ -1,6 +1,6 @@
 # 017 — Anthropic Default Generation, Prompt v3 and Suite v5 Tasks
 
-Status: implementing (branch spec/017, base 4366880; T7a/T7b/T7 amendment approved 2026-12-19)
+Status: all tasks approved (2026-12-20)
 
 Implement the tasks in order (`T1` -> `T2` -> `T2a` -> `T2b` -> `T3` -> `T4` -> `T5` -> `T6` -> `T7a` -> `T7b` -> `T7` -> `T8`); each depends on the ones before it. Requirements: `requirements.md` (amendment approved 2026-12-19). Design: `design.md` (amendment approved 2026-12-19). Branch `spec/017` from `main` (`4366880` or later clean `main`).
 
@@ -366,7 +366,7 @@ Allowed protected-path changes: `config/generation.yaml` (`prompt.version` only,
 
 ## T8 — Docs, decisions (D118+) and final spec-wide verification
 
-**State:** awaiting user review (round 3)
+**State:** approved (2026-12-20)
 **Requirements:** R1, R8, Definition of Done
 
 - [x] Append Spec 017 implementation decisions to `docs/project/DECISIONS.md` (D117 is already recorded):
