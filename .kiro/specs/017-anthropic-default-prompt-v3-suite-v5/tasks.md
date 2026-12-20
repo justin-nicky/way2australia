@@ -1,6 +1,6 @@
 # 017 — Anthropic Default Generation, Prompt v3 and Suite v5 Tasks
 
-Status: all tasks approved (2026-12-20)
+Status: verified 2026-12-20, merged `a662b56` (all tasks approved 2026-12-20; retrospective round 1 PASS, four MINOR; CI run `50614615504` green on `c7b1608`)
 
 Implement the tasks in order (`T1` -> `T2` -> `T2a` -> `T2b` -> `T3` -> `T4` -> `T5` -> `T6` -> `T7a` -> `T7b` -> `T7` -> `T8`); each depends on the ones before it. Requirements: `requirements.md` (amendment approved 2026-12-19). Design: `design.md` (amendment approved 2026-12-19). Branch `spec/017` from `main` (`4366880` or later clean `main`).
 
