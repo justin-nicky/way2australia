@@ -1,6 +1,6 @@
-# Serving policy for the HTTP server (Spec 013 R5-R10; schema 1.1, Spec 014 R2).
+# Serving policy for the HTTP server (Spec 013 R5-R10; Spec 014 R2; schema 1.2, Spec 018 R8).
 # Server only: no CLI reads it.
-schema_version: "1.1"
+schema_version: "1.2"
 request:
   max_query_chars: 1000        # characters, after stripping; 1..4000
   max_body_bytes: 16384        # whole JSON body; 1024..1048576
@@ -19,3 +19,9 @@ breaker:
   cooldown_s: 30               # fixed; 1..600
 warmup:
   idle_interval_s: 600         # keep-warm period; 0 = off, otherwise 30..86400
+limits:                        # Spec 018 R8; production turns it on through W2A_LIMITS_*
+  enabled: false               # override: W2A_LIMITS_ENABLED
+  per_visitor_per_minute: 5    # accepted questions per visitor in any 60 s; 1..60
+  daily_cap: 200               # accepted questions per day, all visitors; 1..10000
+  daily_reset_timezone: Asia/Kolkata  # IANA zone whose midnight resets the daily count
+  store_path: .local/rate-limit.sqlite  # daily count; override: W2A_LIMITS_STORE_PATH

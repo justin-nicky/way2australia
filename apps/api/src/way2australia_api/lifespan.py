@@ -15,6 +15,7 @@ fails). The lifespan closes it only when phase 1 fails after it was built.
 import logging
 import os
 import signal
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -58,6 +59,7 @@ from way2australia_rag.retrieval.opening import open_standalone_lexical
 from way2australia_rag.retrieval.strategy import RetrievalConfig, load_retrieval_config
 from way2australia_rag.retrieval.text import safe_text
 from way2australia_rag.serving.config import (
+    LimitsConfig,
     ServingConfigurationError,
     load_serving_config,
 )
@@ -68,7 +70,15 @@ from way2australia_rag.serving.stack import (
     open_serving_stack,
 )
 
+from way2australia_api.api.internal import router as internal_router
 from way2australia_api.config import Settings
+from way2australia_api.limits import (
+    Clock,
+    RateLimiter,
+    StoreOpener,
+    open_store,
+    resolve_limits,
+)
 from way2australia_api.slots import SlotPool
 
 logger = logging.getLogger(__name__)
@@ -151,6 +161,10 @@ def run_phase_one(settings: Settings) -> PhaseOne:
             generation_config=generation,
             retrieval_config=retrieval,
             generator_provider=generator_provider,
+        )
+        # The effective limits travel with the serving config (Spec 018 R8).
+        serving = serving.model_copy(
+            update={"limits": resolve_limits(serving, settings)}
         )
         prompt = PromptRegistry(repo_root).get(
             generation.prompt.id, generation.prompt.version
@@ -280,19 +294,53 @@ class _Loader:
             holder.close()
 
 
+def _open_limiter(
+    limits: LimitsConfig, repo_root: Path, opener: StoreOpener, clock: Clock
+) -> RateLimiter:
+    path = Path(limits.store_path)
+    if not path.is_absolute():
+        # Local use only: an absolute path needs its directory to exist, so a
+        # missing production mount fails startup.
+        path = repo_root / path
+        path.parent.mkdir(parents=True, exist_ok=True)
+    return RateLimiter(limits, opener(path), clock=clock)
+
+
 def make_lifespan(
     settings: Settings,
     *,
     stack_factory: StackFactory | None = None,
     on_fatal: Callable[[], None] | None = None,
+    limits_clock: Clock | None = None,
+    limits_store_opener: StoreOpener | None = None,
 ):
     factory = stack_factory or open_serving_stack
     fatal = on_fatal or exit_process
+    clock = limits_clock or time.time
+    opener = limits_store_opener or open_store
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         readiness: Readiness = app.state.readiness
         phase_one = run_phase_one(settings)
+        limiter: RateLimiter | None = None
+        limits = phase_one.inputs.serving_config.limits
+        if limits.enabled:
+            try:
+                limiter = _open_limiter(
+                    limits, phase_one.inputs.repo_root, opener, clock
+                )
+            except Exception as error:  # noqa: BLE001 - mapped to a safe message
+                if phase_one.inputs.generator is not None:
+                    _close_generator(phase_one.inputs.generator)
+                raise StartupError(
+                    f"startup failed: limits store: {type(error).__name__}"
+                ) from None
+            if not getattr(app.state, "internal_routes", False):
+                app.include_router(internal_router)
+                app.state.internal_routes = True
+            limiter.start()
+        app.state.limiter = limiter
         app.state.serving_config = phase_one.inputs.serving_config
         app.state.lote_codes = phase_one.lote_codes
         app.state.runtime_settings = phase_one.inputs.settings
@@ -315,6 +363,11 @@ def make_lifespan(
         try:
             yield
         finally:
-            loader.close()
+            try:
+                loader.close()
+            finally:
+                if limiter is not None:
+                    app.state.limiter = None
+                    limiter.close()
 
     return lifespan

@@ -1,11 +1,13 @@
-"""`config/serving.yaml` (Spec 013 R5-R10; schema 1.1, Spec 014 R2): strict
-loader and cross-file budget checks.
+"""`config/serving.yaml` (Spec 013 R5-R10; Spec 014 R2; schema 1.2, Spec 018
+R8): strict loader and cross-file budget checks.
 
 Messages name fields only: never a path, a value or parser text.
 """
 
+from functools import cache
 from pathlib import Path
 from typing import Literal
+from zoneinfo import available_timezones
 
 import yaml
 from pydantic import (
@@ -67,13 +69,43 @@ class WarmupConfig(_Strict):
         return value
 
 
+@cache
+def _iana_zones() -> frozenset[str]:
+    return frozenset(available_timezones())
+
+
+class LimitsConfig(_Strict):
+    """Per-visitor rate limit and shared daily cap (Spec 018 R8)."""
+
+    enabled: bool
+    per_visitor_per_minute: int = Field(ge=1, le=60)
+    daily_cap: int = Field(ge=1, le=10000)
+    daily_reset_timezone: str
+    store_path: str
+
+    @field_validator("daily_reset_timezone")
+    @classmethod
+    def _known_zone(cls, value: str) -> str:
+        if value not in _iana_zones():
+            raise ValueError("daily_reset_timezone must be an IANA zone")
+        return value
+
+    @field_validator("store_path")
+    @classmethod
+    def _persistent_path(cls, value: str) -> str:
+        if not value.strip() or value.strip() == ":memory:":
+            raise ValueError("store_path must name a file")
+        return value
+
+
 class ServingConfig(_Strict):
-    schema_version: Literal["1.1"]
+    schema_version: Literal["1.2"]
     request: RequestLimits
     concurrency: ConcurrencyConfig
     budget: BudgetConfig
     breaker: BreakerConfig
     warmup: WarmupConfig
+    limits: LimitsConfig
 
 
 def generator_deadline_s(config: GenerationConfig, provider: str | None) -> float:

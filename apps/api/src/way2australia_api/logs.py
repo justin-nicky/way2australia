@@ -83,3 +83,8 @@ def build_log_record(
 
 def log_answer(record: dict[str, Any]) -> None:
     answer_logger.info(json.dumps(record, sort_keys=True, default=str))
+
+
+def log_limited(request_id: str, error: str) -> None:
+    """One line per 429 (Spec 018 R8); never a visitor address."""
+    log_answer({"event": "limited", "request_id": request_id, "error": error})

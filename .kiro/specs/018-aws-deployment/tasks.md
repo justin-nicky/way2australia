@@ -62,13 +62,13 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 
 ## T3 — Rate limit and daily cap
 
-**State:** not started
+**State:** awaiting user review (round 1)
 **Requirements:** R8
 
-- [ ] Add `LimitsConfig` and schema `1.2` to `serving/config.py` and `config/serving.yaml`; add the `tzdata` dependency.
-- [ ] Add the two overrides and the production startup check.
-- [ ] Implement `limits.py`, the admission call in `api/answer.py`, visitor identification and `GET /internal/limits` (`design.md` §7).
-- [ ] Update existing serving-config fixtures and add the tests listed in `design.md`.
+- [x] Add `LimitsConfig` and schema `1.2` to `serving/config.py` and `config/serving.yaml`; add the `tzdata` dependency.
+- [x] Add the two overrides and the production startup check.
+- [x] Implement `limits.py`, the admission call in `api/answer.py`, visitor identification and `GET /internal/limits` (`design.md` §7).
+- [x] Update existing serving-config fixtures and add the tests listed in `design.md`.
 
 ### Verification
 

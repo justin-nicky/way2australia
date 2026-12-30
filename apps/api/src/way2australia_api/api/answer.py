@@ -16,7 +16,8 @@ from way2australia_rag.serving.timing import stage_record
 
 from way2australia_api.contract import AnswerContract, AnswerRequest, to_contract
 from way2australia_api.errors import error_response, request_id_of
-from way2australia_api.logs import build_log_record, log_answer
+from way2australia_api.limits import RateLimiter, visitor_address
+from way2australia_api.logs import build_log_record, log_answer, log_limited
 from way2australia_api.middleware import fake_headers
 
 router = APIRouter(tags=["answer"])
@@ -68,6 +69,22 @@ def post_answer(body: AnswerRequest, request: Request) -> JSONResponse:
             return _invalid(request, "lote", f"lote must be one of: {codes}")
         access = resolve_access(guest_access(state.runtime_settings))
         with holder.acquire() as stack, stage_record() as stages:
+            # Inside the lease, so no shutdown 503 follows a counted question.
+            if serving.limits.enabled:
+                limiter: RateLimiter = state.limiter
+                refusal = limiter.admit(
+                    visitor_address(
+                        request, production=state.settings.app_env == "production"
+                    )
+                )
+                if refusal is not None:
+                    log_limited(request_id_of(request) or "", refusal.error)
+                    return error_response(
+                        request,
+                        429,
+                        refusal.error,
+                        headers={"Retry-After": str(refusal.retry_after_s)},
+                    )
             response = stack.service.answer(
                 query,
                 access,

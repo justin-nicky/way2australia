@@ -33,7 +33,14 @@ from .support import REPO_ROOT, CountingGenerator
 
 @pytest.fixture(autouse=True)
 def serving_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("QDRANT_URL", "QDRANT_API_KEY", "W2A_TENANT_ID", "W2A_API_FAKE"):
+    for name in (
+        "QDRANT_URL",
+        "QDRANT_API_KEY",
+        "W2A_TENANT_ID",
+        "W2A_API_FAKE",
+        "W2A_LIMITS_ENABLED",
+        "W2A_LIMITS_STORE_PATH",
+    ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("QDRANT_COLLECTION_BASE", "way2australia")
 

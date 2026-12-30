@@ -1,6 +1,7 @@
 """`config/serving.yaml` loader and the cross-file budget checks
-(Spec 013 R5-R10; schema 1.1 and the two R2 checks, Spec 014 R2)."""
+(Spec 013 R5-R10; the two R2 checks, Spec 014 R2; schema 1.2, Spec 018 R8)."""
 
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -52,7 +53,7 @@ def _dump(tmp_path: Path, data: dict[str, Any]) -> Path:
 
 def test_committed_file_loads_and_passes_both_checks() -> None:
     config = _load(COMMITTED)
-    assert config.schema_version == "1.1"
+    assert config.schema_version == "1.2"
     assert config.concurrency.max_in_flight == 4
     assert config.budget.request_s == 50
     assert config.budget.min_generation_s == 2
@@ -76,10 +77,67 @@ def test_a_missing_key_is_refused(tmp_path: Path) -> None:
         _load(_dump(tmp_path, data))
 
 
-def test_schema_1_0_is_refused(tmp_path: Path) -> None:
-    path = _write(tmp_path, **{'schema_version: "1.1"': 'schema_version: "1.0"'})
+@pytest.mark.parametrize("version", ["1.0", "1.1"])
+def test_older_schemas_are_refused(tmp_path: Path, version: str) -> None:
+    path = _write(tmp_path, **{'schema_version: "1.2"': f'schema_version: "{version}"'})
     with pytest.raises(ServingConfigurationError, match="schema_version"):
         _load(path)
+
+
+def test_committed_limits_are_off_with_the_r8_values() -> None:
+    assert _load(COMMITTED).limits.model_dump() == {
+        "enabled": False,
+        "per_visitor_per_minute": 5,
+        "daily_cap": 200,
+        "daily_reset_timezone": "Asia/Kolkata",
+        "store_path": ".local/rate-limit.sqlite",
+    }
+
+
+def test_a_missing_limits_block_is_refused(tmp_path: Path) -> None:
+    data = _raw()
+    del data["limits"]
+    with pytest.raises(ServingConfigurationError, match="limits"):
+        _load(_dump(tmp_path, data))
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "ok"),
+    [
+        ("enabled", True, True),
+        ("enabled", "true", False),
+        ("per_visitor_per_minute", 0, False),
+        ("per_visitor_per_minute", 1, True),
+        ("per_visitor_per_minute", 60, True),
+        ("per_visitor_per_minute", 61, False),
+        ("daily_cap", 0, False),
+        ("daily_cap", 1, True),
+        ("daily_cap", 10000, True),
+        ("daily_cap", 10001, False),
+        ("daily_reset_timezone", "Australia/Sydney", True),
+        ("daily_reset_timezone", "Mars/Olympus", False),
+        ("daily_reset_timezone", "", False),
+        ("daily_reset_timezone", "Asia", False),
+        ("daily_reset_timezone", "../etc/passwd", False),
+        ("store_path", "", False),
+        ("store_path", ":memory:", False),
+    ],
+)
+def test_limits_values(field: str, value: Any, ok: bool) -> None:
+    data = _raw()
+    data["limits"][field] = value
+    if ok:
+        assert getattr(ServingConfig.model_validate(data).limits, field) == value
+    else:
+        with pytest.raises(ValidationError, match=field):
+            ServingConfig.model_validate(data)
+
+
+def test_tzdata_is_a_declared_dependency() -> None:
+    """`tzdata` serves zones in images with no system zone files."""
+    text = (REPO_ROOT / "packages/rag/pyproject.toml").read_text("utf-8")
+    dependencies = tomllib.loads(text)["project"]["dependencies"]
+    assert any(d.startswith("tzdata") for d in dependencies)
 
 
 @pytest.mark.parametrize(
