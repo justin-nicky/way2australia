@@ -23,13 +23,13 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 
 ## T1 — CPU benchmark on EC2 (gate)
 
-**State:** not started
+**State:** approved (2026-12-30)
 **Requirements:** R1
 
-- [ ] Source CPU-only `torch` on Linux for the `bge-m3` and `reranker` extras and refresh `uv.lock` (`design.md` §1).
-- [ ] Write `tools/bench/cpu_bench.py`, `startup_bench.py` and the report generator, with `make bench-bundle` and `make bench-report`. Take the `lote` code as an argument.
-- [ ] Unit-test cap derivation, ceiling marking, the stop rule, the swap and steadiness rules, and the credit-mode recommendation.
-- [ ] Write `tools/bench/README.md` with commands for setup, the full procedure, teardown and the optional depth comparison.
+- [x] Source CPU-only `torch` on Linux for the `bge-m3` and `reranker` extras and refresh `uv.lock` (`design.md` §1).
+- [x] Write `tools/bench/cpu_bench.py`, `startup_bench.py` and the report generator, with `make bench-bundle` and `make bench-report`. Take the `lote` code as an argument.
+- [x] Unit-test cap derivation, ceiling marking, the stop rule, the swap and steadiness rules, and the credit-mode recommendation.
+- [x] Write `tools/bench/README.md` with commands for setup, the full procedure, teardown and the optional depth comparison.
 - [ ] **(Justin)** Run the benchmark on `t3a.large`, and on `t3a.xlarge` if required. Delete the temporary resources.
 - [ ] Present the report. If the stop rule applies, or six questions cannot be accepted within a minute, stop for Justin's decision.
 - [ ] **(Justin)** If considering a lower depth, run the retrieval comparison. Then choose instance type, credit mode, slots, depth, `rerank_cap_s` and `request_s`.

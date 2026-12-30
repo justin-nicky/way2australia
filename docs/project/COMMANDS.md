@@ -2,7 +2,7 @@
 
 This file defines the intended stable command surface for humans and coding agents.
 
-The commands below are the target interface. Implemented today: `setup`, `format`, `lint`, `typecheck`, `test`, `test-unit`, `test-integration`, `verify`, `skills-sync`, `skills-check`, `validate-knowledge`, `setup-bge-m3`, `ingest`, `index-lexical`, `retrieve`, `retrieval-baseline` (legacy), `validate-evaluation`, `eval-retrieval`, `eval-security`, `eval-compare`, `eval-continuity`, `setup-bedrock`, `setup-anthropic`, `ask`, `eval-generation`, `eval-prompt-switch`, `api`. The other targets are created by the spec that needs them.
+The commands below are the target interface. Implemented today: `setup`, `format`, `lint`, `typecheck`, `test`, `test-unit`, `test-integration`, `verify`, `skills-sync`, `skills-check`, `validate-knowledge`, `setup-bge-m3`, `ingest`, `index-lexical`, `retrieve`, `retrieval-baseline` (legacy), `validate-evaluation`, `eval-retrieval`, `eval-security`, `eval-compare`, `eval-continuity`, `setup-bedrock`, `setup-anthropic`, `ask`, `eval-generation`, `eval-prompt-switch`, `api`, `bench-bundle`, `bench-report`. The other targets are created by the spec that needs them.
 
 ## Environment
 
@@ -396,6 +396,15 @@ terraform apply
 ```
 
 Do not automate destructive infrastructure commands.
+
+## CPU benchmark (Spec 018 T1)
+
+```bash
+make bench-bundle
+make bench-report BENCH_REPORT_ARGS="--surplus-price PRICE"
+```
+
+`make bench-bundle` packs the working tree (tracked and new non-ignored files) into `experiments/results/tmp/w2a-bench-bundle.tar.gz` for the temporary EC2 host. `make bench-report` reads `experiments/results/cpu-bench.json` and needs `--surplus-price` (USD per surplus vCPU-hour). The measurement scripts, setup, teardown and the optional depth comparison are in `tools/bench/README.md`. These targets are not part of `make verify`. Justin runs the EC2 benchmark; agents do not create AWS resources.
 
 ## Knowledge graph (graphify, developer tooling, D048)
 

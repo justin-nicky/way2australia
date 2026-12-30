@@ -20,13 +20,16 @@ dependencies = [
 
 [project.optional-dependencies]
 # Real BGE-M3 embeddings; brings PyTorch. Install with `make setup-bge-m3`.
+# `torch` is listed so Linux can resolve the CPU wheel (Spec 018 T1).
 bge-m3 = [
   "sentence-transformers>=3.0.0",
+  "torch==2.14.1",
 ]
 
 # Real cross-encoder reranker (Spec 011); same dependency as bge-m3.
 reranker = [
   "sentence-transformers>=3.0.0",
+  "torch==2.14.1",
 ]
 
 # Bedrock generation (Spec 012). 2.0.0 is the first SDK release on API version 2026-10-21

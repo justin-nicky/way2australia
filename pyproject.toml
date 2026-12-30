@@ -39,6 +39,18 @@ members = [
   "packages/observability",
 ]
 
+# CPU-only PyTorch on Linux (Spec 018 T1). macOS keeps the PyPI wheel.
+# The same lock later serves the deployment image.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cpu", marker = "sys_platform == 'linux'" },
+]
+
 # ---------------------------------------------------------------------------
 # Ruff — formatting and linting
 # ---------------------------------------------------------------------------

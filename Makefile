@@ -11,7 +11,7 @@ API_PORT ?= 8000
 # collection when checking the exit rule).
 INTEGRATION_ARGS ?=
 
-.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity
+.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity bench-bundle bench-report
 
 setup:
 	$(UV_ENV) $(UV) sync --all-packages --group dev
@@ -142,3 +142,12 @@ eval-continuity:
 	@code=0; $(UV_ENV) $(UV) run python -m way2australia_rag.evaluation.continuity "$(BASE)" "$(CANDIDATE)" $(CONTINUITY_ARGS) || code=$$?; \
 	if [ $$code -ne 0 ]; then echo "eval-continuity: exit $$code" >&2; fi; \
 	exit $$code
+
+# T1 working-tree archive for the temporary EC2 host (Spec 018).
+bench-bundle:
+	$(UV_ENV) $(UV) run python tools/bench/bundle.py
+
+# T1 report from experiments/results/cpu-bench.json.
+# make bench-report BENCH_REPORT_ARGS="--surplus-price 0.05"
+bench-report:
+	$(UV_ENV) $(UV) run python tools/bench/report.py $(BENCH_REPORT_ARGS)
