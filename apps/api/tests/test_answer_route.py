@@ -753,7 +753,11 @@ def _with_fake_embedder(config: Any) -> Any:
 
 def _with_fake_reranker(config: Any) -> Any:
     return config.model_copy(
-        update={"rerank": config.rerank.model_copy(update={"provider": "fake"})}
+        update={
+            "rerank": config.rerank.model_copy(
+                update={"enabled": True, "provider": "fake"}
+            )
+        }
     )
 
 

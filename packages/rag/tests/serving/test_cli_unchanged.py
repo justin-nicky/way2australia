@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from conftest import REPO_ROOT
 from evaluation.test_cli import index_factory
 from evaluation.test_retrieval_eval import RealStub
@@ -59,6 +60,19 @@ GENERATION_NAME = "generation_eval.json"
 SNAPSHOT_SUITE = "evaluation/suites/public-eval-v4.json"
 
 
+def _rerank_on_config(target: Path) -> Path:
+    """Write a copy of `config/retrieval.yaml` with `rerank.enabled: true`.
+
+    The snapshots were generated while reranking was the committed default.
+    D129 (Spec 018) turned it off, so every run here uses this copy.
+    """
+    source = REPO_ROOT / "config" / "retrieval.yaml"
+    data = yaml.safe_load(source.read_text(encoding="utf-8"))
+    data["rerank"]["enabled"] = True
+    target.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    return target
+
+
 def _snapshot_repo(tmp_path: Path) -> Path:
     """A temporary repo root whose `public-eval-v4` copy is still `active`.
 
@@ -77,6 +91,7 @@ def _snapshot_repo(tmp_path: Path) -> Path:
         "tests/fixtures/security",
     ):
         shutil.copytree(REPO_ROOT / name, root / name)
+    _rerank_on_config(root / "config" / "retrieval.yaml")
     manifest = json.loads((REPO_ROOT / SNAPSHOT_SUITE).read_text(encoding="utf-8"))
     manifest["status"] = "active"
     suite = root / SNAPSHOT_SUITE
@@ -533,12 +548,13 @@ def _guard_spy(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def _retrieve(tmp_path: Path) -> int:
-    del tmp_path
     return retrieve_cli.main(
         [
             "Is coaching compulsory?",
             "--repo-root",
             str(REPO_ROOT),
+            "--retrieval-config",
+            str(_rerank_on_config(tmp_path / "retrieval.yaml")),
             "--embedder",
             "fake",
             "--strategy",
@@ -550,12 +566,13 @@ def _retrieve(tmp_path: Path) -> int:
 
 
 def _ask(tmp_path: Path) -> int:
-    del tmp_path
     return ask_cli.main(
         [
             "Is coaching compulsory?",
             "--repo-root",
             str(REPO_ROOT),
+            "--retrieval-config",
+            str(_rerank_on_config(tmp_path / "retrieval.yaml")),
             "--embedder",
             "fake",
             "--strategy",

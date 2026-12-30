@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from conftest import REPO_ROOT
 from qdrant_client import QdrantClient
 from way2australia_core import AccessContext, Role
@@ -88,9 +89,10 @@ def memory_client(fake_lexical: Path) -> Factory:  # noqa: F811
     return Factory(client)
 
 
-def test_committed_config_has_reranking_on() -> None:
+def test_committed_config_has_reranking_off() -> None:
+    # D129 (Spec 018): reranking off, depth kept.
     config = load_retrieval_config(REPO_ROOT / "config/retrieval.yaml")
-    assert config.rerank.enabled is True
+    assert config.rerank.enabled is False
     assert config.rerank.depth == 20
 
 
@@ -225,10 +227,22 @@ def run(factory: Factory, *extra: str) -> int:
     )
 
 
+def rerank_on_file(tmp_path: Path) -> str:
+    """A copy of the committed config with reranking on (off since D129)."""
+    raw = yaml.safe_load(
+        (REPO_ROOT / "config/retrieval.yaml").read_text(encoding="utf-8")
+    )
+    raw["rerank"]["enabled"] = True
+    path = tmp_path / "retrieval-rerank-on.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    return str(path)
+
+
 def test_cli_prints_rerank_off_with_no_rerank(
-    memory_client: Factory, capsys: pytest.CaptureFixture[str]
+    memory_client: Factory, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    assert run(memory_client, "--no-rerank") == 0
+    path = rerank_on_file(tmp_path)
+    assert run(memory_client, "--retrieval-config", path, "--no-rerank") == 0
     out = capsys.readouterr().out
     assert out.splitlines()[-1] == "rerank: off"
 
@@ -250,9 +264,14 @@ def test_cli_no_rerank_builds_nothing(
     memory_client: Factory,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     monkeypatch.setattr(FakeReranker, "load", MustNotBuild())
-    assert run(memory_client, "--no-rerank", "--reranker", "fake") == 0
+    path = rerank_on_file(tmp_path)
+    code = run(
+        memory_client, "--retrieval-config", path, "--no-rerank", "--reranker", "fake"
+    )
+    assert code == 0
     assert "rerank: off" in capsys.readouterr().out
 
 
@@ -301,7 +320,7 @@ def test_cli_rerank_and_no_rerank_are_mutually_exclusive() -> None:
     assert caught.value.code == 2
 
 
-# --- Committed default (reranking on), no rerank flag (T5 review F1) ------------
+# --- Configured default, no rerank flag (T5 review F1) ---------------------------
 
 
 def with_stub_reranker(monkeypatch: pytest.MonkeyPatch, factory: Any) -> None:
@@ -314,13 +333,29 @@ def with_stub_reranker(monkeypatch: pytest.MonkeyPatch, factory: Any) -> None:
     monkeypatch.setattr(cli, "open_retrieval", wrapped)
 
 
-def test_cli_without_a_rerank_flag_reranks_on_the_committed_default(
+def test_cli_without_a_rerank_flag_is_off_on_the_committed_default(
     memory_client: Factory,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """No flag: the committed `rerank.enabled: false` (D129) builds no reranker."""
+    factory = RecordingFactory()
+    with_stub_reranker(monkeypatch, factory)
+    assert run(memory_client) == 0
+    out = capsys.readouterr().out
+    assert factory.calls == 0
+    assert "strategy=hybrid" in out and "rerank: off" in out
+
+
+def test_cli_without_a_rerank_flag_reranks_on_an_enabled_config(
+    memory_client: Factory,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     """No flag, default hybrid strategy: `rerank.enabled` in the config decides."""
-    config = load_retrieval_config(REPO_ROOT / "config/retrieval.yaml")
+    path = rerank_on_file(tmp_path)
+    config = load_retrieval_config(Path(path))
     assert config.rerank.enabled is True  # the premise: read, never assumed
     # A stub that reports the configured model identity, as the real adapter does.
     factory = RecordingFactory(
@@ -329,7 +364,8 @@ def test_cli_without_a_rerank_flag_reranks_on_the_committed_default(
         )
     )
     with_stub_reranker(monkeypatch, factory)
-    assert run(memory_client) == 0  # no --rerank, no --no-rerank, no --reranker
+    # no --rerank, no --no-rerank, no --reranker
+    assert run(memory_client, "--retrieval-config", path) == 0
     out = capsys.readouterr().out
     assert factory.calls == 1
     assert factory.reranker.load_calls == 1 and factory.reranker.score_calls >= 1
@@ -341,19 +377,21 @@ def test_cli_without_a_rerank_flag_reranks_on_the_committed_default(
 
 
 @pytest.mark.parametrize("strategy", ["dense", "bm25"])
-def test_cli_dense_or_bm25_without_no_rerank_exits_2_on_the_committed_default(
+def test_cli_dense_or_bm25_without_no_rerank_exits_2_on_an_enabled_config(
     memory_client: Factory,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
     strategy: str,
 ) -> None:
-    config = load_retrieval_config(REPO_ROOT / "config/retrieval.yaml")
-    assert config.rerank.enabled is True
+    path = rerank_on_file(tmp_path)
+    assert load_retrieval_config(Path(path)).rerank.enabled is True
     factory = RecordingFactory()
     with_stub_reranker(monkeypatch, factory)
-    assert run(memory_client, "--strategy", strategy) == 2
+    args = ("--retrieval-config", path, "--strategy", strategy)
+    assert run(memory_client, *args) == 2
     err = capsys.readouterr().err
     assert "hybrid strategy only" in err
     assert factory.calls == 0
     # --no-rerank lifts the refusal for the same strategy.
-    assert run(memory_client, "--strategy", strategy, "--no-rerank") == 0
+    assert run(memory_client, *args, "--no-rerank") == 0

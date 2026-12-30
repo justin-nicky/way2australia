@@ -15,6 +15,7 @@ from way2australia_rag.generation.fake import FakeGenerator
 from way2australia_rag.ingestion import cli as ingestion_cli
 from way2australia_rag.ingestion.embedding import FakeEmbedder
 from way2australia_rag.rerank.fake import FakeReranker
+from way2australia_rag.retrieval.strategy import RetrievalConfig
 from way2australia_rag.serving.readiness import Readiness
 from way2australia_rag.serving.stack import (
     ServingInputs,
@@ -95,6 +96,12 @@ def fake_settings(**overrides: Any) -> Settings:
     return Settings(repo_root=REPO_ROOT, api_fake=True, **overrides)
 
 
+def with_rerank(config: RetrievalConfig) -> RetrievalConfig:
+    """Opt in to reranking, which the committed config turns off (D129)."""
+    rerank = config.rerank.model_copy(update={"enabled": True})
+    return config.model_copy(update={"rerank": rerank})
+
+
 def stack_factory(
     client: Any,
     *,
@@ -103,13 +110,15 @@ def stack_factory(
     embedder: Callable[..., Any] | None = None,
 ) -> Callable[[ServingInputs, Readiness], StackHolder]:
     """A phase 2 factory: waits on `gate`, then opens the real stack over the
-    in-memory client with fake models."""
+    in-memory client with fake models. Passing a `reranker` turns reranking
+    on; without one the committed setting applies."""
 
     def factory(inputs: ServingInputs, readiness: Readiness) -> StackHolder:
         if gate is not None:
             gate.wait(10)
         changes: dict[str, Any] = {"client_factory": ClientFactory(client)}
         if reranker is not None:
+            changes["retrieval_config"] = with_rerank(inputs.retrieval_config)
             changes["reranker_factory"] = lambda _c, _p=None: reranker
         if embedder is not None:
             changes["embedder_factory"] = embedder

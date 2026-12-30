@@ -445,3 +445,11 @@ Retrieval authorization is untouched: indexing and serving use the existing gues
 - **Host networking:** rejected because containers could reach instance metadata.
 - **`awslogs` driver:** incompatible with the required `json-file` rotation.
 - **Visitor windows in SQLite:** rejected to keep identifiers off disk.
+
+## As-built notes
+
+Recorded in T2 (2026-12-30) after Justin's T1 decision (D129). These notes take precedence over the approved text above where they differ.
+
+- **§1 Benchmark outcome:** `t3a.large` measured rerank p95 61.8 s at depth 20, so the riskiest assumption failed and the stop rule applied (one-slot `rerank_cap_s` 78.5). Depths 10 and 5 (p95 31.8 s and 15.5 s) could not be evaluated because `make eval-retrieval` requires depth 17. Justin chose to turn reranking off. T2 therefore changes `config/retrieval.yaml` although depth is unchanged: `rerank.enabled: false`, with depth 20, model and revision kept. `config/serving.yaml` has `max_in_flight` 4, `embed_cap_s` 4.5 (from embed p95 0.673 s), `rerank_cap_s` 6.0 (inactive), `retrieval_s` 14 and `request_s` 50. `infra/deploy.json` has `t3a.large`, `unlimited`, `startup_s` 61 (measured with reranking on, rounded up), `proxy_timeout_s` 80 and `tls_mode` `ip`. `test_cli_unchanged.py` runs on a copy of the retrieval config with `rerank.enabled: true`, and other tests of reranked behavior opt in locally.
+- **§2 Image and models:** while `rerank.enabled` is false, `fetch-models` downloads only the pinned embedding model and skips the reranker. The `--extra reranker` package may stay in the image.
+- **Live check, 429:** send six short valid questions as two waves of three parallel questions, both waves within 60 seconds. Each wave fits inside the four slots. If a 503 `busy` intervenes, retry that question.

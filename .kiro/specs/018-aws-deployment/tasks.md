@@ -9,7 +9,7 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 - **Who does what:** the implementer writes code, tests and exact instructions. Only Justin changes AWS resources, runs `terraform plan`/`apply`, configures GitHub, enters secrets, approves deployments and makes paid API calls. Agents never handle keys or passwords and never set `ANTHROPIC_API_KEY`. Steps marked **(Justin)** wait for him, and their results go in `task-reviews.md`.
 - **Uncommitted work on the server:** task work is committed only after approval. To test it on the server, Justin uploads an archive as described in `design.md` sections 1 and 4.
 - **Stop and ask:** if a gate in these tasks fails, or AWS, GitHub or Caddy behaves differently from the design in a way that affects security or an approved requirement, mark the task `> BLOCKED: spec issue`. Never weaken a check to get past it.
-- **Unchanged:** `apps/api/src/way2australia_api/contract.py`, `generation/`, `config/generation.yaml`, `config/prompts/`, `config/ingestion.yaml`, `knowledge/`, `sources/`, `evaluation/`, `docker-compose.yml`, `.github/workflows/ci.yml`, and the Spec 014 snapshots in `packages/rag/tests/serving/fixtures/cli_unchanged/`. `config/serving.yaml` changes only in T2 and T3, and `config/retrieval.yaml` only in T2 if a lower depth is chosen.
+- **Unchanged:** `apps/api/src/way2australia_api/contract.py`, `generation/`, `config/generation.yaml`, `config/prompts/`, `config/ingestion.yaml`, `knowledge/`, `sources/`, `evaluation/`, `docker-compose.yml`, `.github/workflows/ci.yml`, and the Spec 014 snapshots in `packages/rag/tests/serving/fixtures/cli_unchanged/`. `config/serving.yaml` changes only in T2 and T3, and `config/retrieval.yaml` only in T2 to turn reranking off (D129).
 - **Secrets:** no secret, password, bcrypt hash, alert email address or question text in committed files, logs or `task-reviews.md`. Tests use obviously fake values.
 - **`make verify`** stays free of Docker, Terraform, network, credentials and models (D115).
 - **Integration tests:** T2, T3, T4 and T14 run `W2A_REQUIRE_QDRANT=1 make test-integration` once per round and record the count.
@@ -30,9 +30,9 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 - [x] Write `tools/bench/cpu_bench.py`, `startup_bench.py` and the report generator, with `make bench-bundle` and `make bench-report`. Take the `lote` code as an argument.
 - [x] Unit-test cap derivation, ceiling marking, the stop rule, the swap and steadiness rules, and the credit-mode recommendation.
 - [x] Write `tools/bench/README.md` with commands for setup, the full procedure, teardown and the optional depth comparison.
-- [ ] **(Justin)** Run the benchmark on `t3a.large`, and on `t3a.xlarge` if required. Delete the temporary resources.
-- [ ] Present the report. If the stop rule applies, or six questions cannot be accepted within a minute, stop for Justin's decision.
-- [ ] **(Justin)** If considering a lower depth, run the retrieval comparison. Then choose instance type, credit mode, slots, depth, `rerank_cap_s` and `request_s`.
+- [x] **(Justin)** Run the benchmark on `t3a.large`, and on `t3a.xlarge` if required. Delete the temporary resources.
+- [x] Present the report. If the stop rule applies, or six questions cannot be accepted within a minute, stop for Justin's decision.
+- [x] **(Justin)** If considering a lower depth, run the retrieval comparison. Then choose instance type, credit mode, slots, depth, `rerank_cap_s` and `request_s`. **Depth comparison:** not applicable — reranking disabled (D129). **Choices:** `t3a.large`, unlimited credits, `max_in_flight` 4, depth 20 (inactive while rerank off), `rerank.enabled` false, `rerank_cap_s` 6.0 (inactive), `request_s` 50.
 
 ### Verification
 
@@ -43,19 +43,22 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 
 ## T2 — Apply the chosen settings
 
-**State:** not started
+**State:** approved (2026-12-30)
 **Requirements:** R1
 
-- [ ] Write the chosen slots and budget into `config/serving.yaml`, and the depth into `config/retrieval.yaml` if it changed.
-- [ ] Create `infra/deploy.json` with instance type, credit mode, `startup_s`, `proxy_timeout_s` and `tls_mode`.
-- [ ] Update tests that pin the old values. Add a test that `proxy_timeout_s` exceeds `request_s`.
+- [x] Write the chosen slots and budget into `config/serving.yaml`, and set `rerank.enabled: false` in `config/retrieval.yaml`, keeping depth 20, model and revision (D129).
+- [x] Create `infra/deploy.json` with instance type, credit mode, `startup_s`, `proxy_timeout_s` and `tls_mode`.
+- [x] Update tests that pin the old values; tests of reranked behavior opt in locally. Add a test that `proxy_timeout_s` exceeds `request_s`.
+- [x] Record D129 in `DECISIONS.md`, the R1 outcome in the `requirements.md` change log, the as-built notes in `design.md` and the changed defaults in `COMMANDS.md`.
 
 ### Verification
 
 - `uv run pytest packages/rag/tests/serving apps/api/tests tests/deploy`
 - `make verify`
 - `W2A_REQUIRE_QDRANT=1 make test-integration`
+- `make eval-security`
 - `git status --porcelain -- config` shows only the files named above.
+- `git diff -- packages/rag/tests/serving/fixtures/cli_unchanged/` is empty.
 
 ## T3 — Rate limit and daily cap
 
@@ -80,8 +83,8 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 **Requirements:** R2, R3, R9
 
 - [ ] Write `tools/deploy/check_content.py` and `content_rules.json`; add `make check-content` to `make verify`.
-- [ ] Implement `serving/deploy_tools.py` (`fetch-models`, `check-index`) with unit and integration tests.
-- [ ] Write `infra/image/Dockerfile` and `.dockerignore`, plus `make image-build` and `make image-check`.
+- [ ] Implement `serving/deploy_tools.py` (`fetch-models`, `check-index`) with unit and integration tests. `fetch-models` skips the reranker while `rerank.enabled` is false (D129; `design.md` as-built notes).
+- [ ] Write `infra/image/Dockerfile` and `.dockerignore`, plus `make image-build` and `make image-check`. The `reranker` extra may stay in the image.
 
 ### Verification
 

@@ -56,6 +56,7 @@ from .support import (
     CountingGenerator,
     fake_settings,
     indexed_client,
+    with_rerank,
 )
 from .test_answer_route import QUERY, post, wait_for, write_serving
 from .test_route_security import (
@@ -152,12 +153,16 @@ class PerQueryEmbedder(FakeEmbedder):
 def _serving_stack(
     qdrant: Any, **overrides: Any
 ) -> Callable[[ServingInputs, Readiness], StackHolder]:
-    """Phase-2 factory: the real serving open over the in-memory client."""
+    """Phase-2 factory: the real serving open over the in-memory client,
+    with reranking on so that every stage cap is exercised."""
 
     def factory(inputs: ServingInputs, readiness: Readiness) -> StackHolder:
         return open_serving_stack(
             dataclasses.replace(
-                inputs, client_factory=ClientFactory(qdrant), **overrides
+                inputs,
+                client_factory=ClientFactory(qdrant),
+                retrieval_config=with_rerank(inputs.retrieval_config),
+                **overrides,
             ),
             readiness,
         )
@@ -521,7 +526,7 @@ def test_embed_cap_bm25_fallback_serves_only_guest_public_rows(
         index.lexical.close()  # the server opens its own read-only connection
 
         def factory(inputs: ServingInputs, readiness: Readiness) -> StackHolder:
-            retrieval = inputs.retrieval_config.model_copy(
+            retrieval = with_rerank(inputs.retrieval_config).model_copy(
                 update={
                     "lexical": inputs.retrieval_config.lexical.model_copy(
                         update={"tokenizer": "lexical-v1"}
@@ -762,7 +767,7 @@ def _post_many(client: TestClient, body: dict[str, Any], n: int) -> list[Any]:
 
 
 def _normal_load_stack() -> Any:
-    """Committed caps (2.0 / 6.0) with fake models at normal speed: rerank
+    """Committed caps (4.5 / 6.0) with fake models at normal speed: rerank
     about 1.0 s per call, embed 0.1 s (R18's figures)."""
     return _serving_stack(
         indexed_client(),

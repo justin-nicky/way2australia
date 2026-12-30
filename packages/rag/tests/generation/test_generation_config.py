@@ -100,18 +100,7 @@ def test_boundary_values_are_accepted(tmp_path: Path) -> None:
     assert (config.bedrock.retries, config.bedrock.max_tokens) == (5, 8192)
 
 
-def test_top_k_above_rerank_depth_is_refused_when_reranking_is_enabled(
-    tmp_path: Path,
-) -> None:
-    raw = _raw()
-    raw["retrieval"]["top_k"] = 21
-    with pytest.raises(GeneratorConfigurationError, match="retrieval.top_k"):
-        _load(tmp_path, raw)
-
-
-def test_top_k_above_rerank_depth_is_accepted_when_reranking_is_off(
-    tmp_path: Path,
-) -> None:
+def _repo_with_rerank(tmp_path: Path, *, enabled: bool) -> Path:
     root = tmp_path / "repo"
     (root / "config").mkdir(parents=True)
     shutil.copytree(REPO_ROOT / "config/prompts", root / "config/prompts")
@@ -122,8 +111,25 @@ def test_top_k_above_rerank_depth_is_accepted_when_reranking_is_off(
         root / "config/language_registry.json",
     )
     retrieval = yaml.safe_load((REPO_ROOT / "config/retrieval.yaml").read_text())
-    retrieval["rerank"]["enabled"] = False
+    retrieval["rerank"]["enabled"] = enabled
     (root / "config/retrieval.yaml").write_text(yaml.safe_dump(retrieval))
+    return root
+
+
+def test_top_k_above_rerank_depth_is_refused_when_reranking_is_enabled(
+    tmp_path: Path,
+) -> None:
+    root = _repo_with_rerank(tmp_path, enabled=True)
+    raw = _raw()
+    raw["retrieval"]["top_k"] = 21
+    with pytest.raises(GeneratorConfigurationError, match="retrieval.top_k"):
+        load_generation_config(_write(tmp_path, raw), root)
+
+
+def test_top_k_above_rerank_depth_is_accepted_when_reranking_is_off(
+    tmp_path: Path,
+) -> None:
+    root = _repo_with_rerank(tmp_path, enabled=False)
     raw = _raw()
     raw["retrieval"]["top_k"] = 30
     config = load_generation_config(_write(tmp_path, raw), root)

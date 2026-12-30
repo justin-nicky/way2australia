@@ -148,7 +148,8 @@ def make_inputs(
     reranker: FakeReranker | None = None,
     generator: FakeGenerator | None = None,
     strategy: Strategy | None = None,
-    rerank: bool | None = None,
+    # Opt in to reranking, which the committed config turns off (D129).
+    rerank: bool = True,
     generator_provider: str | None = "fake",
     drain_timeout_s: float = 5.0,
     embed_cap_s: float | None = None,
@@ -158,13 +159,12 @@ def make_inputs(
     idle_interval_s: float | None = None,
 ) -> ServingInputs:
     retrieval = load_retrieval_config(REPO_ROOT / "config/retrieval.yaml")
-    updates: dict[str, Any] = {}
+    updates: dict[str, Any] = {
+        "rerank": retrieval.rerank.model_copy(update={"enabled": rerank})
+    }
     if strategy is not None:
         updates["default_strategy"] = strategy
-    if rerank is not None:
-        updates["rerank"] = retrieval.rerank.model_copy(update={"enabled": rerank})
-    if updates:
-        retrieval = retrieval.model_copy(update=updates)
+    retrieval = retrieval.model_copy(update=updates)
     generation = generation_config()
     serving = load_serving_config(
         REPO_ROOT / "config/serving.yaml",

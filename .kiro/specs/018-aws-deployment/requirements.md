@@ -342,3 +342,4 @@ The first task measures how the real models perform on EC2 CPUs. No other task s
 
 <!-- Approved amendments only, one dated line each:
 - YYYY-MM-DD — <R#/T#>: <what changed and why>. Re-opened <T#>. -->
+- 2026-12-30 — R1/T1/T2/T4: the T1 benchmark on `t3a.large` triggered the stop rule (rerank p95 61.8 s at depth 20, one-slot `rerank_cap_s` 78.5). Justin approved turning reranking off (D129): `t3a.large`, `unlimited` credits, `max_in_flight` 4, `rerank.enabled: false` with depth 20 kept inactive, `embed_cap_s` 4.5, `rerank_cap_s` 6.0 (inactive), `retrieval_s` 14, `request_s` 50. T2 writes these values and D129; T4's model fetch skips the reranker while it is off. No task re-opened.

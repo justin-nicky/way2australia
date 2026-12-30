@@ -1,0 +1,7 @@
+{
+  "instance_type": "t3a.large",
+  "cpu_credits": "unlimited",
+  "startup_s": 61,
+  "proxy_timeout_s": 80,
+  "tls_mode": "ip"
+}

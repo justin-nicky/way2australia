@@ -54,10 +54,10 @@ def test_committed_file_loads_and_passes_both_checks() -> None:
     config = _load(COMMITTED)
     assert config.schema_version == "1.1"
     assert config.concurrency.max_in_flight == 4
-    assert config.budget.request_s == 45
+    assert config.budget.request_s == 50
     assert config.budget.min_generation_s == 2
-    assert config.budget.retrieval_s == 11
-    assert config.budget.embed_cap_s == 2.0
+    assert config.budget.retrieval_s == 14
+    assert config.budget.embed_cap_s == 4.5
     assert config.budget.rerank_cap_s == 6.0
     assert config.warmup.idle_interval_s == 600
 
@@ -150,7 +150,7 @@ def test_out_of_range_values_are_refused(tmp_path: Path, old: str, new: str) -> 
 def test_out_of_range_new_field_message_names_only_the_field(
     tmp_path: Path,
 ) -> None:
-    path = _write(tmp_path, **{"embed_cap_s: 2.0": "embed_cap_s: 31"})
+    path = _write(tmp_path, **{"embed_cap_s: 4.5": "embed_cap_s: 31"})
     with pytest.raises(ServingConfigurationError, match="embed_cap_s") as raised:
         _load(path)
     message = str(raised.value)
@@ -163,13 +163,13 @@ def test_retrieval_share_below_query_timeout_and_stage_caps_is_refused(
 ) -> None:
     """R2 check 1: `retrieval_s` must cover `qdrant.query_timeout_s` plus the
     embed and rerank caps."""
-    # 3 + 2.0 + 6.0 = 11.0 > 10.5
-    path = _write(tmp_path, **{"retrieval_s: 11": "retrieval_s: 10.5"})
+    # 3 + 4.5 + 6.0 = 13.5 > 13.25
+    path = _write(tmp_path, **{"retrieval_s: 14": "retrieval_s: 13.25"})
     with pytest.raises(ServingConfigurationError, match="budget.retrieval_s") as raised:
         _load(path)
     message = str(raised.value)
     assert str(tmp_path) not in message
-    assert "10.5" not in message
+    assert "13.25" not in message
 
 
 def test_request_budget_below_share_deadline_and_minimum_is_refused(
@@ -177,20 +177,20 @@ def test_request_budget_below_share_deadline_and_minimum_is_refused(
 ) -> None:
     """R2 check 2: `request_s` must cover `retrieval_s` plus the generator
     `deadline_s` plus `min_generation_s`."""
-    # 11 + 30 + 2 = 43 > 42.5
-    path = _write(tmp_path, **{"request_s: 45": "request_s: 42.5"})
+    # 14 + 30 + 2 = 46 > 45.5
+    path = _write(tmp_path, **{"request_s: 50": "request_s: 45.5"})
     with pytest.raises(ServingConfigurationError, match="budget.request_s") as raised:
         _load(path)
     message = str(raised.value)
     assert str(tmp_path) not in message
-    assert "42.5" not in message
+    assert "45.5" not in message
 
 
 def test_budget_at_the_minimum_is_accepted_and_fake_needs_no_deadline(
     tmp_path: Path,
 ) -> None:
-    assert _load(_write(tmp_path, **{"request_s: 45": "request_s: 43"}))
-    assert _load(_write(tmp_path, **{"request_s: 45": "request_s: 13"}), "fake")
+    assert _load(_write(tmp_path, **{"request_s: 50": "request_s: 46"}))
+    assert _load(_write(tmp_path, **{"request_s: 50": "request_s: 16"}), "fake")
 
 
 def test_unreadable_and_non_mapping_files(tmp_path: Path) -> None:

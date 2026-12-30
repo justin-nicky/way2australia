@@ -9,11 +9,11 @@ concurrency:
   retry_after_busy_s: 1        # Retry-After on 503 busy; 1..300
   retry_after_not_ready_s: 5   # Retry-After on 503 not_ready; 1..300
 budget:
-  request_s: 45                # per-request budget; was 40, user decision 2026-11-28 (R18)
+  request_s: 50                # D129: max(45, ceil_5(retrieval_s 14 + 30 + 2 + 2)); was 45 (D104)
   min_generation_s: 2          # below this remaining, the generator is not called
-  retrieval_s: 11              # >= qdrant.query_timeout_s + embed_cap_s + rerank_cap_s; >0..120
-  embed_cap_s: 2.0             # R18 derivation: 4 x p95 0.1074 s x 1.25 + 1.0 s; >0..30
-  rerank_cap_s: 6.0            # R18 derivation: 4 x p95 0.962 s x 1.25 + 1.0 s; >0..60
+  retrieval_s: 14              # D129: ceil(3 + 4.5 + 6.0); >= qdrant.query_timeout_s + embed_cap_s + rerank_cap_s; >0..120
+  embed_cap_s: 4.5             # D104 derivation (D129): 4 x p95 0.673 s x 1.25 + 1.0 s on t3a.large; >0..30
+  rerank_cap_s: 6.0            # inactive: rerank disabled (D129)
 breaker:
   failure_threshold: 3         # consecutive fallback-eligible dense outages; 1..20
   cooldown_s: 30               # fixed; 1..600
