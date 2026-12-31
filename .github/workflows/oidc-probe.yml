@@ -1,0 +1,201 @@
+name: oidc-probe
+
+on:
+  push:
+    branches: [spec/018]
+
+permissions: {}
+
+jobs:
+  token-claims:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: oidc-probe
+    permissions:
+      id-token: write
+    steps:
+      - name: Print non-secret OIDC claims
+        env:
+          AUDIENCE: w2a-probe
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          audience = os.environ["AUDIENCE"]
+          request_url = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL", "")
+          request_token = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "")
+          if not request_url or not request_token:
+              print("OIDC token request environment is missing", file=sys.stderr)
+              sys.exit(1)
+
+          separator = "&" if "?" in request_url else "?"
+          url = f"{request_url}{separator}audience={audience}"
+          req = urllib.request.Request(
+              url,
+              headers={"Authorization": f"Bearer {request_token}"},
+          )
+          try:
+              with urllib.request.urlopen(req) as resp:
+                  body = json.load(resp)
+          except urllib.error.URLError as exc:
+              print(f"OIDC token request failed: {exc}", file=sys.stderr)
+              sys.exit(1)
+
+          token = body.get("value")
+          if not isinstance(token, str) or token.count(".") != 2:
+              print("OIDC token response is missing a JWT", file=sys.stderr)
+              sys.exit(1)
+
+          payload_b64 = token.split(".")[1]
+          padding = "=" * (-len(payload_b64) % 4)
+          try:
+              claims = json.loads(base64.urlsafe_b64decode(payload_b64 + padding))
+          except (ValueError, json.JSONDecodeError) as exc:
+              print(f"OIDC token payload could not be decoded: {exc}", file=sys.stderr)
+              sys.exit(1)
+
+          required = ("sub", "aud", "repository_id", "repository_owner_id")
+          missing = [name for name in required if name not in claims]
+          if missing:
+              print(f"OIDC token is missing claims: {missing}", file=sys.stderr)
+              sys.exit(1)
+
+          for name in required:
+              print(f"{name}={claims[name]}")
+          PY
+
+  approval-settings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check production environment protection
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          token = os.environ.get("GITHUB_TOKEN", "")
+          if not token:
+              print("GITHUB_TOKEN is missing", file=sys.stderr)
+              sys.exit(1)
+
+          def get(path: str) -> object:
+              req = urllib.request.Request(
+                  f"https://api.github.com{path}",
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {token}",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "w2a-oidc-probe",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req) as resp:
+                      return json.load(resp)
+              except urllib.error.HTTPError as exc:
+                  print(
+                      f"GET {path} failed: HTTP {exc.code}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              except urllib.error.URLError as exc:
+                  print(f"GET {path} failed: {exc}", file=sys.stderr)
+                  sys.exit(1)
+
+          env = get("/repos/justin-nicky/way2australia/environments/production")
+          policies = get(
+              "/repos/justin-nicky/way2australia/environments/production/deployment-branch-policies"
+          )
+          if not isinstance(env, dict) or not isinstance(policies, dict):
+              print("environment API returned a non-object body", file=sys.stderr)
+              sys.exit(1)
+
+          reviewers: list[str] = []
+          prevent_self_review = None
+          found_reviewer_rule = False
+          for rule in env.get("protection_rules") or []:
+              if not isinstance(rule, dict):
+                  continue
+              if rule.get("type") != "required_reviewers":
+                  continue
+              found_reviewer_rule = True
+              prevent_self_review = rule.get("prevent_self_review")
+              for item in rule.get("reviewers") or []:
+                  if not isinstance(item, dict):
+                      continue
+                  reviewer = item.get("reviewer")
+                  login = reviewer.get("login") if isinstance(reviewer, dict) else None
+                  reviewers.append(str(login) if login is not None else "")
+
+          can_admins_bypass = env.get("can_admins_bypass")
+          branch_policies = policies.get("branch_policies")
+          if not isinstance(branch_policies, list):
+              branch_policies = []
+
+          print(f"reviewer={reviewers}")
+          print(f"prevent_self_review={prevent_self_review}")
+          print(f"can_admins_bypass={can_admins_bypass}")
+          print(
+              "branch_rule="
+              + str(
+                  [
+                      {
+                          "type": item.get("type") if isinstance(item, dict) else None,
+                          "name": item.get("name") if isinstance(item, dict) else None,
+                      }
+                      for item in branch_policies
+                  ]
+              )
+          )
+
+          problems: list[str] = []
+          if not found_reviewer_rule:
+              problems.append("required_reviewers rule is missing")
+          if reviewers != ["justin-nicky"]:
+              problems.append(
+                  f"reviewer is {reviewers!r}, expected ['justin-nicky']"
+              )
+          if prevent_self_review is not False:
+              problems.append(
+                  f"prevent_self_review is {prevent_self_review!r}, expected false"
+              )
+          if can_admins_bypass is not False:
+              problems.append(
+                  f"can_admins_bypass is {can_admins_bypass!r}, expected false"
+              )
+          if len(branch_policies) != 1:
+              problems.append(
+                  f"deployment branch policy count is {len(branch_policies)}, expected 1"
+              )
+          else:
+              rule = branch_policies[0]
+              if not isinstance(rule, dict):
+                  problems.append("deployment branch policy is not an object")
+              else:
+                  if rule.get("type") != "branch":
+                      problems.append(
+                          f"branch rule type is {rule.get('type')!r}, expected 'branch'"
+                      )
+                  if rule.get("name") != "main":
+                      problems.append(
+                          f"branch rule is {rule.get('name')!r}, expected 'main'"
+                      )
+
+          if problems:
+              for problem in problems:
+                  print(problem, file=sys.stderr)
+              sys.exit(1)
+          PY

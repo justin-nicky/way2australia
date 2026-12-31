@@ -95,11 +95,11 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 
 ## T5 — OIDC and approval-settings probe
 
-**State:** not started
+**State:** awaiting user review (round 1)
 **Requirements:** R10
 
-- [ ] **(Justin)** Create the `production` environment with the settings in `design.md` §9. If that is impossible, stop.
-- [ ] Add `.github/workflows/oidc-probe.yml` with the token-claims job and the approval-settings job. It runs when this task is approved and pushed.
+- [x] **(Justin)** Create the `production` environment with the settings in `design.md` §9. If that is impossible, stop.
+- [x] Add `.github/workflows/oidc-probe.yml` with the token-claims job and the approval-settings job. It runs when this task is approved and pushed.
 
 ### Verification
 
