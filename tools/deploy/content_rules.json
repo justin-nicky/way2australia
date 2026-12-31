@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "sources": {
+    "root": "sources",
+    "allowed_files": [
+      "sources/raw/owner_approved_faq_and_guidelines.md",
+      "sources/raw/website_snapshot_extracted.txt"
+    ],
+    "placeholder_name": ".gitkeep"
+  },
+  "knowledge": {
+    "root": "knowledge",
+    "public_root": "knowledge/public",
+    "manifest": "knowledge/manifest/document_manifest.jsonl",
+    "approval_status": "approved",
+    "access_scope": "public",
+    "public_placeholders": [
+      "knowledge/public/.gitkeep",
+      "knowledge/public/languages/.gitkeep"
+    ],
+    "allowed_files": [
+      "knowledge/.gitkeep",
+      "knowledge/manifest/document_inventory.csv",
+      "knowledge/manifest/document_manifest.jsonl",
+      "knowledge/releases/seed-v1.json",
+      "knowledge/schemas/document_metadata.schema.json",
+      "knowledge/structured/owner_approved_faq_pairs.jsonl"
+    ],
+    "image_allowed_files": [
+      "knowledge/manifest/document_manifest.jsonl",
+      "knowledge/schemas/document_metadata.schema.json"
+    ]
+  },
+  "file_types": {
+    "excluded_extensions": [
+      ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".odt",
+      ".rtf", ".epub",
+      ".zip", ".tar", ".gz", ".7z",
+      ".mp3", ".wav", ".m4a", ".ogg", ".flac", ".aac",
+      ".mp4", ".mov", ".mkv", ".webm"
+    ]
+  },
+  "names": {
+    "excluded_terms": [
+      "mock-pool",
+      "mockpool",
+      "answer-key",
+      "hidden-answers",
+      "training-material",
+      "training-doc",
+      "paid-content",
+      "question-bank"
+    ],
+    "separators": ["-", "_", " ", ""],
+    "code_extensions": [
+      ".py", ".pyi", ".pyc", ".sh", ".ts", ".tsx", ".js", ".jsx", ".tf"
+    ]
+  },
+  "image": {
+    "top_level": ["config", "knowledge"]
+  }
+}

@@ -14,6 +14,13 @@ dependencies = [
   "way2australia-rag",
 ]
 
+# Forwarded so the image can install them with `--package way2australia-api`
+# (Spec 018 design §2).
+[project.optional-dependencies]
+bge-m3 = ["way2australia-rag[bge-m3]"]
+reranker = ["way2australia-rag[reranker]"]
+anthropic = ["way2australia-rag[anthropic]"]
+
 [tool.uv]
 package = true
 

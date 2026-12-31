@@ -62,7 +62,7 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 
 ## T3 — Rate limit and daily cap
 
-**State:** awaiting user review (round 1)
+**State:** approved (2026-12-30)
 **Requirements:** R8
 
 - [x] Add `LimitsConfig` and schema `1.2` to `serving/config.py` and `config/serving.yaml`; add the `tzdata` dependency.
@@ -79,12 +79,12 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 
 ## T4 — Container image, content check and in-image tools
 
-**State:** not started
+**State:** approved (2026-12-31)
 **Requirements:** R2, R3, R9
 
-- [ ] Write `tools/deploy/check_content.py` and `content_rules.json`; add `make check-content` to `make verify`.
-- [ ] Implement `serving/deploy_tools.py` (`fetch-models`, `check-index`) with unit and integration tests. `fetch-models` skips the reranker while `rerank.enabled` is false (D129; `design.md` as-built notes).
-- [ ] Write `infra/image/Dockerfile` and `.dockerignore`, plus `make image-build` and `make image-check`. The `reranker` extra may stay in the image.
+- [x] Write `tools/deploy/check_content.py` and `content_rules.json`; add `make check-content` to `make verify`.
+- [x] Implement `serving/deploy_tools.py` (`fetch-models`, `check-index`) with unit and integration tests. `fetch-models` skips the reranker while `rerank.enabled` is false (D129; `design.md` as-built notes).
+- [x] Write `infra/image/Dockerfile` and `.dockerignore`, plus `make image-build` and `make image-check`. The `reranker` extra may stay in the image.
 
 ### Verification
 

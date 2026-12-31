@@ -2,7 +2,7 @@
 
 This file defines the intended stable command surface for humans and coding agents.
 
-The commands below are the target interface. Implemented today: `setup`, `format`, `lint`, `typecheck`, `test`, `test-unit`, `test-integration`, `verify`, `skills-sync`, `skills-check`, `validate-knowledge`, `setup-bge-m3`, `ingest`, `index-lexical`, `retrieve`, `retrieval-baseline` (legacy), `validate-evaluation`, `eval-retrieval`, `eval-security`, `eval-compare`, `eval-continuity`, `setup-bedrock`, `setup-anthropic`, `ask`, `eval-generation`, `eval-prompt-switch`, `api`, `bench-bundle`, `bench-report`. The other targets are created by the spec that needs them.
+The commands below are the target interface. Implemented today: `setup`, `format`, `lint`, `typecheck`, `test`, `test-unit`, `test-integration`, `verify`, `skills-sync`, `skills-check`, `validate-knowledge`, `setup-bge-m3`, `ingest`, `index-lexical`, `retrieve`, `retrieval-baseline` (legacy), `validate-evaluation`, `eval-retrieval`, `eval-security`, `eval-compare`, `eval-continuity`, `setup-bedrock`, `setup-anthropic`, `ask`, `eval-generation`, `eval-prompt-switch`, `api`, `bench-bundle`, `bench-report`, `check-content`, `image-build`, `image-check`. The other targets are created by the spec that needs them.
 
 ## Environment
 
@@ -30,7 +30,7 @@ make verify
 
 `make lint` runs `ruff check` and `ruff format --check`, so format drift fails `make verify`; `make format` fixes it.
 
-`make verify` runs the fast deterministic verification set: `lint typecheck skills-check validate-knowledge validate-evaluation test-unit`. Since Spec 016 its pytest leg is `make test-unit` (`pytest -m "not integration" -rs`), so `make verify` needs no Docker, PyTorch, extras, network, API keys or model files and passes with an empty `HF_HOME` and `HF_HUB_OFFLINE=1`. The `integration`-marked tests no longer run inside `make verify`; they run through `make test-integration`. `make test` still runs every test, including the integration-marked ones (they skip when Qdrant is unreachable, and create and remove temporary collections when it is reachable).
+`make verify` runs the fast deterministic verification set: `lint typecheck skills-check validate-knowledge validate-evaluation check-content test-unit`. Since Spec 016 its pytest leg is `make test-unit` (`pytest -m "not integration" -rs`), so `make verify` needs no Docker, PyTorch, extras, network, API keys or model files and passes with an empty `HF_HOME` and `HF_HUB_OFFLINE=1`. The `integration`-marked tests no longer run inside `make verify`; they run through `make test-integration`. `make test` still runs every test, including the integration-marked ones (they skip when Qdrant is unreachable, and create and remove temporary collections when it is reachable).
 
 ### Verify budget (agent hooks)
 
@@ -406,6 +406,25 @@ make bench-report BENCH_REPORT_ARGS="--surplus-price PRICE"
 ```
 
 `make bench-bundle` packs the working tree (tracked and new non-ignored files) into `experiments/results/tmp/w2a-bench-bundle.tar.gz` for the temporary EC2 host. `make bench-report` reads `experiments/results/cpu-bench.json` and needs `--surplus-price` (USD per surplus vCPU-hour). The measurement scripts, setup, teardown and the optional depth comparison are in `tools/bench/README.md`. These targets are not part of `make verify`. Justin runs the EC2 benchmark; agents do not create AWS resources.
+
+## Container image and content check (Spec 018 T4)
+
+```bash
+make check-content
+make image-build [IMAGE=w2a-api:local]
+make image-check [IMAGE=w2a-api:local]
+```
+
+`make check-content` (part of `make verify`, no Docker or network) applies the rules in `tools/deploy/content_rules.json` to the files from `git ls-files --cached --others --exclude-standard`: C1 `sources/`, C2 `knowledge/`, C3 excluded file types, C4 excluded names. It reads paths and the manifest, never prose. Exit 0 clean, 1 violations, 2 the check could not run.
+
+`make image-build` builds `infra/image/Dockerfile` for `linux/amd64` and needs Docker. `make image-check` exports that image and checks required and excluded files, ownership, `.env` files, model weights, CUDA/NVIDIA packages and the content rules on `/app`; it then loads the configuration, prompts and knowledge inside a container without network and confirms CPU-only PyTorch. It prints the image size. Exit 0 pass, 1 fail, 2 the check could not run. Neither image target is part of `make verify`.
+
+In-image commands (`python -m way2australia_rag.serving.deploy_tools <command>`):
+
+- `fetch-models` downloads the pinned embedding model into `HF_HOME` (`/models`), plus the reranker only while `rerank.enabled` is true. The image sets `HF_HUB_OFFLINE=1`, so run it in a one-off container with `-e HF_HUB_OFFLINE=0` and a `/models` mount writable by uid 10001. Files already present are not downloaded again. Exit 0 ready, 2 error.
+- `check-index` checks the lexical file and the Qdrant collection named by `QDRANT_URL`, `QDRANT_COLLECTION_BASE` and `W2A_LEXICAL_INDEX_DIR`, without loading model weights. Exit 0 compatible, 3 incompatible or missing, 2 Qdrant unreachable or other error.
+
+`/app` is read-only for the container user, so `W2A_LEXICAL_INDEX_DIR` must point at a mount outside it. The host also mounts `/var/lib/way2australia` for the limits store.
 
 ## Knowledge graph (graphify, developer tooling, D048)
 

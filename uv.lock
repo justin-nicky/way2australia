@@ -2730,6 +2730,17 @@ dependencies = [
     { name = "way2australia-rag" },
 ]
 
+[package.optional-dependencies]
+anthropic = [
+    { name = "way2australia-rag", extra = ["anthropic"] },
+]
+bge-m3 = [
+    { name = "way2australia-rag", extra = ["bge-m3"] },
+]
+reranker = [
+    { name = "way2australia-rag", extra = ["reranker"] },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.0" },
@@ -2737,7 +2748,11 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.7.0" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
     { name = "way2australia-rag", editable = "packages/rag" },
+    { name = "way2australia-rag", extras = ["anthropic"], marker = "extra == 'anthropic'", editable = "packages/rag" },
+    { name = "way2australia-rag", extras = ["bge-m3"], marker = "extra == 'bge-m3'", editable = "packages/rag" },
+    { name = "way2australia-rag", extras = ["reranker"], marker = "extra == 'reranker'", editable = "packages/rag" },
 ]
+provides-extras = ["bge-m3", "reranker", "anthropic"]
 
 [[package]]
 name = "way2australia-core"

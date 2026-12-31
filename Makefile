@@ -10,8 +10,10 @@ API_PORT ?= 8000
 # Extra pytest arguments for `make test-integration` (e.g. -k to force an empty
 # collection when checking the exit rule).
 INTEGRATION_ARGS ?=
+# Local tag for `make image-build` and `make image-check`.
+IMAGE ?= w2a-api:local
 
-.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity bench-bundle bench-report
+.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity bench-bundle bench-report check-content image-build image-check
 
 setup:
 	$(UV_ENV) $(UV) sync --all-packages --group dev
@@ -63,7 +65,11 @@ validate-knowledge:
 validate-evaluation:
 	$(UV_ENV) $(UV) run python -m way2australia_rag.evaluation.cli validate --repo-root $(CURDIR)
 
-verify: lint typecheck skills-check validate-knowledge validate-evaluation test-unit
+# Content boundaries over tracked and new non-ignored files (Spec 018 R3).
+check-content:
+	$(UV_ENV) $(UV) run python tools/deploy/check_content.py --repo-root $(CURDIR)
+
+verify: lint typecheck skills-check validate-knowledge validate-evaluation check-content test-unit
 
 # Index approved public knowledge into Qdrant. Extra options go in INGEST_ARGS,
 # e.g. make ingest INGEST_ARGS="--embedder fake".
@@ -151,3 +157,12 @@ bench-bundle:
 # make bench-report BENCH_REPORT_ARGS="--surplus-price 0.05"
 bench-report:
 	$(UV_ENV) $(UV) run python tools/bench/report.py $(BENCH_REPORT_ARGS)
+
+# Build the linux/amd64 API image (Spec 018 R2). Needs Docker; not in `verify`.
+# IMAGE sets the tag (default w2a-api:local).
+image-build:
+	docker build --platform linux/amd64 --provenance=false -f infra/image/Dockerfile -t $(IMAGE) .
+
+# Check a built image: contents, CPU-only PyTorch, in-container config load.
+image-check:
+	$(UV_ENV) $(UV) run python tools/deploy/check_image.py --image $(IMAGE)
