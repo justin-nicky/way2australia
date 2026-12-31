@@ -120,3 +120,4 @@ infra/terraform/backend.hcl
 infra/terraform/terraform.tfvars
 infra/terraform/.terraform.tfstate.lock.info
 infra/terraform/crash.log
+infra/terraform/tfplan

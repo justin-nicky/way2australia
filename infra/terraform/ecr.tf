@@ -29,10 +29,10 @@ resource "aws_ecr_lifecycle_policy" "api" {
         rulePriority = 2
         description  = "Keep the 10 most recent tagged images"
         selection = {
-          tagStatus     = "tagged"
-          tagPrefixList = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"]
-          countType     = "imageCountMoreThan"
-          countNumber   = 10
+          tagStatus      = "tagged"
+          tagPatternList = ["*"]
+          countType      = "imageCountMoreThan"
+          countNumber    = 10
         }
         action = {
           type = "expire"

@@ -163,8 +163,11 @@ def terraform_problems(
         problems.append("ecr: repository w2a-api is missing")
     if "sinceImagePushed" not in text or "countNumber = 1" not in text:
         problems.append("ecr: untagged images are not expired after 1 day")
-    if "imageCountMoreThan" not in text or "countNumber   = 10" not in text:
+    if "imageCountMoreThan" not in text or not re.search(
+        r"countNumber\s*=\s*10\b", text
+    ):
         problems.append("ecr: tagged image retention is not 10")
+    problems.extend(_ecr_lifecycle_list_problems(text))
 
     if OIDC_AUD not in text:
         problems.append("iam: OIDC audience is not sts.amazonaws.com")
@@ -317,6 +320,36 @@ def terraform_problems(
 
 
 _ALLOWED_EGRESS = {("80", "80", "tcp"), ("443", "443", "tcp")}
+_ECR_LIFECYCLE_LIST_MAX = 10
+_ECR_LIFECYCLE_LIST_KEYS = ("tagPrefixList", "tagPatternList")
+
+
+def _bracket_list(text: str, open_idx: int) -> str:
+    depth = 0
+    for i, char in enumerate(text[open_idx:], start=open_idx):
+        if char == "[":
+            depth += 1
+        elif char == "]":
+            depth -= 1
+            if depth == 0:
+                return text[open_idx : i + 1]
+    return text[open_idx:]
+
+
+def _ecr_lifecycle_list_problems(text: str) -> list[str]:
+    """Fail when an ECR lifecycle tagPrefixList or tagPatternList has >10 entries."""
+    problems: list[str] = []
+    for key in _ECR_LIFECYCLE_LIST_KEYS:
+        for match in re.finditer(rf'(?:"{key}"|{key})\s*[:=]\s*\[', text):
+            open_idx = text.find("[", match.start())
+            raw = _bracket_list(text, open_idx)
+            entries = re.findall(r'"([^"]*)"', raw)
+            if len(entries) > _ECR_LIFECYCLE_LIST_MAX:
+                problems.append(
+                    f"ecr: {key} has {len(entries)} entries; AWS allows at most "
+                    f"{_ECR_LIFECYCLE_LIST_MAX}"
+                )
+    return problems
 
 
 def _named_blocks(text: str, name: str) -> list[str]:
@@ -697,8 +730,26 @@ class TestControls:
         assert any("ecr:" in p for p in terraform_problems(mutated))
 
     def test_ecr_tagged_lifecycle(self) -> None:
-        mutated = TF_TEXT.replace("countNumber   = 10", "countNumber   = 3", 1)
+        mutated, count = re.subn(
+            r"countNumber\s*=\s*10\b",
+            "countNumber    = 3",
+            TF_TEXT,
+            count=1,
+        )
+        assert count == 1
         assert any("ecr:" in p for p in terraform_problems(mutated))
+
+    def test_ecr_lifecycle_list_too_long(self) -> None:
+        prefixes = ", ".join(f'"{index}"' for index in range(11))
+        mutated, count = re.subn(
+            r'tagPatternList\s*=\s*\["\*"\]',
+            f"tagPrefixList = [{prefixes}]",
+            TF_TEXT,
+            count=1,
+        )
+        assert count == 1
+        problems = terraform_problems(mutated)
+        assert any("tagPrefixList" in p and "at most 10" in p for p in problems)
 
     def test_log_retention(self) -> None:
         mutated = TF_TEXT.replace("retention_in_days = 30", "retention_in_days = 7", 1)
