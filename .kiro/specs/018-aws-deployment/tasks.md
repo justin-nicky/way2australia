@@ -114,7 +114,7 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 - [x] Read the probe result and record it. If the approval settings could not be read, stop and present options. Then delete `oidc-probe.yml`; **(Justin)** deletes the `oidc-probe` environment.
 - [x] Write `infra/terraform/` for all resources, roles, alarms, the metric filter, the budget and the `w2a-deploy` document. Ignore local Terraform files in `.gitignore`.
 - [x] Add `make infra-bootstrap` and `make infra-check`, and contract tests for IAM scoping, network rules, alarms and the budget.
-- [ ] **(Justin)** Confirm costs in the AWS Pricing Calculator, then run bootstrap, `plan` and `apply`, and confirm the SNS subscription.
+- [x] **(Justin)** Confirm costs in the AWS Pricing Calculator, then run bootstrap, `plan` and `apply`, and confirm the SNS subscription.
 
 ### Verification
 
@@ -125,13 +125,13 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 
 ## T7 — Host setup, secrets and early HTTPS test
 
-**State:** not started
+**State:** task review failed — round 1
 **Requirements:** R4, R5, R6, R7
 
-- [ ] Write the `w2a` skeleton, installer, `compose.yaml`, `Caddyfile.tmpl` and `w2a.service`, including secret loading and hash validation.
-- [ ] Write `infra/host/check-reachability.sh` so DNS (`getent hosts api.anthropic.com`) and time (`chronyc tracking` shows `169.254.169.123`) can be checked on the server; on failure it stops for Justin and does not change security-group ports.
-- [ ] Add `make server-install`, `server-shell`, `secret-set-anthropic` and `secret-set-password`.
-- [ ] Record the official reference for Caddy's IP-certificate support.
+- [x] Write the `w2a` skeleton, installer, `compose.yaml`, `Caddyfile.tmpl` and `w2a.service`, including secret loading and hash validation.
+- [x] Write `infra/host/check-reachability.sh` so DNS (`getent hosts api.anthropic.com`) and time (`chronyc tracking` shows `169.254.169.123`) can be checked on the server; on failure it stops for Justin and does not change security-group ports.
+- [x] Add `make server-install`, `server-shell`, `secret-set-anthropic` and `secret-set-password`.
+- [x] Record the official reference for Caddy's IP-certificate support.
 - [ ] **(Justin)** Install on the server, store both secrets, and run Caddy alone. Confirm a verified HTTPS connection returns 401, repeat after stopping and starting the instance, and confirm only ports 80 and 443 are reachable. Use the fallback if the design's failure condition is met.
 
 ### Verification
