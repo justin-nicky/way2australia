@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (git-ignored). Do not commit real values.
+ubuntu_ami_id = "ami-xxxxxxxxxxxxxxxxx"
+alert_email   = "alerts@example.com"

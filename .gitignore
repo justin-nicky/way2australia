@@ -111,3 +111,12 @@ graphify-out/graph.html
 # graphify transient files
 /graphify-out/20??-??-??/
 /graphify-out/.graphify_labels.pending.json
+
+# Terraform local files (Spec 018 T6). Commit .terraform.lock.hcl.
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/backend.hcl
+infra/terraform/terraform.tfvars
+infra/terraform/.terraform.tfstate.lock.info
+infra/terraform/crash.log

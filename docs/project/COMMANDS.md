@@ -2,7 +2,7 @@
 
 This file defines the intended stable command surface for humans and coding agents.
 
-The commands below are the target interface. Implemented today: `setup`, `format`, `lint`, `typecheck`, `test`, `test-unit`, `test-integration`, `verify`, `skills-sync`, `skills-check`, `validate-knowledge`, `setup-bge-m3`, `ingest`, `index-lexical`, `retrieve`, `retrieval-baseline` (legacy), `validate-evaluation`, `eval-retrieval`, `eval-security`, `eval-compare`, `eval-continuity`, `setup-bedrock`, `setup-anthropic`, `ask`, `eval-generation`, `eval-prompt-switch`, `api`, `bench-bundle`, `bench-report`, `check-content`, `image-build`, `image-check`. The other targets are created by the spec that needs them.
+The commands below are the target interface. Implemented today: `setup`, `format`, `lint`, `typecheck`, `test`, `test-unit`, `test-integration`, `verify`, `skills-sync`, `skills-check`, `validate-knowledge`, `setup-bge-m3`, `ingest`, `index-lexical`, `retrieve`, `retrieval-baseline` (legacy), `validate-evaluation`, `eval-retrieval`, `eval-security`, `eval-compare`, `eval-continuity`, `setup-bedrock`, `setup-anthropic`, `ask`, `eval-generation`, `eval-prompt-switch`, `api`, `bench-bundle`, `bench-report`, `check-content`, `image-build`, `image-check`, `infra-bootstrap`, `infra-check`. The other targets are created by the spec that needs them.
 
 ## Environment
 
@@ -425,6 +425,17 @@ In-image commands (`python -m way2australia_rag.serving.deploy_tools <command>`)
 - `check-index` checks the lexical file and the Qdrant collection named by `QDRANT_URL`, `QDRANT_COLLECTION_BASE` and `W2A_LEXICAL_INDEX_DIR`, without loading model weights. Exit 0 compatible, 3 incompatible or missing, 2 Qdrant unreachable or other error.
 
 `/app` is read-only for the container user, so `W2A_LEXICAL_INDEX_DIR` must point at a mount outside it. The host also mounts `/var/lib/way2australia` for the limits store.
+
+## Terraform infrastructure (Spec 018 T6)
+
+```bash
+make infra-bootstrap
+make infra-check
+```
+
+`make infra-bootstrap` is run by Justin. It creates `w2a-tfstate-<account-id>` in `ap-south-1` (versioning, SSE-S3, public access blocked, TLS-only policy) and writes git-ignored `infra/terraform/backend.hcl`. Copy `infra/terraform/terraform.tfvars.example` to git-ignored `terraform.tfvars` and set `ubuntu_ami_id` and `alert_email`. Then `terraform init -backend-config=backend.hcl`, `plan` and `apply` from `infra/terraform/`. Agents never run bootstrap, plan or apply.
+
+`make infra-check` runs `terraform fmt -check` and `terraform validate` in `hashicorp/terraform:1.11.4`. It needs Docker and network for the AWS provider download. It is not part of `make verify`. Contract tests in `tests/deploy/test_terraform_contract.py` run inside `make verify` and read the Terraform files without Terraform or AWS.
 
 ## Knowledge graph (graphify, developer tooling, D048)
 

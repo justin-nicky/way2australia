@@ -13,7 +13,7 @@ INTEGRATION_ARGS ?=
 # Local tag for `make image-build` and `make image-check`.
 IMAGE ?= w2a-api:local
 
-.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity bench-bundle bench-report check-content image-build image-check
+.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity bench-bundle bench-report check-content image-build image-check infra-bootstrap infra-check
 
 setup:
 	$(UV_ENV) $(UV) sync --all-packages --group dev
@@ -166,3 +166,11 @@ image-build:
 # Check a built image: contents, CPU-only PyTorch, in-container config load.
 image-check:
 	$(UV_ENV) $(UV) run python tools/deploy/check_image.py --image $(IMAGE)
+
+# Create the Terraform state bucket (Spec 018 R4). Justin runs this; agents do not.
+infra-bootstrap:
+	$(UV_ENV) $(UV) run python tools/deploy/infra_bootstrap.py
+
+# terraform fmt -check and validate in a pinned container. Not part of verify.
+infra-check:
+	$(UV_ENV) $(UV) run python tools/deploy/infra_check.py
