@@ -439,4 +439,4 @@
 - Usage: (orchestrator)
 
 ### User decision
-- 2027-01-01 08:58 GST — approved narrow fix round 4 (Justin: send fix round). Orchestrator commits follow-up on PASS. Justin’s prior `server-install` failed on dash `pipefail`; server unchanged. Re-run install after push with new SHA.
+- 2027-01-01 08:58 GST — approved narrow fix round 4 (Justin: send fix round). Orchestrator committed `5340640` after reviewer PASS before this approval; Justin approved after the fact (2027-01-01 09:15 GST): change is correct; no revert. Process: orchestrator waits for approval before commit/push; future commits keep `Spec-Task: 018/T7` immediately above `Co-Authored-By` with no blank line (`5340640` has a blank line — history left as-is). **(Justin)** server gate open: `make server-install REF=53406408ed467e89a7248cf68263bfdff20e83b4`, secrets via prompts, `boot` + `caddy-only` (401 verified TLS), stop/start repeat, ports 80/443 only, `check-reachability.sh`; record issuer/expiry in this file. T8 blocked until gate recorded.
