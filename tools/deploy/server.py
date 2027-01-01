@@ -7,8 +7,8 @@ Justin runs these with his AWS profile. Agents do not call AWS.
     make secret-set-anthropic
     make secret-set-password
 
-Secrets are read with hidden input and sent as SSM JSON on stdin, never as
-process arguments. Exit 0 ok, 2 error.
+Secrets are read with hidden input and sent as SSM JSON from a private
+temp file, never as process arguments. Exit 0 ok, 2 error.
 """
 
 from __future__ import annotations
@@ -20,8 +20,10 @@ import os
 import pty
 import re
 import select
+import shutil
 import subprocess
 import sys
+import tempfile
 import termios
 import time
 import tty
@@ -45,6 +47,8 @@ INSTALL_WAIT_SECONDS = 15 * 60
 INSTALL_POLL_SECONDS = 5
 INSTALL_HEREDOC = "W2A_INSTALL"
 FAILED_STATUSES = frozenset({"Failed", "Cancelled", "TimedOut"})
+REDACTED = "[redacted]"
+HASH_PARTIAL_RE = re.compile(r"^\$[./A-Za-z0-9$]*$")
 
 EXIT_OK = 0
 EXIT_ERROR = 2
@@ -116,13 +120,25 @@ def get_parameter_put_payload(name: str, value: str) -> str:
     )
 
 
-def put_parameter_args() -> list[str]:
+def put_parameter_args(path: str) -> list[str]:
     return aws_args(
         "ssm",
         "put-parameter",
         "--cli-input-json",
-        "file:///dev/stdin",
+        f"file://{path}",
     )
+
+
+def redact_secrets(text: str, secrets: Sequence[str]) -> str:
+    redacted = text
+    for secret in secrets:
+        if secret:
+            redacted = redacted.replace(secret, REDACTED)
+    return redacted
+
+
+def _cli_input_json_url(path: str) -> str:
+    return os.path.abspath(path)
 
 
 def hash_password_args() -> list[str]:
@@ -178,6 +194,7 @@ class AwsCli:
         *,
         input_text: str | None = None,
         check: bool = True,
+        redact: Sequence[str] = (),
     ) -> subprocess.CompletedProcess[str]:
         try:
             completed = self._run(
@@ -190,6 +207,9 @@ class AwsCli:
         except FileNotFoundError as exc:
             raise ServerError(f"{args[0]} is not installed") from exc
         if check and completed.returncode != 0:
+            stderr = completed.stderr or ""
+            if stderr:
+                print(redact_secrets(str(stderr).rstrip(), redact), file=sys.stderr)
             raise ServerError(f"{args[0]} command failed")
         return completed
 
@@ -205,7 +225,24 @@ class AwsCli:
 
     def put_secret(self, name: str, value: str) -> None:
         payload = get_parameter_put_payload(name, value)
-        self.run(put_parameter_args(), input_text=payload)
+        tmpdir = tempfile.mkdtemp(prefix="w2a-ssm-")
+        path = os.path.join(tmpdir, "put-parameter.json")
+        try:
+            os.chmod(tmpdir, 0o700)
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(payload)
+            os.chmod(path, 0o600)
+            self.run(
+                put_parameter_args(_cli_input_json_url(path)),
+                redact=(value, payload),
+            )
+        finally:
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
+            shutil.rmtree(tmpdir, ignore_errors=True)
 
     def run_session(self, args: Sequence[str]) -> subprocess.CompletedProcess[str]:
         try:
@@ -299,8 +336,45 @@ def cmd_secret_anthropic(cli: AwsCli, read_secret: InputFn) -> None:
     print("anthropic parameter stored")
 
 
+def _maybe_bcrypt_prefix(tail: str) -> bool:
+    return bool(HASH_PARTIAL_RE.fullmatch(tail))
+
+
+def split_safe_stdout(pending: str, *, final: bool) -> tuple[str, str]:
+    """Return (bytes-safe text to print, held suffix). Never emits a bcrypt hash."""
+    cleaned = HASH_FIND_RE.sub("", pending)
+    start = 0
+    dollar = -1
+    while True:
+        found = cleaned.find("$", start)
+        if found == -1:
+            break
+        tail = cleaned[found:]
+        if len(tail) < 60 and _maybe_bcrypt_prefix(tail):
+            dollar = found
+            break
+        start = found + 1
+    if dollar == -1:
+        return cleaned, ""
+    tail = cleaned[dollar:]
+    if final:
+        return cleaned[:dollar], ""
+    return cleaned[:dollar], tail
+
+
+def _write_safe_stdout(
+    stdout_fd: int, pending: str, chunk: bytes, *, final: bool
+) -> str:
+    pending += chunk.decode("utf-8", errors="replace")
+    emit, held = split_safe_stdout(pending, final=final)
+    if emit:
+        os.write(stdout_fd, emit.encode("utf-8"))
+    return held
+
+
 def _relay_pty(master_fd: int, proc: subprocess.Popen[bytes]) -> bytes:
     captured = bytearray()
+    pending = ""
     stdin_fd = sys.stdin.fileno()
     stdout_fd = sys.stdout.fileno()
     old_term = None
@@ -321,7 +395,7 @@ def _relay_pty(master_fd: int, proc: subprocess.Popen[bytes]) -> bytes:
                 if not chunk:
                     break
                 captured.extend(chunk)
-                os.write(stdout_fd, chunk)
+                pending = _write_safe_stdout(stdout_fd, pending, chunk, final=False)
             if stdin_fd in ready:
                 try:
                     typed = os.read(stdin_fd, 1024)
@@ -336,9 +410,12 @@ def _relay_pty(master_fd: int, proc: subprocess.Popen[bytes]) -> bytes:
                     leftover = b""
                 if leftover:
                     captured.extend(leftover)
-                    os.write(stdout_fd, leftover)
+                    pending = _write_safe_stdout(
+                        stdout_fd, pending, leftover, final=False
+                    )
                     continue
                 break
+        pending = _write_safe_stdout(stdout_fd, pending, b"", final=True)
     finally:
         if old_term is not None:
             termios.tcsetattr(stdin_fd, termios.TCSADRAIN, old_term)

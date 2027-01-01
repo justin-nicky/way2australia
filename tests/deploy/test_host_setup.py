@@ -208,6 +208,14 @@ def installer_problems(text: str) -> list[str]:
         problems.append("install: chrony sources.d is not used")
     if "systemctl restart chrony" not in text:
         problems.append("install: chrony is not restarted")
+    if "chronyc -n tracking" not in text:
+        problems.append("install: chrony sync poll is missing")
+    if "seq 1 60" not in text:
+        problems.append("install: chrony poll is not bounded to about 60s")
+    poll_at = text.find("chronyc -n tracking")
+    check_at = text.rfind('"$OPT/check-reachability.sh"')
+    if poll_at == -1 or check_at == -1 or poll_at > check_at:
+        problems.append("install: chrony poll does not run before reachability check")
     lowered = text.lower()
     if "reopen" in lowered or "open port" in lowered:
         problems.append("install: installer mentions opening ports")
@@ -232,6 +240,21 @@ def test_installer_control_missing_amazon_time_sync() -> None:
         "pool ntp.ubuntu.com iburst",
     )
     assert any("Amazon Time Sync" in item for item in installer_problems(text))
+
+
+def test_installer_polls_chrony_before_reachability() -> None:
+    text = INSTALL_PATH.read_text(encoding="utf-8")
+    assert installer_problems(text) == []
+    assert text.find("chronyc -n tracking") < text.rfind('"$OPT/check-reachability.sh"')
+    assert "Stop and contact Justin." in text
+
+
+def test_installer_control_missing_chrony_poll() -> None:
+    text = INSTALL_PATH.read_text(encoding="utf-8").replace(
+        "chronyc -n tracking",
+        "chronyc tracking",
+    )
+    assert any("chrony sync poll" in item for item in installer_problems(text))
 
 
 def test_local_compose_is_unchanged_qdrant_only() -> None:

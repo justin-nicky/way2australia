@@ -63,6 +63,23 @@ fi
 systemctl daemon-reload
 systemctl enable w2a.service
 
+# chrony may need a short wait after restart before Amazon Time Sync is
+# the selected reference. Poll, then run the same stop-on-failure check.
+synced=0
+for _ in $(seq 1 60); do
+  if tracking="$(chronyc -n tracking 2>/dev/null)" \
+    && printf '%s\n' "$tracking" | grep -F -q '169.254.169.123'; then
+    synced=1
+    break
+  fi
+  sleep 1
+done
+if [[ "$synced" -ne 1 ]]; then
+  printf '%s\n' "Time check failed: chronyc tracking does not show reference 169.254.169.123." >&2
+  printf '%s\n' "Stop and contact Justin." >&2
+  exit 1
+fi
+
 "$OPT/check-reachability.sh"
 
 printf '%s\n' "Host files installed. Store secrets, then run: /opt/w2a/w2a caddy-only"

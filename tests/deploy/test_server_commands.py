@@ -5,6 +5,8 @@ from __future__ import annotations
 import importlib.util
 import inspect
 import json
+import os
+import stat
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -40,7 +42,9 @@ class FakeCli:
 
     def put_secret(self, name: str, value: str) -> None:
         payload = server.get_parameter_put_payload(name, value)
-        self.calls.append((server.put_parameter_args(), payload))
+        self.calls.append(
+            (server.put_parameter_args("/tmp/w2a-fake-put-parameter.json"), payload)
+        )
 
     def run(
         self,
@@ -84,18 +88,33 @@ def test_commands_md_lists_t7_targets() -> None:
     assert "make secret-set-password" in text
     assert "Session Manager plugin" in text
     assert "caddyserver.com/docs" in text
+    assert "file:///dev/stdin" not in text
+    assert "cli-input-json file://" in text
 
 
-def test_put_parameter_uses_stdin_json_not_argv() -> None:
-    args = server.put_parameter_args()
+def test_put_parameter_uses_file_json_not_argv() -> None:
+    args = server.put_parameter_args("/tmp/w2a-fake-put-parameter.json")
     assert "--cli-input-json" in args
-    assert "file:///dev/stdin" in args
+    assert "file:///tmp/w2a-fake-put-parameter.json" in args
+    assert "file:///dev/stdin" not in args
     payload = server.get_parameter_put_payload(server.ANTHROPIC_PARAM, "fake-secret")
     parsed = json.loads(payload)
     assert parsed["Type"] == "SecureString"
     assert parsed["Value"] == "fake-secret"
     joined = " ".join(args)
     assert "fake-secret" not in joined
+
+
+def test_put_parameter_control_stdin_path_fails() -> None:
+    args = server.put_parameter_args("/tmp/w2a-fake-put-parameter.json")
+    assert "file:///dev/stdin" not in args
+    stdin_args = server.aws_args(
+        "ssm",
+        "put-parameter",
+        "--cli-input-json",
+        "file:///dev/stdin",
+    )
+    assert "file:///dev/stdin" in stdin_args
 
 
 def test_put_parameter_control_would_fail_if_secret_were_an_argument() -> None:
@@ -188,9 +207,10 @@ def test_secret_password_stores_only_the_hash() -> None:
     server.cmd_secret_password(cli, lambda: FAKE_HASH + "\n")
     assert len(cli.calls) == 1
     args, payload = cli.calls[0]
-    assert "file:///dev/stdin" in args
+    assert "--cli-input-json" in args
+    assert "file:///dev/stdin" not in args
     assert FAKE_HASH in (payload or "")
-    assert "file:///dev/stdin" in " ".join(args)
+    assert FAKE_HASH not in " ".join(args)
 
 
 def test_secret_anthropic_does_not_put_key_on_argv() -> None:
@@ -353,3 +373,128 @@ def test_wait_command_failure_output_control_without_payload_fields(
     captured = capsys.readouterr()
     assert "install stdout from the server" not in captured.out
     assert "set: Illegal option -o pipefail" not in captured.err
+
+
+def _json_file_path(args: list[str]) -> str:
+    raw = args[args.index("--cli-input-json") + 1]
+    assert raw.startswith("file://")
+    return raw[len("file://") :]
+
+
+def test_put_secret_writes_private_temp_file_and_deletes_it() -> None:
+    seen: dict[str, Any] = {}
+
+    def fake_run(args: list[str], **kwargs: Any) -> Any:
+        path = _json_file_path(list(args))
+        seen["path"] = path
+        seen["args"] = list(args)
+        seen["input"] = kwargs.get("input")
+        seen["file_mode"] = stat.S_IMODE(os.stat(path).st_mode)
+        seen["dir_mode"] = stat.S_IMODE(os.stat(os.path.dirname(path)).st_mode)
+        seen["payload"] = Path(path).read_text(encoding="utf-8")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    cli = server.AwsCli(run=fake_run)
+    cli.put_secret(server.ANTHROPIC_PARAM, "fake-test-key-not-real")
+    assert seen["file_mode"] == 0o600
+    assert seen["dir_mode"] == 0o700
+    assert seen["input"] is None
+    assert "fake-test-key-not-real" not in " ".join(seen["args"])
+    assert "fake-test-key-not-real" in seen["payload"]
+    assert "file:///dev/stdin" not in seen["args"]
+    assert not Path(seen["path"]).exists()
+    assert not Path(seen["path"]).parent.exists()
+
+
+def test_put_secret_deletes_temp_file_when_aws_fails() -> None:
+    seen: dict[str, str] = {}
+
+    def fake_run(args: list[str], **kwargs: Any) -> Any:
+        path = _json_file_path(list(args))
+        seen["path"] = path
+        return SimpleNamespace(
+            returncode=1,
+            stdout="",
+            stderr="Error parsing parameter '--cli-input-json': Invalid JSON",
+        )
+
+    cli = server.AwsCli(run=fake_run)
+    with pytest.raises(server.ServerError, match="command failed"):
+        cli.put_secret(server.ANTHROPIC_PARAM, "fake-test-key-not-real")
+    assert not Path(seen["path"]).exists()
+
+
+def test_aws_failure_prints_stderr(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def fake_run(args: list[str], **kwargs: Any) -> Any:
+        return SimpleNamespace(
+            returncode=255,
+            stdout="",
+            stderr="Unable to locate credentials",
+        )
+
+    cli = server.AwsCli(run=fake_run)
+    with pytest.raises(server.ServerError, match="command failed"):
+        cli.run(server.describe_instances_args())
+    captured = capsys.readouterr()
+    assert "Unable to locate credentials" in captured.err
+
+
+def test_put_secret_failure_redacts_secret_from_stderr(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    secret = "fake-test-key-not-real"
+
+    def fake_run(args: list[str], **kwargs: Any) -> Any:
+        return SimpleNamespace(
+            returncode=1,
+            stdout="",
+            stderr=f"Invalid JSON near {secret}",
+        )
+
+    cli = server.AwsCli(run=fake_run)
+    with pytest.raises(server.ServerError, match="command failed"):
+        cli.put_secret(server.ANTHROPIC_PARAM, secret)
+    captured = capsys.readouterr()
+    assert secret not in captured.err
+    assert secret not in captured.out
+    assert server.REDACTED in captured.err
+    assert "Invalid JSON near" in captured.err
+
+
+def test_aws_failure_redaction_control_unredacted_stderr_would_leak() -> None:
+    leaked = "Invalid JSON near fake-test-key-not-real"
+    assert "fake-test-key-not-real" in leaked
+    redacted = server.redact_secrets(leaked, ("fake-test-key-not-real",))
+    assert "fake-test-key-not-real" not in redacted
+
+
+def test_split_safe_stdout_hides_bcrypt_hash() -> None:
+    text = f"Enter password: \nConfirm password: \n{FAKE_HASH}\n"
+    emit, held = server.split_safe_stdout(text, final=True)
+    assert FAKE_HASH not in emit
+    assert "Enter password:" in emit
+    assert "Confirm password:" in emit
+    assert held == ""
+
+
+def test_split_safe_stdout_holds_partial_hash() -> None:
+    emit, held = server.split_safe_stdout("Enter password: $2a$14$AAA", final=False)
+    assert "$2a$" not in emit
+    assert "Enter password:" in emit
+    assert held.startswith("$2a$")
+
+
+def test_hash_echo_control_unfiltered_output_contains_hash() -> None:
+    raw = f"Enter password: \n{FAKE_HASH}\n"
+    assert FAKE_HASH in raw
+    emit, _held = server.split_safe_stdout(raw, final=True)
+    assert FAKE_HASH not in emit
+
+
+def test_relay_pty_does_not_write_raw_pty_bytes() -> None:
+    source = inspect.getsource(server._relay_pty)
+    assert "os.write(stdout_fd, chunk)" not in source
+    assert "os.write(stdout_fd, leftover)" not in source
+    assert "_write_safe_stdout" in source
