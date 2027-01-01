@@ -257,6 +257,55 @@ def test_installer_control_missing_chrony_poll() -> None:
     assert any("chrony sync poll" in item for item in installer_problems(text))
 
 
+def aws_cli_install_problems(text: str) -> list[str]:
+    problems: list[str] = []
+    if "awscli-exe-linux-x86_64-" not in text:
+        problems.append("install: official AWS CLI Linux x86_64 bundle is missing")
+    if "2.39.6" not in text:
+        problems.append("install: AWS CLI version pin is missing")
+    if "https://awscli.amazonaws.com/" not in text:
+        problems.append("install: AWS CLI download URL is missing")
+    if ".sig" not in text or "gpg --batch --verify" not in text:
+        problems.append("install: AWS CLI PGP verify step is missing")
+    if "FB5DB77FD5C118B80511ADA8A6310ACC4672475C" not in text:
+        problems.append("install: AWS CLI public key fingerprint pin is missing")
+    if "command -v aws" not in text:
+        problems.append("install: post-install aws PATH check is missing")
+    if "aws --version" not in text:
+        problems.append("install: post-install aws --version check is missing")
+    if "unzip" not in text or "gnupg" not in text:
+        problems.append("install: unzip/gnupg packages for AWS CLI are missing")
+    return problems
+
+
+def test_installer_installs_pinned_aws_cli_v2() -> None:
+    text = INSTALL_PATH.read_text(encoding="utf-8")
+    assert aws_cli_install_problems(text) == []
+    assert "awscli-exe-linux-x86_64-${version}.zip" in text
+    assert 'version="2.39.6"' in text
+
+
+def test_installer_control_missing_aws_cli_verify() -> None:
+    text = INSTALL_PATH.read_text(encoding="utf-8").replace(
+        "gpg --batch --verify",
+        "gpg --batch --list-keys",
+    )
+    assert any("PGP verify" in item for item in aws_cli_install_problems(text))
+
+
+def test_installer_control_missing_aws_cli_path_check() -> None:
+    text = INSTALL_PATH.read_text(encoding="utf-8").replace(
+        "command -v aws",
+        "command -v python3",
+    )
+    assert any("PATH check" in item for item in aws_cli_install_problems(text))
+
+
+def test_installer_control_missing_aws_cli_version_pin() -> None:
+    text = INSTALL_PATH.read_text(encoding="utf-8").replace("2.39.6", "latest")
+    assert any("version pin" in item for item in aws_cli_install_problems(text))
+
+
 def test_local_compose_is_unchanged_qdrant_only() -> None:
     text = LOCAL_COMPOSE.read_text(encoding="utf-8")
     assert "qdrant/qdrant:v1.19.2" in text
