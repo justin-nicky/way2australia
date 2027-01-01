@@ -124,6 +124,35 @@ def test_install_commands_download_host_files() -> None:
     assert "install.sh" in blob
 
 
+def _install_runs_under_bash(commands: list[str]) -> None:
+    assert commands[0] == f"bash -s <<'{server.INSTALL_HEREDOC}'"
+    assert commands[-1] == server.INSTALL_HEREDOC
+    assert commands[1] == "set -euo pipefail"
+    assert commands[0] != "set -euo pipefail"
+    blob = "\n".join(commands)
+    assert "curl -fsSL" in blob
+    assert 'tar -xzf "$tmpdir/src.tar.gz"' in blob
+    assert "install -d /tmp/w2a-install" in blob
+    assert 'cp -a "$src/infra/host/." /tmp/w2a-install/' in blob
+    assert 'cp "$src/infra/deploy.json" /tmp/w2a-install/deploy.json' in blob
+    assert "bash /tmp/w2a-install/install.sh" in blob
+
+
+def test_install_commands_run_under_bash() -> None:
+    _install_runs_under_bash(server.install_commands("a" * 40))
+
+
+def test_install_commands_control_bare_pipefail_fails() -> None:
+    with pytest.raises(AssertionError):
+        _install_runs_under_bash(
+            [
+                "set -euo pipefail",
+                "tmpdir=$(mktemp -d)",
+                "bash /tmp/w2a-install/install.sh",
+            ]
+        )
+
+
 def test_hash_password_uses_pinned_caddy() -> None:
     args = server.hash_password_args()
     assert args[:4] == ["docker", "run", "--rm", "-it"]
@@ -266,3 +295,61 @@ def test_wait_command_failed_status_is_not_success() -> None:
             poll_s=1,
             sleep=lambda _seconds: None,
         )
+
+
+@pytest.mark.parametrize("status", ["Failed", "Cancelled", "TimedOut"])
+def test_wait_command_prints_remote_output_on_failure(
+    status: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    remote_out = "install stdout from the server"
+    remote_err = "set: Illegal option -o pipefail"
+
+    def fake_run(args: list[str], **kwargs: Any) -> Any:
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps(
+                {
+                    "Status": status,
+                    "StandardOutputContent": remote_out,
+                    "StandardErrorContent": remote_err,
+                }
+            ),
+            stderr="",
+        )
+
+    cli = server.AwsCli(run=fake_run)
+    with pytest.raises(server.ServerError, match="failed"):
+        cli.wait_command(
+            "i-0123456789abcdef0",
+            "cmd-1",
+            timeout_s=10,
+            poll_s=1,
+            sleep=lambda _seconds: None,
+        )
+    captured = capsys.readouterr()
+    assert remote_out in captured.out
+    assert remote_err in captured.err
+
+
+def test_wait_command_failure_output_control_without_payload_fields(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def fake_run(args: list[str], **kwargs: Any) -> Any:
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({"Status": "Failed"}),
+            stderr="",
+        )
+
+    cli = server.AwsCli(run=fake_run)
+    with pytest.raises(server.ServerError, match="failed"):
+        cli.wait_command(
+            "i-0123456789abcdef0",
+            "cmd-1",
+            timeout_s=10,
+            poll_s=1,
+            sleep=lambda _seconds: None,
+        )
+    captured = capsys.readouterr()
+    assert "install stdout from the server" not in captured.out
+    assert "set: Illegal option -o pipefail" not in captured.err

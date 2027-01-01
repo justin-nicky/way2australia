@@ -43,6 +43,8 @@ CADDY_IMAGE = (
 SSM_DOCUMENT = "AWS-RunShellScript"
 INSTALL_WAIT_SECONDS = 15 * 60
 INSTALL_POLL_SECONDS = 5
+INSTALL_HEREDOC = "W2A_INSTALL"
+FAILED_STATUSES = frozenset({"Failed", "Cancelled", "TimedOut"})
 
 EXIT_OK = 0
 EXIT_ERROR = 2
@@ -131,7 +133,9 @@ def install_commands(ref: str) -> list[str]:
     if not REF_RE.fullmatch(ref):
         raise ServerError("REF must be a 40-character commit SHA")
     url = GITHUB_ARCHIVE.format(ref=ref)
-    return [
+    # AWS-RunShellScript runs the command list under /bin/sh (dash on Ubuntu).
+    # dash rejects `set -o pipefail`, so SSM only starts bash; the body is unchanged.
+    body = [
         "set -euo pipefail",
         "tmpdir=$(mktemp -d)",
         f'curl -fsSL {url} -o "$tmpdir/src.tar.gz"',
@@ -142,6 +146,7 @@ def install_commands(ref: str) -> list[str]:
         'cp "$src/infra/deploy.json" /tmp/w2a-install/deploy.json',
         "bash /tmp/w2a-install/install.sh",
     ]
+    return [f"bash -s <<'{INSTALL_HEREDOC}'", *body, INSTALL_HEREDOC]
 
 
 def validate_hash(value: str) -> str:
@@ -149,6 +154,15 @@ def validate_hash(value: str) -> str:
     if not HASH_RE.fullmatch(stripped):
         raise ServerError("password hash is missing or invalid")
     return stripped
+
+
+def _print_invocation_output(payload: dict[str, Any]) -> None:
+    stdout = payload.get("StandardOutputContent") or ""
+    stderr = payload.get("StandardErrorContent") or ""
+    if stdout:
+        print(str(stdout).rstrip())
+    if stderr:
+        print(str(stderr).rstrip(), file=sys.stderr)
 
 
 class AwsCli:
@@ -247,7 +261,9 @@ class AwsCli:
                 if stdout:
                     print(stdout.rstrip())
                 return
-            if status in {"Failed", "Cancelled", "TimedOut"}:
+            if status in FAILED_STATUSES:
+                if payload is not None:
+                    _print_invocation_output(payload)
                 raise ServerError("remote install failed")
             sleep(poll_s)
         raise ServerError("remote install timed out")
