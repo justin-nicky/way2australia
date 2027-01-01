@@ -1,0 +1,33 @@
+{
+	admin off
+	persist_config off
+	default_sni <public-host>
+	servers {
+		protocols h1 h2
+	}
+}
+
+<public-host> {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	basic_auth {
+		w2a <hash>
+	}
+	@api path /v1/answer /health /ready
+	handle @api {
+		reverse_proxy 172.30.0.3:8000 {
+			header_up -Authorization
+			header_up -Forwarded
+			header_up X-W2A-Client-IP {remote_host}
+			transport http {
+				response_header_timeout <proxy-timeout>s
+			}
+		}
+	}
+	handle {
+		respond 404
+	}
+}

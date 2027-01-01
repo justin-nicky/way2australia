@@ -125,7 +125,7 @@ Implement the tasks in order, T1 to T14. Each depends on the ones before it. Req
 
 ## T7 — Host setup, secrets and early HTTPS test
 
-**State:** task review failed — round 1
+**State:** approved (2027-01-01)
 **Requirements:** R4, R5, R6, R7
 
 - [x] Write the `w2a` skeleton, installer, `compose.yaml`, `Caddyfile.tmpl` and `w2a.service`, including secret loading and hash validation.

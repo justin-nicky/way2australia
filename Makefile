@@ -3,7 +3,7 @@ UV ?= $(shell command -v uv >/dev/null 2>&1 && echo uv || echo python3 -m uv)
 UV_CACHE_DIR ?= $(CURDIR)/.uv-cache
 UV_PYTHON_INSTALL_DIR ?= $(CURDIR)/.uv-python
 UV_ENV = UV_CACHE_DIR=$(UV_CACHE_DIR) UV_PYTHON_INSTALL_DIR=$(UV_PYTHON_INSTALL_DIR)
-PYTHON_TARGETS ?= apps packages tests scripts tools
+PYTHON_TARGETS ?= apps packages tests scripts tools infra/host
 UV_HTTP_TIMEOUT ?= 300
 API_HOST ?= 127.0.0.1
 API_PORT ?= 8000
@@ -13,7 +13,7 @@ INTEGRATION_ARGS ?=
 # Local tag for `make image-build` and `make image-check`.
 IMAGE ?= w2a-api:local
 
-.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity bench-bundle bench-report check-content image-build image-check infra-bootstrap infra-check
+.PHONY: setup setup-bge-m3 setup-bedrock setup-anthropic format lint typecheck test test-unit test-integration verify skills-sync skills-check validate-knowledge validate-evaluation ingest index-lexical retrieve ask api retrieval-baseline eval-retrieval eval-security eval-generation eval-compare eval-prompt-switch eval-continuity bench-bundle bench-report check-content image-build image-check infra-bootstrap infra-check server-install server-shell secret-set-anthropic secret-set-password
 
 setup:
 	$(UV_ENV) $(UV) sync --all-packages --group dev
@@ -174,3 +174,22 @@ infra-bootstrap:
 # terraform fmt -check and validate in a pinned container. Not part of verify.
 infra-check:
 	$(UV_ENV) $(UV) run python tools/deploy/infra_check.py
+
+# Install host files on the production server (Spec 018 T7). Justin runs this.
+# REF is a 40-character commit SHA. Agents do not call AWS.
+server-install:
+	@if [ -z "$(REF)" ]; then \
+		echo "usage: make server-install REF=<40-character-commit>" >&2; exit 2; fi
+	$(UV_ENV) $(UV) run python tools/deploy/server.py install --ref "$(REF)"
+
+# Open an SSM Session Manager shell on the production server. Justin runs this.
+server-shell:
+	$(UV_ENV) $(UV) run python tools/deploy/server.py shell
+
+# Store the Anthropic API key in SSM. Hidden input; never passed as argv.
+secret-set-anthropic:
+	$(UV_ENV) $(UV) run python tools/deploy/server.py secret-set-anthropic
+
+# Hash the site password with Caddy and store only the bcrypt hash in SSM.
+secret-set-password:
+	$(UV_ENV) $(UV) run python tools/deploy/server.py secret-set-password

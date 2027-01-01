@@ -1,0 +1,77 @@
+# Production Compose file (Spec 018 R4, design §4). Local docker-compose.yml
+# stays the developer Qdrant file and is not used on the server.
+#
+# Bridge 172.30.0.0/24: Caddy .2, API .3 (localhost bind), Qdrant .4 (internal).
+
+name: w2a
+
+networks:
+  w2a:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: on-failure
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /run/w2a/caddy:/etc/caddy:ro
+      - /srv/w2a/caddy-data:/data
+    networks:
+      w2a:
+        ipv4_address: 172.30.0.2
+    logging: *default-logging
+
+  api:
+    image: ${W2A_API_IMAGE:-w2a-api:local}
+    restart: on-failure
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: /run/w2a/api.env
+        required: false
+    environment:
+      APP_ENV: production
+      QDRANT_URL: http://172.30.0.4:6333
+      QDRANT_COLLECTION_BASE: ${QDRANT_COLLECTION_BASE:-way2australia}
+      W2A_LEXICAL_INDEX_DIR: /lexical
+      W2A_LIMITS_ENABLED: "true"
+      W2A_LIMITS_STORE_PATH: /var/lib/way2australia/rate-limit.sqlite
+      HF_HOME: /models
+    volumes:
+      - /srv/w2a/hf-cache:/models
+      - /srv/w2a/lexical:/lexical
+      - /var/lib/way2australia:/var/lib/way2australia
+    networks:
+      w2a:
+        ipv4_address: 172.30.0.3
+    logging: *default-logging
+
+  qdrant:
+    image: qdrant/qdrant:v1.19.2
+    restart: on-failure
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /srv/w2a/qdrant:/qdrant/storage
+    networks:
+      w2a:
+        ipv4_address: 172.30.0.4
+    logging: *default-logging

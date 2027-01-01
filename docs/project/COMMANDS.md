@@ -2,7 +2,7 @@
 
 This file defines the intended stable command surface for humans and coding agents.
 
-The commands below are the target interface. Implemented today: `setup`, `format`, `lint`, `typecheck`, `test`, `test-unit`, `test-integration`, `verify`, `skills-sync`, `skills-check`, `validate-knowledge`, `setup-bge-m3`, `ingest`, `index-lexical`, `retrieve`, `retrieval-baseline` (legacy), `validate-evaluation`, `eval-retrieval`, `eval-security`, `eval-compare`, `eval-continuity`, `setup-bedrock`, `setup-anthropic`, `ask`, `eval-generation`, `eval-prompt-switch`, `api`, `bench-bundle`, `bench-report`, `check-content`, `image-build`, `image-check`, `infra-bootstrap`, `infra-check`. The other targets are created by the spec that needs them.
+The commands below are the target interface. Implemented today: `setup`, `format`, `lint`, `typecheck`, `test`, `test-unit`, `test-integration`, `verify`, `skills-sync`, `skills-check`, `validate-knowledge`, `setup-bge-m3`, `ingest`, `index-lexical`, `retrieve`, `retrieval-baseline` (legacy), `validate-evaluation`, `eval-retrieval`, `eval-security`, `eval-compare`, `eval-continuity`, `setup-bedrock`, `setup-anthropic`, `ask`, `eval-generation`, `eval-prompt-switch`, `api`, `bench-bundle`, `bench-report`, `check-content`, `image-build`, `image-check`, `infra-bootstrap`, `infra-check`, `server-install`, `server-shell`, `secret-set-anthropic`, `secret-set-password`. The other targets are created by the spec that needs them.
 
 ## Environment
 
@@ -436,6 +436,33 @@ make infra-check
 `make infra-bootstrap` is run by Justin. It creates `w2a-tfstate-<account-id>` in `ap-south-1` (versioning, SSE-S3, public access blocked, TLS-only policy) and writes git-ignored `infra/terraform/backend.hcl`. Copy `infra/terraform/terraform.tfvars.example` to git-ignored `terraform.tfvars` and set `ubuntu_ami_id` and `alert_email`. Then `terraform init -backend-config=backend.hcl`, `plan` and `apply` from `infra/terraform/`. Agents never run bootstrap, plan or apply.
 
 `make infra-check` runs `terraform fmt -check` and `terraform validate` in `hashicorp/terraform:1.11.4`. It needs Docker and network for the AWS provider download. It is not part of `make verify`. Contract tests in `tests/deploy/test_terraform_contract.py` run inside `make verify` and read the Terraform files without Terraform or AWS.
+
+## Host setup and secrets (Spec 018 T7)
+
+```bash
+make server-install REF=<40-character-commit>
+make server-shell
+make secret-set-anthropic
+make secret-set-password
+```
+
+Justin runs these with his AWS profile in `ap-south-1`. Agents do not call AWS, SSM or the instance. `make server-install` finds the instance tagged `w2a-server`, downloads that commit's `infra/host/` and `infra/deploy.json` from GitHub, and runs `infra/host/install.sh` over SSM (`AWS-RunShellScript`). The installer installs Docker, points chrony at Amazon Time Sync `169.254.169.123`, copies files to `/opt/w2a`, enables `w2a.service`, and runs `infra/host/check-reachability.sh`. On DNS or time failure it stops and does not change security-group ports. The install poll waits at least 15 minutes and prints progress; a timeout is a failure, never a success.
+
+T7 work stays uncommitted until approval. To install uncommitted host files, pack `infra/host/` and `infra/deploy.json`, upload the archive to the `transfer/` prefix of the Terraform state bucket, and have the server download that archive over a short-lived URL, then run `install.sh`. Do not put secrets in the archive.
+
+`make secret-set-anthropic` reads the key with hidden input and writes `/w2a/prod/anthropic-api-key` through `aws ssm put-parameter --cli-input-json file:///dev/stdin`. `make secret-set-password` runs `docker run --rm -it caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7 caddy hash-password` so the prompt is without echo, then stores only the bcrypt hash in `/w2a/prod/basic-auth-hash` through the same stdin JSON path. The username is `w2a`. The plain password is never stored.
+
+After secrets exist, on the server: `/opt/w2a/w2a caddy-only`. Then from Justin's machine, `curl` without `-k` to `https://<elastic-ip>/` must return 401 on a verified TLS connection. Repeat after stop/start. If IP certificates fail three issuance attempts, or HTTPS does not recover after restart, set `"tls_mode": "sslip"` in `infra/deploy.json` and record the reason.
+
+`make server-shell` opens an SSM Session Manager session attached to the terminal. Justin needs the AWS Session Manager plugin installed (`session-manager-plugin`) in addition to the AWS CLI. These targets are not part of `make verify`.
+
+Caddy is pinned as `caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7` in `infra/host/compose.yaml` and in the hash-password image. The digest was read with `docker pull caddy:2.11.9` and `docker image inspect`.
+
+Official Caddy references for IP certificates and ACME `profile` (fetched 2026-12-31):
+
+- Automatic HTTPS: https://caddyserver.com/docs/automatic-https — "Some hosts are either not public (e.g. `127.0.0.1`, `localhost`) or do not generally qualify for publicly-trusted certificates (e.g. IP addresses -- you can get certificates for them, but only from some CAs)."
+- TLS directive: https://caddyserver.com/docs/caddyfile/directives/tls — ACME issuer subdirective `profile` is "the name of the ACME profile to apply when ordering certificates"; "EXPERIMENTAL: The ACME profile specification is still in draft state, so this feature/function is subject to change or removal."
+- Caddy 2.10.0 release notes: https://github.com/caddyserver/caddy/releases/tag/v2.10.0 — "ACME profiles: ACME profiles are an experimental draft that allow you to choose properties of your certificates with more flexibility than traditional CSR methods."
 
 ## Knowledge graph (graphify, developer tooling, D048)
 

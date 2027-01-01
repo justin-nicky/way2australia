@@ -1,0 +1,17 @@
+[Unit]
+Description=Way2Australia host services
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+RuntimeDirectory=w2a
+RuntimeDirectoryMode=0700
+ExecStart=/opt/w2a/w2a start
+ExecStop=/opt/w2a/w2a stop
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target
